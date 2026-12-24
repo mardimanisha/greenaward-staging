@@ -85,7 +85,7 @@ h3{font-size:16px}
 
 /* ---------- page header ---------- */
 .page{padding-top:18px;gap:15px}
-.page-head{align-items:center;border-bottom:0;padding-bottom:14px;background:url(/brand/wave-divider.svg) left bottom/56px 8px repeat-x}
+.page-head{align-items:center;border-bottom:0;padding-bottom:2px}
 .page-head h1{font-size:31px;font-weight:700;line-height:1.1;letter-spacing:0}
 .ph-crumb{font-size:12px;margin-bottom:2px}
 .ph-crumb a{text-decoration:none}
