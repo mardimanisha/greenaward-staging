@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "staging-web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--prefix", "apps/web", "--", "-p", "3050"], "port": 3050 },
+    { "name": "staging-portal", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--prefix", "apps/portal", "--", "-p", "3051"], "port": 3051 }
+  ]
+}
