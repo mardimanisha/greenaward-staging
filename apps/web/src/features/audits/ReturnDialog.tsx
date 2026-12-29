@@ -22,8 +22,8 @@ export function ReturnDialog({ person, who, audit, onClose, onReturn }: {
         <FieldTip id="return-help">{person || `The ${who.toLowerCase()}`} sees this on the {audit} sheet. No email is sent, and the client is not told.</FieldTip>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button className="btn" onClick={onClose}>Cancel</button>
         <button className="btn primary" disabled={busy || note.trim().length < 3} onClick={() => void send()}>Return {audit}</button>
+        <button className="btn cancel" onClick={onClose}>Cancel</button>
       </div>
     </Modal>
   );

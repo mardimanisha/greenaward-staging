@@ -265,7 +265,7 @@ export function QuestionForm({ ws, editing, onClose, onSave }: {
           </fieldset>
         ) : null}
         {error ? <div className="pill bad" role="alert" style={{ justifySelf: 'start' }}>{error}</div> : null}
-        <div style={{ display: 'flex', gap: 8 }}><button type="submit" className="btn primary">{editing ? 'Save changes' : 'Add to question bank'}</button><button type="button" className="btn" onClick={onClose}>Cancel</button></div>
+        <div style={{ display: 'flex', gap: 8 }}><button type="submit" className="btn primary">{editing ? 'Save changes' : 'Add to question bank'}</button><button type="button" className="btn cancel" onClick={onClose}>Cancel</button></div>
       </form>
     </div>
   );

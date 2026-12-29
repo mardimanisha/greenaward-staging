@@ -76,7 +76,7 @@ export function useNotifications(scheme: SchemeKey): Note[] {
       }
     }
 
-    /* Invoices: drafts to approve, travel costs entered by surveyors, invoices not sent, application fees to export. */
+    /* Invoices: drafts to approve, travel costs entered by surveyors, invoices not sent, application fees waiting for payment. */
     if (canOpen(user, 'invoices')) {
       const list = invoices(S, sd, ops);
       const inv = { group: 'invoices' as const, icon: 'coin' as const };
@@ -84,14 +84,14 @@ export function useNotifications(scheme: SchemeKey): Note[] {
       if (drafts) out.push({ ...inv, key: 'inv-draft', tone: 'warn', title: `${many(drafts, 'draft invoice')} to approve`, text: 'Approving raises the invoice', href: routes.invoices(scheme, 'Draft') });
       if (can(user, 'invoices.manage')) {
         const waiting = list.filter((i) => i.status === 'To raise' && !ops.invoiceExtras[i.id]?.draftOn);
-        if (waiting.length) out.push({ ...inv, key: 'inv-raise', tone: 'warn', title: `${many(waiting.length, 'invoice')} to raise`, text: `${money(waiting.reduce((n, i) => n + i.net + i.vat, 0))} including VAT`, href: routes.invoices(scheme) });
+        if (waiting.length) out.push({ ...inv, key: 'inv-raise', tone: 'warn', title: `${many(waiting.length, 'invoice')} to raise`, text: `${money(waiting.reduce((n, i) => n + i.net + i.vat, 0))} including VAT`, href: routes.invoices(scheme, 'To raise') });
         for (const [id, x] of Object.entries(ops.travelCosts)) {
           const audit = sd.audits.find((a) => a.id === id);
           if (!audit || Object.values(ops.invoiceExtras).some((e) => e.lines?.some((l) => l.id === `travel-${id}`))) continue;
-          out.push({ ...inv, key: `travel-${id}`, tone: 'brand', title: `Travel costs entered: ${nameOf(audit.vesselId) ?? audit.ref}`, text: `${money(x.amount)} by ${x.by}`, date: x.on, href: routes.invoices(scheme) });
+          out.push({ ...inv, key: `travel-${id}`, tone: 'brand', title: `Travel costs entered: ${nameOf(audit.vesselId) ?? audit.ref}`, text: `${money(x.amount)} by ${x.by}`, date: x.on, href: routes.invoices(scheme, 'To raise') });
         }
         for (const i of list.filter((x) => x.status === 'Raised' && isApplicationFee(x))) {
-          out.push({ ...inv, key: `fee-${i.id}`, tone: 'brand', title: `Application fee invoice: ${nameOf(i.vesselId) ?? i.company}`, text: `${money(i.net + i.vat)} · ready to export to finance`, date: i.date, href: routes.invoices(scheme, 'Raised') });
+          out.push({ ...inv, key: `fee-${i.id}`, tone: 'brand', title: `Application fee invoice: ${nameOf(i.vesselId) ?? i.company}`, text: `${money(i.net + i.vat)} · waiting for payment`, date: i.date, href: routes.invoices(scheme, 'Raised') });
         }
       }
       if (can(user, 'invoices.manage') || can(user, 'certificates.issue')) {

@@ -150,7 +150,7 @@ export function TypesPage({ scheme }: { scheme: SchemeKey }) {
           <form style={{ display: 'grid', gap: 10 }} onSubmit={(e) => { e.preventDefault(); addShipType(); }} aria-label={`Add ${S.unit.toLowerCase()} type`}>
             <div className="field"><label htmlFor="st-name">Name</label><input className="input" id="st-name" autoFocus aria-invalid={error?.form === 'unit'} aria-describedby={error?.form === 'unit' ? 'unit-error' : undefined} value={shipName} onChange={(e) => setShipName(e.target.value)} placeholder={sea ? 'e.g. Passenger ship' : 'e.g. Push boat'} />{errorOf('unit')}</div>
             <div className="field"><label htmlFor="st-note">Note (optional)</label><input className="input" id="st-note" value={shipNote} onChange={(e) => setShipNote(e.target.value)} placeholder="e.g. Listed under Bulk carriers on greenaward.org" /></div>
-            <div style={{ display: 'flex', gap: 8 }}><button type="button" className="btn" onClick={close}>Cancel</button><button type="submit" className="btn primary">Add {S.unit.toLowerCase()} type</button></div>
+            <div style={{ display: 'flex', gap: 8 }}><button type="submit" className="btn primary">Add {S.unit.toLowerCase()} type</button><button type="button" className="btn cancel" onClick={close}>Cancel</button></div>
           </form>
         </Modal>
       ) : null}
@@ -161,7 +161,7 @@ export function TypesPage({ scheme }: { scheme: SchemeKey }) {
             {sea ? <div className="field"><label>Kind</label><div className="seg">{S.scopes.map((s) => <button type="button" key={s.id} className={atScope === s.id ? 'on' : ''} aria-pressed={atScope === s.id} onClick={() => setAtScope(s.id)}>{s.name}</button>)}</div></div> : null}
             <div className="field"><label htmlFor="at-where">Where</label><input className="input" id="at-where" value={atWhere} onChange={(e) => setAtWhere(e.target.value)} placeholder="On board" /></div>
             <div className="field"><label htmlFor="at-when">When</label><input className="input" id="at-when" value={atWhen} onChange={(e) => setAtWhen(e.target.value)} placeholder="e.g. Every 3 years" /></div>
-            <div style={{ display: 'flex', gap: 8 }}><button type="button" className="btn" onClick={close}>Cancel</button><button type="submit" className="btn primary">Add {S.audit.toLowerCase()} type</button></div>
+            <div style={{ display: 'flex', gap: 8 }}><button type="submit" className="btn primary">Add {S.audit.toLowerCase()} type</button><button type="button" className="btn cancel" onClick={close}>Cancel</button></div>
           </form>
         </Modal>
       ) : null}

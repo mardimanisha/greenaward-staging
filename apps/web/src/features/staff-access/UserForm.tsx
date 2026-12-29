@@ -81,7 +81,7 @@ export function UserForm({ initial, defaultScheme, existing, jobTitle, onClose, 
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="submit" className="btn primary">{review ? 'Approve access' : initial ? 'Save changes' : 'Send invitation'}</button>
           {review && initial && onDecline && initial.status !== 'Declined' ? <button type="button" className="btn" style={{ color: 'var(--bad)' }} onClick={() => onDecline(initial)}>Decline</button> : null}
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn cancel" onClick={onClose}>Cancel</button>
         </div>
       </form>
     </div>

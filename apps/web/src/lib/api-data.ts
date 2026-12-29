@@ -403,9 +403,9 @@ interface ApiInvoices {
   toRaise: { key: string; auditId: string | null; applicationId: string | null; company: { id?: string; name: string }; vessel: { id: string; name: string } | null; what: string; date: string; net: number; vat: number }[];
 }
 const toInvoice = (i: ApiInvoice): Invoice => ({
-  id: i.id, no: i.number, company: i.company.name, companyId: i.company.id, vesselId: i.vessel?.id, what: i.description, date: i.date, net: i.net, vat: i.vat, status: i.status, remindedOn: i.remindedOn ?? undefined,
+  id: i.id, no: i.number, company: i.company.name, companyId: i.company.id, vesselId: i.vessel?.id, what: i.description, date: i.date, net: i.net, vat: i.vat, status: i.status === 'Paid' ? 'Paid' : 'Raised', remindedOn: i.remindedOn ?? undefined,
 });
-/** Invoices waiting to be raised come first as "To raise"; the raised, exported and paid ones follow. */
+/** Invoices waiting to be raised come first as "To raise"; the raised and paid ones follow. */
 function toInvoices(r: ApiInvoices | undefined): Invoice[] {
   if (!r) return [];
   const waiting: Invoice[] = r.toRaise.map((w) => ({
@@ -423,9 +423,6 @@ export const loadTariffs = (scheme: SchemeKey) => api<Tariff[]>(`/${scheme}/tari
 /** Saves the changed tariff lines; resolves with the whole schedule. */
 export const saveTariffs = (scheme: SchemeKey, changed: Tariff[]) =>
   api<Tariff[]>(`/${scheme}/tariffs`, { method: 'PUT', body: { tariffs: changed.map((t) => ({ key: t.key, amount: t.amount, note: t.note ?? '' })) } });
-/** Marks every raised invoice as sent to finance; resolves with those invoices, for the CSV batch. */
-export const exportInvoices = (scheme: SchemeKey) =>
-  api<{ exportedOn: string; invoices: ApiInvoice[] }>(`/${scheme}/invoices/export`, { method: 'POST', body: {} }).then((r) => r.invoices.map(toInvoice));
 export const payInvoice = (id: string) => api<ApiInvoice & { certificate?: string | null }>(`/invoices/${id}/pay`, { method: 'POST', body: {} });
 /** The workspace's certificates, reloaded after a payment that may have generated one. */
 export const loadCertificates = (scheme: SchemeKey) =>

@@ -41,7 +41,7 @@ body{font-size:13.5px}
 h1,h2,h3{color:var(--head);font-weight:700;letter-spacing:0}
 h2{font-size:19px}
 h3{font-size:16px}
-.doc,.inv-doc,.print-doc,.ww-report{--f-body:var(--font-docs,"Source Sans 3"),"Segoe UI",sans-serif;--f-mono:var(--font-mono,"Roboto Mono"),Consolas,monospace;--f-display:var(--f-body);font-family:var(--f-body)}
+.doc,.print-doc,.ww-report{--f-body:var(--font-docs,"Source Sans 3"),"Segoe UI",sans-serif;--f-mono:var(--font-mono,"Roboto Mono"),Consolas,monospace;--f-display:var(--f-body);font-family:var(--f-body)}
 :is(.doc,.inv-doc,.print-doc,.ww-report,.cert-page) :is(h1,h2,h3){color:inherit}
 
 /* ---------- side menu ---------- */
@@ -102,6 +102,10 @@ h3{font-size:16px}
 .btn{border-radius:99px;font-size:13px;color:var(--head)}
 .btn.primary{color:var(--on-brand)}
 .btn.ghost{color:var(--head)}
+/* Cancel in every dialog: red edge. The button that does something risky is filled red, so the two differ. */
+.btn.cancel{background:var(--surface);border:1px solid var(--bad);color:var(--bad)}
+.btn.cancel:hover{background:var(--bad-tint)}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
 a.btn:not(.primary){color:var(--head)}
 .btn.icon.sheet-back{border-radius:50%}
 .rowmenu-btn{border-radius:50%;width:30px;height:30px;color:var(--head)}

@@ -185,8 +185,8 @@ function FillRow({ S, type, empty, choices, onSave, onClose }: {
         ))}
       </div>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-        <button type="button" className="btn" onClick={onClose}>Cancel</button>
         <button type="button" className="btn primary" disabled={!n} onClick={() => onSave(picks)}>Assign {n} checklist{n === 1 ? '' : 's'}</button>
+        <button type="button" className="btn cancel" onClick={onClose}>Cancel</button>
       </div>
     </Modal>
   );

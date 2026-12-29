@@ -263,8 +263,8 @@ function ContactVessels({ contact, unit, fleet, onSave }: { contact: ContactInfo
             {!fleet.length ? <span className="muted">This company has no {units} yet.</span> : null}
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-            <button className="btn sm" onClick={() => setEdit(null)}>Cancel</button>
             <button className="btn sm primary" disabled={busy || (!edit.all && !edit.ids.length)} onClick={save}>Save</button>
+            <button className="btn sm cancel" onClick={() => setEdit(null)}>Cancel</button>
           </div>
         </fieldset>
       ) : null}

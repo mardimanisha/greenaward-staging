@@ -94,8 +94,8 @@ export function VesselContacts({ title, contacts, fallback, canEdit, busy, embed
             <div className="field"><label htmlFor="vc-phone">Phone</label><input className="input" id="vc-phone" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn" onClick={() => setEditing(null)}>Cancel</button>
             <button className="btn primary" disabled={!valid || busy} onClick={submit}>{editing === 'new' ? 'Add contact' : 'Save contact'}</button>
+            <button className="btn cancel" onClick={() => setEditing(null)}>Cancel</button>
             {!valid ? <span className="hint" style={{ alignSelf: 'center' }}>{emailOptional ? 'Enter a name to save. The email address may stay empty.' : 'Enter a name and an email address to save.'}</span> : null}
           </div>
         </div>

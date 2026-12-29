@@ -124,7 +124,7 @@ function RuleForm({ scheme, rule, types, onSave, onClose }: { scheme: SchemeKey;
         </> : null}
         <div className="field"><label htmlFor="tr-note">Note (optional)</label><input className="input" id="tr-note" value={r.note ?? ''} onChange={(e) => setR({ ...r, note: e.target.value })} /></div>
         {error ? <div className="notice" role="alert">{error}</div> : null}
-        <div className="chips"><button type="submit" className="btn primary">Save tariff</button><button type="button" className="btn" onClick={onClose}>Cancel</button></div>
+        <div className="chips"><button type="submit" className="btn primary">Save tariff</button><button type="button" className="btn cancel" onClick={onClose}>Cancel</button></div>
       </form>
     </Modal>
   );
@@ -169,7 +169,7 @@ function TariffsForm({ tariffs, onSave, onClose }: { tariffs: Tariff[]; onSave: 
           </div>
         ))}
         {error ? <div className="notice" role="alert">{error}</div> : null}
-        <div className="chips"><button type="submit" className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save tariffs'}</button><button type="button" className="btn" disabled={busy} onClick={onClose}>Cancel</button></div>
+        <div className="chips"><button type="submit" className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save tariffs'}</button><button type="button" className="btn cancel" disabled={busy} onClick={onClose}>Cancel</button></div>
       </form>
     </Modal>
   );

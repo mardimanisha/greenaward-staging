@@ -24,8 +24,9 @@ export function StartDateDialog({ name, from, pairs, onSave, onClose }: {
       <div className="field"><label htmlFor="sd-date">New version starts on</label><input className="input" type="date" id="sd-date" min={TODAY} value={date} onChange={(e) => { setDate(e.target.value); setError(''); }} /></div>
       {error ? <div className="pill bad" role="alert" style={{ justifySelf: 'start', whiteSpace: 'normal' }}>{error}</div> : null}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button className="btn" disabled={busy} onClick={() => void save(null)}>Do not replace</button>
         <button className="btn primary" disabled={busy || date === from} onClick={() => void save(date)}>Save date</button>
+        <button className="btn" disabled={busy} onClick={() => void save(null)}>Do not replace</button>
+        <button className="btn cancel" disabled={busy} onClick={onClose}>Cancel</button>
       </div>
     </Modal>
   );

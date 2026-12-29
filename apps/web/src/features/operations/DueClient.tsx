@@ -56,7 +56,7 @@ export function CommentsDialog({ scheme, vesselId, edit, onClose }: { scheme: Sc
   };
   const remove = (id: string) => save((o) => ({ ...o, dueComments: { ...o.dueComments, [vesselId]: (o.dueComments?.[vesselId] ?? []).filter((c) => c.id !== id) } }));
   return (
-    <Modal title={`Internal comments · ${S.vessels.find((v) => v.id === vesselId)?.name ?? ''}`} tip={<>For inspectors and the certification team. Clients never see this.<LocalOnly /></>} onClose={onClose}>
+    <Modal title={`Internal comments · ${S.vessels.find((v) => v.id === vesselId)?.name ?? ''}`} tip={<>For inspectors and the certification team. Clients never see this.<LocalOnly /></>} onClose={onClose} actions={edit ? <button className="btn primary" disabled={!text.trim()} onClick={add}>Add comment</button> : null}>
       {list.map((c) => (
         <div key={c.id} className="card" style={{ padding: 12 }}>
           <div style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{c.text}</div>
@@ -66,7 +66,6 @@ export function CommentsDialog({ scheme, vesselId, edit, onClose }: { scheme: Sc
       {!list.length ? <p className="muted" style={{ margin: 0 }}>No comments yet.</p> : null}
       {edit ? <>
         <div className="field"><label htmlFor="due-note">New comment</label><textarea className="input" id="due-note" rows={3} placeholder="e.g. Skipper prefers a morning; vessel is in the yard until 10 January" value={text} onChange={(e) => setText(e.target.value)} /></div>
-        <div className="chips"><button className="btn primary" disabled={!text.trim()} onClick={add}>Add comment</button></div>
       </> : null}
     </Modal>
   );

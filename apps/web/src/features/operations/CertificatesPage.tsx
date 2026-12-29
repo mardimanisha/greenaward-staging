@@ -327,7 +327,7 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
                   {dispatch(review) ? <span className="pill status good">Reviewed {fmtDate(dispatch(review)!.reviewed)}</span> : issue && certStatus(review) !== 'Revoked' ? <button className="btn primary" disabled={busy} onClick={() => markReviewed(review)}>Mark as reviewed</button> : null}
                   <button className="btn" onClick={() => certPrint.print(sheetOf(review))}>Print or save as PDF</button>
                   {remote ? <button className="btn" onClick={() => download(review)}>Download PDF</button> : null}
-                  <button className="btn ghost" onClick={() => setReview(null)}>Close</button>
+                  <button className="btn cancel" onClick={() => setReview(null)}>Cancel</button>
                 </div>
               </div>
               <div className="cert-frame" aria-label="Certificate preview">
@@ -345,7 +345,7 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
             <p className="small muted">{relabel.c.no} · {vesselName(relabel.c)}</p>
             <LevelFields id="rl" name={vesselName(relabel.c)} value={relabel.pick} disabled={busy} onChange={(pick) => setRelabel({ ...relabel, pick })} />
             {error ? <div className="notice small" role="alert">{error}</div> : null}
-            <div className="chips"><button className="btn primary" disabled={busy || !relabel.pick.level || levelText(relabel.pick.level, relabel.pick.platinum) === levelText(relabel.c.level, relabel.c.platinum)} onClick={saveLevel}>Save</button><button className="btn ghost" onClick={() => setRelabel(null)}>Cancel</button></div>
+            <div className="chips"><button className="btn primary" disabled={busy || !relabel.pick.level || levelText(relabel.pick.level, relabel.pick.platinum) === levelText(relabel.c.level, relabel.c.platinum)} onClick={saveLevel}>Save</button><button className="btn cancel" onClick={() => setRelabel(null)}>Cancel</button></div>
         </Drawer>
       ) : null}
 
@@ -357,7 +357,7 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
             <div className="field"><label htmlFor="ce-d">{MODE_TEXT[act.mode].label}</label><input id="ce-d" type="date" className="input" value={act.date} onChange={(e) => setAct({ ...act, date: e.target.value })} /></div>
             <div className="field"><label htmlFor="ce-n">Reason</label><input id="ce-n" className="input" value={act.note} onChange={(e) => setAct({ ...act, note: e.target.value })} /></div>
             {error ? <div className="notice small" role="alert">{error}</div> : null}
-            <div className="chips"><button className="btn" style={act.mode === 'revoke' ? { background: 'var(--bad)', color: '#fff' } : undefined} disabled={!act.date || !act.note.trim() || busy} onClick={() => setConfirmWithdraw(true)}>{MODE_TEXT[act.mode].button}</button><button className="btn ghost" onClick={() => setAct(null)}>Cancel</button></div>
+            <div className="chips"><button className={act.mode === 'revoke' ? 'btn danger' : 'btn primary'} disabled={!act.date || !act.note.trim() || busy} onClick={() => setConfirmWithdraw(true)}>{MODE_TEXT[act.mode].button}</button><button className="btn cancel" onClick={() => setAct(null)}>Cancel</button></div>
         </Drawer>
       ) : null}
       {act && confirmWithdraw ? (

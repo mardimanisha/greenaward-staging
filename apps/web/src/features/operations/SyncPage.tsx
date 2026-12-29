@@ -106,7 +106,7 @@ export function SyncPage({ scheme }: { scheme: SchemeKey }) {
         </>
       )}
       {help ? (
-        <Modal title="How offline sync works" onClose={() => setHelp(false)}>
+        <Modal title="How offline sync works" onClose={() => setHelp(false)} actions={null}>
           <ul className="sync-help">
             <li>Open {S.audits.toLowerCase()} assigned to you are kept on this device{remote ? ' whenever the console opens with a connection' : ' (those in the next 14 days, or the ones you tick)'}.</li>
             <li>Answer the requirements as usual, also without a connection: the answers are saved on this device first.</li>

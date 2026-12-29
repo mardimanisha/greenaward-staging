@@ -254,8 +254,8 @@ export function ShipsPage({ scheme }: { scheme: SchemeKey }) {
             fallback={mainOf(companyList.find((c) => c.id === ship.companyId))} note={editing ? 'Changes to contacts are saved right away.' : undefined}
             {...(editing ? contactActions(editing) : draftActions)} />
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn" onClick={() => { setShip(null); setDraftContacts([]); }}>Cancel</button>
             <button className="btn primary" disabled={!canSave || busy} onClick={() => void saveShip()}>{ship.id ? 'Save changes' : `Register ${S.unit.toLowerCase()}`}</button>
+            <button className="btn cancel" onClick={() => { setShip(null); setDraftContacts([]); }}>Cancel</button>
             {!canSave ? <span className="hint" style={{ alignSelf: 'center' }}>Enter the name, number, type and company to save.</span> : null}
           </div>
         </Modal>

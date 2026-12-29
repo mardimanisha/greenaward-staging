@@ -7,12 +7,12 @@ import { InfoTip, FieldTip } from '@/components/InfoTip';
 import { Drawer } from '@/components/Drawer';
 import { can } from '@/lib/access';
 import { fmtDate, TODAY } from '@/lib/format';
-import { invoiceTotals, money, ruleFor, tariffsOf, travelLine, type Invoice } from '@/lib/operations';
+import { certFor, invoiceTotals, money, ruleFor, tariffsOf, travelLine, type Invoice } from '@/lib/operations';
 import { useOps, type CreditNote, type InvoiceExtra, type InvoiceLine, type OpsState, type ShipBilling } from '@/lib/ops-store';
 import { useWorkspace } from '@/lib/platform';
 import { billTo, type InvoiceParty } from './InvoiceDoc';
 
-export type Stage = 'To raise' | 'Draft' | 'Raised' | 'Exported to finance' | 'Paid';
+export type Stage = 'To raise' | 'Draft' | 'Raised' | 'Paid';
 export const stageOf = (i: Invoice, ops: OpsState): Stage => (i.status === 'To raise' && ops.invoiceExtras[i.id]?.draftOn ? 'Draft' : i.status);
 
 /** Who may do what with an invoice. Finance approves; the certification team and Finance prepare and send. */
@@ -112,20 +112,27 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
     const cn: CreditNote = { id: newId('cn'), no, invoiceId: i.id, invoiceNo: i.no, company: i.company, vesselId: i.vesselId, reason: credit.reason.trim(), net, vat, date: TODAY, by: user.name, status: 'Raised' };
     save((o) => ({ ...o, creditNotes: [...o.creditNotes, cn] }));
     setCredit(null);
-    toast(`Credit note ${no} made for ${money(Math.abs(net + vat))}. It goes to finance with the next export.`);
+    toast(`Credit note ${no} made for ${money(Math.abs(net + vat))}.`);
   };
   const credits = ops.creditNotes.filter((c) => c.invoiceId === i.id);
 
+  const reminded = i.remindedOn ?? ops.invoiceReminders[i.id];
+  const extendedTo = i.vesselId ? certFor(S, i.vesselId, ops)?.extendedTo : undefined;
+  /** What has happened to this invoice so far. */
+  const steps = [
+    x.draftOn ? `Draft made ${fmtDate(x.draftOn)} by ${x.draftBy}${x.draftSentOn ? `, sent to the client ${fmtDate(x.draftSentOn)}` : ''}` : '',
+    x.approvedOn ? `Approved ${fmtDate(x.approvedOn)} by ${x.approvedBy}` : '',
+    x.sentOn ? `Sent to the client ${fmtDate(x.sentOn)} by ${x.sentBy}` : stage === 'Raised' ? 'Not sent to the client yet' : '',
+    reminded ? `Payment reminder sent ${fmtDate(reminded)}` : '',
+    extendedTo && open ? `The certificate is extended to ${fmtDate(extendedTo)}` : '',
+  ].filter(Boolean);
+
   return (
     <Drawer label={`Invoice ${i.no === '–' ? i.company : i.no}`} style={{ width: 'min(720px, 100vw)', maxWidth: '100vw' }} onClose={onClose}>
-      <h2>{stage === 'Draft' ? 'Draft invoice' : i.no === '–' ? 'Invoice to raise' : `Invoice ${i.no}`}</h2>
+      <div className="drawer-head"><h2>{stage === 'Draft' ? 'Draft invoice' : i.no === '–' ? 'Invoice to raise' : `Invoice ${i.no}`}</h2><button type="button" className="btn sm" aria-label="Close invoice" onClick={onClose}>Close</button></div>
       <p className="small muted">{i.company}{vessel ? ` · ${vessel.name}` : ''} · {fmtDate(i.date)} · <span className="pill status neutral">{stage}</span></p>
 
-      <ol className="step-cards">
-        <li>{x.draftOn ? <>Draft made {fmtDate(x.draftOn)} by {x.draftBy}{x.draftSentOn ? `, sent to the client ${fmtDate(x.draftSentOn)}` : ''}</> : stage === 'To raise' ? 'No draft yet' : 'Raised without a draft'}</li>
-        <li>{x.approvedOn ? <>Approved and raised {fmtDate(x.approvedOn)} by {x.approvedBy}</> : open ? 'Not approved yet: Finance approves it, and that gives it its number' : 'Raised'}</li>
-        <li>{x.sentOn ? <>Sent to the client {fmtDate(x.sentOn)} by {x.sentBy}{x.sentTo?.length ? ` (${x.sentTo.join(', ')})` : ''}</> : open ? 'Sent once raised' : 'Not sent to the client yet'}</li>
-      </ol>
+      {steps.length ? <ul className="inv-steps small">{steps.map((s) => <li key={s}>{s}</li>)}</ul> : null}
 
       <section className="card" style={{ padding: 12, marginBottom: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'start' }}>
@@ -147,7 +154,7 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
               {scheme === 'sea' ? <div className="field"><label htmlFor="sb-gt">Gross tonnage (for tariff rules)</label><input className="input" id="sb-gt" inputMode="numeric" value={bill.gt ?? ''} onChange={(e) => setBill({ ...bill, gt: e.target.value.trim() ? Number(e.target.value.replace(/\D/g, '')) : undefined })} /></div> : null}
             </div>
             <div className="field"><label htmlFor="sb-mail">Invoice emails (comma between them)</label><input className="input" id="sb-mail" value={(bill.emails ?? []).join(', ')} onChange={(e) => setBill({ ...bill, emails: e.target.value.split(',') })} /></div>
-            <div className="chips"><button className="btn primary sm" onClick={saveBilling}>Save billing details</button><button className="btn sm ghost" onClick={() => setBill(null)}>Cancel</button></div>
+            <div className="chips"><button className="btn primary sm" onClick={saveBilling}>Save billing details</button><button className="btn sm cancel" onClick={() => setBill(null)}>Cancel</button></div>
           </div>
         ) : null}
       </section>
@@ -173,7 +180,6 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
             <button className="btn sm" onClick={addLine}>Add line</button>
           </div>
         ) : null}
-        {open && travelLine(i, ops) && !x.lines ? <p className="small muted">Travel costs entered by {travelLine(i, ops)!.by} are on this invoice.</p> : null}
         {scheme === 'sea' && vessel && !ops.shipBilling[vessel.id]?.gt && (ops.tariffRules[scheme] ?? []).some((rl) => rl.gtFrom !== undefined || rl.gtTo !== undefined) && open && !ruleFor(scheme, ops, 'survey', vessel)
           ? <p className="small muted">Tariff rules by gross tonnage need the ship&apos;s gross tonnage: add it under Ship billing details.</p> : null}
       </section>
@@ -182,10 +188,10 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
         <div className="field" style={{ maxWidth: 360 }}>
           <label htmlFor="inv-po">Purchase order number</label>
           <div style={{ display: 'flex', gap: 8 }}>
-            <input className="input" id="inv-po" value={po} disabled={!r.prepare || stage === 'Exported to finance' || stage === 'Paid'} onChange={(e) => setPo(e.target.value)} />
+            <input className="input" id="inv-po" value={po} disabled={!r.prepare || stage === 'Paid'} onChange={(e) => setPo(e.target.value)} />
             {r.prepare && po.trim() !== (x.po ?? '') ? <button className="btn sm" onClick={() => { patch({ po: po.trim() || undefined }); toast('Purchase order number saved.'); }}>Save</button> : null}
           </div>
-          <FieldTip>Printed on the invoice and sent to finance with the export.<LocalOnly /></FieldTip>
+          <FieldTip>Printed on the invoice.<LocalOnly /></FieldTip>
         </div>
       </section>
 
@@ -201,7 +207,7 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
           <h3 style={{ margin: 0 }}>Credit note for {i.no}</h3>
           <div className="field"><label htmlFor="cn-reason">Reason</label><input className="input" id="cn-reason" value={credit.reason} onChange={(e) => setCredit({ ...credit, reason: e.target.value })} placeholder="e.g. Wrong company invoiced" /></div>
           <div className="field" style={{ maxWidth: 240 }}><label htmlFor="cn-amt">Amount without VAT (€)</label><input className="input num" id="cn-amt" inputMode="decimal" placeholder={`${t.net} (all of it)`} value={credit.amount} onChange={(e) => setCredit({ ...credit, amount: e.target.value })} /></div>
-          <div className="chips"><button className="btn primary sm" onClick={makeCredit}>Make credit note</button><button className="btn sm ghost" onClick={() => setCredit(null)}>Cancel</button></div>
+          <div className="chips"><button className="btn primary sm" onClick={makeCredit}>Make credit note</button><button className="btn sm cancel" onClick={() => setCredit(null)}>Cancel</button></div>
         </section>
       ) : null}
 
@@ -210,8 +216,9 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
         {stage === 'To raise' && r.prepare ? <button className="btn primary" onClick={makeDraft}>Make draft</button> : null}
         {stage === 'Draft' && r.send ? <button className="btn" onClick={() => send(true)}>{x.draftSentOn ? 'Record draft sent again' : 'Send draft to client'}</button> : null}
         {stage === 'Draft' && r.approve ? <button className="btn primary" disabled={busy || sameAsDrafter} title={sameAsDrafter ? `You made this draft: someone else approves it.` : undefined} onClick={onApprove}>Approve and raise</button> : null}
-        {(stage === 'Raised' || stage === 'Exported to finance') && r.send ? <button className="btn primary" onClick={() => send(false)}>{x.sentOn ? 'Record sent again' : 'Send to client'}</button> : null}
+        {stage === 'Raised' && r.send ? <button className="btn primary" onClick={() => send(false)}>{x.sentOn ? 'Record sent again' : 'Send to client'}</button> : null}
         {stage !== 'To raise' && stage !== 'Draft' && r.credit && !credit ? <button className="btn" onClick={() => setCredit({ reason: '', amount: '' })}>Credit note</button> : null}
+        <button className="btn cancel" onClick={onClose}>Cancel</button>
       </div>
       {stage === 'Draft' && sameAsDrafter && r.approve ? <p className="small muted">You made this draft, so someone else in Finance approves it.</p> : null}
       {stage === 'Draft' && !r.approve ? <InfoTip label="About approving">Finance approves the draft. That raises it and gives it its number.</InfoTip> : null}

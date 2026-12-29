@@ -69,7 +69,7 @@ export function ShareDialog({ vesselId, vesselName, what, onClose, onSent }: {
         {error ? <div className="pill bad" role="alert" style={{ justifySelf: 'start' }}>{error}</div> : null}
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="submit" className="btn primary" disabled={busy || !to.length}>{busy ? 'Sending…' : !to.length ? 'Choose a recipient' : `Email to ${to.length} ${to.length === 1 ? 'person' : 'people'}`}</button>
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn cancel" onClick={onClose}>Cancel</button>
         </div>
       </form>
     </Modal>

@@ -175,9 +175,9 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   const kpis: ReactNode[] = [];
   const nextMine = dueSoon[0];
   if (finance) {
-    kpis.push(<Kpi key="inv" {...kpiLink('invoices', routes.invoices(scheme))} label="Invoices to raise" tone={toRaise.length ? 'warn' : 'good'} value={money(sum(toRaise))}
+    kpis.push(<Kpi key="inv" {...kpiLink('invoices', routes.invoices(scheme, 'To raise'))} label="Invoices to raise" tone={toRaise.length ? 'warn' : 'good'} value={money(sum(toRaise))}
       context={toRaise.length ? `${plural(toRaise.length, 'invoice')} · oldest waiting ${daysText(ageDays(toRaise[0].date))}` : 'Nothing to raise'} />);
-    kpis.push(<Kpi key="raised" {...kpiLink('invoices', routes.invoices(scheme, 'Raised'))} label="Raised, not exported" tone={raised.length ? 'brand' : ''} value={money(sum(raised))} context={plural(raised.length, 'invoice')} />);
+    kpis.push(<Kpi key="raised" {...kpiLink('invoices', routes.invoices(scheme, 'Raised'))} label="Raised invoices" tone={raised.length ? 'brand' : ''} value={money(sum(raised))} context={plural(raised.length, 'invoice')} />);
   }
   if (p.own) {
     kpis.push(<Kpi key="mine" {...kpiLink('audits', routes.audits(scheme))} label={`My open ${audits_}`} tone="brand" value={myOpen.length} of={`of ${mine.length} assigned`} context="" />);
@@ -208,7 +208,7 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   if (p.certs && !p.own) kpis.push(<Kpi key="cert" {...kpiLink('certificates', routes.certificates(scheme))} label={finance ? 'Certificates expiring' : 'Certificates expiring or expired'} tone={expiringCerts.length ? 'warn' : 'good'} value={expiringCerts.length}
     context={`of ${certs.length}${nextExpiry ? ` · next expiry ${fmtDate(nextExpiry)}` : ''}`} />);
   if (p.apps && finance) kpis.push(<Kpi key="apps" {...kpiLink('applications', routes.applications(scheme))} label="Open applications" tone={waiting.length ? 'brand' : ''} value={waiting.length} context={waiting.length ? `oldest waiting ${daysText(ageDays(waiting[0].received))}` : 'None waiting'} />);
-  if (p.invManage && !finance) kpis.push(<Kpi key="inv" {...kpiLink('invoices', routes.invoices(scheme))} label="Invoices to raise" tone={toRaise.length ? 'warn' : 'good'} value={toRaise.length} context={money(sum(toRaise))} />);
+  if (p.invManage && !finance) kpis.push(<Kpi key="inv" {...kpiLink('invoices', routes.invoices(scheme, 'To raise'))} label="Invoices to raise" tone={toRaise.length ? 'warn' : 'good'} value={toRaise.length} context={money(sum(toRaise))} />);
   if (p.plan) kpis.push(<Kpi key="up" {...kpiLink('audits', routes.audits(scheme))} label="Planned in the next 30 days" tone="brand" value={upcoming.length} context={upcoming[0] ? `next ${fmtDate(upcoming[0].date)}` : ''} />);
   if (p.all) kpis.push(<Kpi key="open" {...kpiLink('audits', routes.audits(scheme))} label={`Open ${audits_}`} tone="brand" value={open.length} of={`of ${sd.audits.length}`} context="" />);
   if (p.findings) kpis.push(<Kpi key="f" {...kpiLink('findings', routes.findings(scheme))} label={p.own ? `Findings on my ${audits_}` : 'Open findings'} tone={findings ? 'bad' : 'good'} value={findings} context="" />);
@@ -311,9 +311,9 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   if (p.inv) {
     right.push(
       <div key="inv" {...card('invoices', routes.invoices(scheme))}>
-        <CardHead title="Invoices" tip={p.invManage ? 'How many invoices are at each step: raise, export to finance, mark paid.' : 'How many invoices are at each step. You can read them but not change them.'}>{open_('invoices', routes.invoices(scheme), 'invoices')}</CardHead>
+        <CardHead title="Invoices" tip={p.invManage ? 'How many invoices are at each step: raise, then mark paid.' : 'How many invoices are at each step. You can read them but not change them.'}>{open_('invoices', routes.invoices(scheme), 'invoices')}</CardHead>
         <div className="list">
-          {(['To raise', 'Raised', 'Exported to finance', 'Paid'] as const).map((st) => {
+          {(['To raise', 'Raised', 'Paid'] as const).map((st) => {
             const list = invs.filter((i) => i.status === st);
             return <Link key={st} className="sched" href={routes.invoices(scheme, st)}><span>{st}</span><span className="num amount">{list.length}</span></Link>;
           })}
@@ -355,7 +355,7 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
     );
   }
 
-  const sub = finance ? 'Invoices to raise, export and mark paid'
+  const sub = finance ? 'Invoices to raise and mark paid'
     : p.own ? `Your ${audits_} and what is due next`
     : p.plan ? `Applications, planning${p.review ? ' and review' : ''}`
     : p.results ? 'Results and trends' : 'Overview';

@@ -301,7 +301,7 @@ export function StartDialog({ ships, onStart, onClose }: { ships: Vessel[]; onSt
         {error ? <div className="notice small" role="alert">{error}</div> : null}
         <div className="ww-actions">
           <button className="btn primary" disabled={busy || !id}>Start verification</button>
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn cancel" onClick={onClose}>Cancel</button>
         </div>
       </form>
     </Modal>

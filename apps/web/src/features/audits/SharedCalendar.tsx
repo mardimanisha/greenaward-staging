@@ -156,14 +156,14 @@ export function SharedCalendar({ scheme, date, today = TODAY }: { scheme: Scheme
       </>}
       <p className="small muted sc-foot">{loading ? 'Loading colleagues’ visits…' : view === 'month' && !inMonth ? `Nothing planned in ${title}${who ? ` for ${who}` : ''}.` : <><i className="sc-key me" />Yours <i className="sc-key" />Colleagues <i className="sc-key done" />Visit done</>}</p>
       {open ? (
-        <Modal title={open.vessel} onClose={() => setOpen(null)}>
+        <Modal title={open.vessel} onClose={() => setOpen(null)} actions={to ? <Link className="btn primary" href={to.href}>{to.label}</Link> : null}>
           <div className="kv"><span className="muted">{open.kind === 'ship-waste' || open.auditType !== 'office' ? S.person : 'Auditor'}</span><b>{person(open)}</b></div>
           <div className="kv"><span className="muted">{S.audit} type</span><span>{kindOf(open)}</span></div>
           <div className="kv"><span className="muted">Date</span><span>{fmtDate(open.date)}{open.days > 1 ? ` – ${fmtDate(lastDay(open))}` : ''}</span></div>
           <div className="kv"><span className="muted">Place</span><span>{open.place || '–'}</span></div>
           <div className="kv"><span className="muted">{S.idLabel}</span><span className="mono">{open.vesselRef}</span></div>
           <div className="kv"><span className="muted">Status</span><span>{open.status === 'Submitted' ? 'Submitted for review' : open.status}</span></div>
-          {to ? <div><Link className="btn primary" href={to.href}>{to.label}</Link></div> : <p className="hint">Only {person(open)} and the certification team can open this {S.audit.toLowerCase()}.</p>}
+          {to ? null : <p className="hint">Only {person(open)} and the certification team can open this {S.audit.toLowerCase()}.</p>}
         </Modal>
       ) : null}
     </section>

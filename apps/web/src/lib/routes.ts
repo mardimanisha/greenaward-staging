@@ -36,7 +36,7 @@ export const routes = {
   /** `open`: a certificate to show straight away (from a ship's documents). */
   certificates: (s: SchemeKey, open?: string) => `/${s}/certificates/${open ? `?open=${encodeURIComponent(open)}` : ''}`,
   /** `open`: an invoice whose details open straight away (from a ship's documents). */
-  invoices: (s: SchemeKey, tab?: 'To raise' | 'Draft' | 'Raised' | 'Exported to finance' | 'Paid', open?: string) => `/${s}/invoices/${tab ? `?tab=${encodeURIComponent(tab)}` : open ? `?open=${encodeURIComponent(open)}` : ''}`,
+  invoices: (s: SchemeKey, tab?: 'To raise' | 'Draft' | 'Raised' | 'Paid', open?: string) => `/${s}/invoices/${tab ? `?tab=${encodeURIComponent(tab)}` : open ? `?open=${encodeURIComponent(open)}` : ''}`,
   statistics: (s: SchemeKey) => `/${s}/statistics/`,
   vesselReport: (s: SchemeKey, vesselId: string, tab: 'benchmark' | 'history' | 'certification' = 'benchmark') => `/${s}/statistics/vessel/?id=${encodeURIComponent(vesselId)}${tab === 'benchmark' ? '' : `&tab=${tab}`}`,
   co2: (s: SchemeKey) => `/${s}/co2/`,

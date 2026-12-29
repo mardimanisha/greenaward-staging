@@ -74,8 +74,8 @@ export function RescheduleDialog({ S, audit, onClose, onSaved, remote = true, pe
         </label> : null}
         {error ? <p className="status-banner warn" role="alert">{error}</p> : null}
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn" onClick={onClose}>Cancel</button>
           <button className="btn primary" disabled={busy || !date || past || !changed || !placeOk} onClick={() => void save()}>{remote && notify ? 'Save and email client' : 'Save change'}</button>
+          <button className="btn cancel" onClick={onClose}>Cancel</button>
         </div>
       </div>
     </Modal>

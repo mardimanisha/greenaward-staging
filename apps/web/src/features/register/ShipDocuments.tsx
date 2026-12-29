@@ -192,7 +192,7 @@ export function ShipDocuments({ scheme, vessel, onClose }: { scheme: SchemeKey; 
         </section>
       ) : null}
 
-      <div className="chips"><button className="btn ghost" onClick={onClose}>Close</button></div>
+      <div className="chips"><button className="btn cancel" onClick={onClose}>Cancel</button></div>
       {doc ? <DocumentViewer scheme={scheme} doc={doc} onClose={() => setDoc(null)} /> : null}
     </Drawer>
   );

@@ -63,7 +63,7 @@ export function ExtendDrawer({ scheme, cert, holder, onClose }: { scheme: Scheme
         <div className="field"><label htmlFor="ex-d">Decided by management on</label><input id="ex-d" type="date" className="input" max={TODAY} value={decidedOn} onChange={(e) => setDecidedOn(e.target.value)} /></div>
         <div className="field"><label htmlFor="ex-n">Reason</label><input id="ex-n" className="input" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></div>
         {error ? <div className="notice small" role="alert">{error}</div> : null}
-        <div className="chips"><button type="submit" className="btn primary" disabled={busy}>{busy ? 'Extending…' : 'Extend certificate'}</button><button type="button" className="btn ghost" disabled={busy} onClick={onClose}>Cancel</button></div>
+        <div className="chips"><button type="submit" className="btn primary" disabled={busy}>{busy ? 'Extending…' : 'Extend certificate'}</button><button type="button" className="btn cancel" disabled={busy} onClick={onClose}>Cancel</button></div>
       </form>
     </Drawer>
   );
@@ -129,7 +129,7 @@ export function ExtensionBilling({ scheme, list, manage }: { scheme: SchemeKey; 
     const done = mode === 'invoice' ? `Invoice raised for the extension of ${e.cert.no}: ${money(net)} without VAT.` : `No charge recorded for the extension of ${e.cert.no}.`;
     if (!remote) {
       save((o) => ({ ...o, extensionBilling: { ...o.extensionBilling, [e.id]: mode === 'invoice'
-        ? { status: 'Invoiced', on: TODAY, net, invoice: `${scheme === 'sea' ? 'SE' : 'IS'} 026.${200 + Object.values(o.extensionBilling).filter((b) => b.net).length + 1}` }
+        ? { status: 'Invoiced', on: TODAY, net, invoice: `${scheme === 'sea' ? '' : 'IS '}026.${200 + Object.values(o.extensionBilling).filter((b) => b.net).length + 1}` }
         : { status: 'No charge', on: TODAY, note: text } } }));
     } else {
       try { await (mode === 'invoice' ? invoiceExtension(e.id, net) : noChargeExtension(e.id, text)); }
@@ -158,7 +158,7 @@ export function ExtensionBilling({ scheme, list, manage }: { scheme: SchemeKey; 
               ? <div className="field"><label htmlFor="xb-v">Amount without VAT (€)</label><input id="xb-v" className="input num" inputMode="decimal" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} /><FieldTip>The tariffs have no fixed fee for extensions. VAT is added for Dutch clients.</FieldTip></div>
               : <div className="field"><label htmlFor="xb-v">Reason</label><input id="xb-v" className="input" maxLength={500} value={value} onChange={(e) => setValue(e.target.value)} /></div>}
             {error ? <div className="notice" role="alert">{error}</div> : null}
-            <div className="chips"><button type="submit" className="btn primary" disabled={busy}>{act.mode === 'invoice' ? 'Raise invoice' : 'Record no charge'}</button><button type="button" className="btn" disabled={busy} onClick={() => setAct(null)}>Cancel</button></div>
+            <div className="chips"><button type="submit" className="btn primary" disabled={busy}>{act.mode === 'invoice' ? 'Raise invoice' : 'Record no charge'}</button><button type="button" className="btn cancel" disabled={busy} onClick={() => setAct(null)}>Cancel</button></div>
           </form>
         </Modal>
       ) : null}

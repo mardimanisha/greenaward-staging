@@ -132,7 +132,7 @@ export function BankLists({ ws, until, onClose }: { ws: WorkspaceProps; until: s
   const tabs: [List, string][] = [['types', `${S.unit} types`], ['tags', 'Tags'], ...(sea ? [['roles', 'Interview'] as [List, string]] : [])];
 
   return (
-    <Modal title="Edit lists" onClose={onClose}>
+    <Modal title="Edit lists" onClose={onClose} actions={null}>
       <div className="seg" role="group" aria-label="List">
         {tabs.map(([id, n]) => <button type="button" key={id} className={list === id ? 'on' : ''} aria-pressed={list === id} onClick={() => setList(id)}>{n}</button>)}
       </div>

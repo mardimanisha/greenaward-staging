@@ -126,7 +126,7 @@ export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
             <label><input type="checkbox" checked={form.active} onChange={(e) => f('active', e.target.checked)} /> Active (still gives the incentive)</label>
           </div>
           <div className="field"><label htmlFor="ip-note">Internal note</label><textarea className="input" id="ip-note" rows={2} value={form.note ?? ''} onChange={(e) => f('note', e.target.value)} /></div>
-          <div className="chips"><button className="btn primary" onClick={submit}>{form.id ? 'Save' : 'Add provider'}</button><button className="btn ghost" onClick={() => setForm(null)}>Cancel</button></div>
+          <div className="chips"><button className="btn primary" onClick={submit}>{form.id ? 'Save' : 'Add provider'}</button><button className="btn cancel" onClick={() => setForm(null)}>Cancel</button></div>
         </Drawer>
       ) : null}
     </>

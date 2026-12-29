@@ -101,7 +101,7 @@ export function CompanyForm({ company, shipTypes, fleetTypes = [], unit, units, 
 
       {children}
 
-      <div className="rg-foot"><button className="btn" onClick={onCancel}>Cancel</button><button className="btn primary" disabled={busy || name.trim().length < 2} onClick={submit}>{company ? 'Save changes' : 'Add company'}</button>{name.trim().length < 2 ? <span className="hint">Enter the company name to save.</span> : null}</div>
+      <div className="rg-foot"><button className="btn primary" disabled={busy || name.trim().length < 2} onClick={submit}>{company ? 'Save changes' : 'Add company'}</button><button className="btn cancel" onClick={onCancel}>Cancel</button>{name.trim().length < 2 ? <span className="hint">Enter the company name to save.</span> : null}</div>
     </div>
   );
 }
