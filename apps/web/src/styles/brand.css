@@ -88,7 +88,9 @@ h3{font-size:16px}
 .page-head{align-items:center;border-bottom:0;padding-bottom:2px}
 .page-head h1{font-size:31px;font-weight:700;line-height:1.1;letter-spacing:0}
 .ph-crumb{font-size:12px;margin-bottom:2px}
+.ph-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px}
 .ph-crumb a{text-decoration:none}
+.ph-sep{color:var(--muted)}
 .ph-crumb a:hover{text-decoration:underline}
 /* The dashboards: the title in a navy band */
 .page-head.hero{padding:17px 24px;border-radius:18px;color:#BCD8EE;background:url(/brand/green-award-symbol-ghost.svg) right 40px top -16px/140px no-repeat,var(--side-ground) url(/brand/sea-lines.svg) center/600px}
@@ -151,7 +153,6 @@ a.btn:not(.primary){color:var(--head)}
 .kpi.kpi-c.edge-good{border-top-color:var(--green)}
 .kpi-c .kpi-l{color:var(--soft-ink);font-size:12.5px;font-weight:500;white-space:normal}
 .kpi-c .v{font-size:36px}
-.kpi.kpi-c>.kpi-chev{opacity:.7}
 .kpi .v .stat-nodata{font-size:21px;font-family:var(--f-display)}
 .amount{font-family:var(--f-display);font-size:19px;font-weight:700;color:var(--head)}
 .notice{background:var(--note);border-color:var(--note-line);border-radius:14px;color:var(--note-ink)}

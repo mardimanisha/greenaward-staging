@@ -15,6 +15,7 @@ import { fmtDate, statusHelp, statusLabel, statusTone } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { can, visibleAudits } from '@/lib/access';
 import { atName, typeName } from '@/lib/schemes';
+import { auditGroup, GROUP_LABEL, RESULT_GROUPS, type AuditGroup } from '@/lib/audit-groups';
 import { kindOf } from '@/lib/due';
 import { SharedCalendar } from './SharedCalendar';
 
@@ -31,7 +32,12 @@ function shortResult(result: string) {
 
 const fmtMonth = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
+/** A new address (a dashboard number, the breadcrumb) starts the list afresh. */
 export function AuditListPage({ scheme }: { scheme: SchemeKey }) {
+  return <AuditList key={useSearchParams().toString()} scheme={scheme} />;
+}
+
+function AuditList({ scheme }: { scheme: SchemeKey }) {
   const { S, sd, ix, user } = useWorkspace(scheme);
   const mine = !can(user, 'audits.viewAll');
   /* The live result is for reviewers only, so it cannot bias the auditor (same rule as the audit sheet). */
@@ -42,6 +48,9 @@ export function AuditListPage({ scheme }: { scheme: SchemeKey }) {
   /* ?status= and ?month=YYYY-MM come from the dashboard chart (a click on one month's bar). */
   const [status, setStatus] = useState<'all' | AuditStatus>((params.get('status') as AuditStatus | null) ?? 'all');
   const [month, setMonth] = useState(params.get('month') ?? '');
+  /* ?group= comes from a number on the dashboard's Audits card. */
+  const [group, setGroup] = useState(() => { const g = params.get('group') as AuditGroup | null; return g && g in GROUP_LABEL && (can(user, 'results.view') || !RESULT_GROUPS.includes(g)) ? g : null; });
+  const groupOf = (a: (typeof sd.audits)[number]) => { const v = vesselOf(a.vesselId), cl = sd.checklists.find((c) => c.id === a.checklistId); return auditGroup(a, v && cl ? scoreAudit(scheme, ix, cl, a, v).tone : undefined); };
   const [type, setType] = useState('');
   const [q, setQ] = useState('');
   /* Inland: regular inland vessels, river cruise vessels or river cruise terminals. */
@@ -52,11 +61,12 @@ export function AuditListPage({ scheme }: { scheme: SchemeKey }) {
   /* Everything but the status, so the status counts follow the other filters. */
   const base = all
     .filter((a) => !type || a.auditType === type)
+    .filter((a) => !group || groupOf(a) === group)
     .filter((a) => !month || a.date.startsWith(month))
     .filter((a) => !kind || kindOf(vesselOf(a.vesselId)?.type ?? '') === kind)
     .filter((a) => { const v = vesselOf(a.vesselId); const s = q.trim().toLowerCase(); return !s || `${v?.name} ${a.ref} ${v?.company} ${a.person} ${(a.team ?? []).join(' ')}`.toLowerCase().includes(s); });
   const rows = base.filter((a) => status === 'all' || a.status === status);
-  const filtered = !!(q || type || kind || status !== 'all') || !!month;
+  const filtered = !!(q || type || kind || status !== 'all' || group) || !!month;
   const cols = showScore ? 9 : 8;
   const noun = S.audits.toLowerCase();
 
@@ -70,8 +80,9 @@ export function AuditListPage({ scheme }: { scheme: SchemeKey }) {
         <button type="button" className={calendar ? 'on' : ''} aria-pressed={calendar} onClick={() => setCalendar(true)}>Shared calendar</button>
       </div>
       {calendar ? <SharedCalendar scheme={scheme} /> : <>
+      {group ? <div className="small">Showing “{GROUP_LABEL[group]}” only. <button className="lt-clear" onClick={() => setGroup(null)}>Show all {noun}</button></div> : null}
       {month ? <div className="small">Showing {fmtMonth(month)} only. <button className="lt-clear" onClick={() => setMonth('')}>Show all months</button></div> : null}
-      <ListToolbar count={`${rows.length} ${rows.length === 1 ? S.audit.toLowerCase() : noun}`} onClear={filtered ? () => { setQ(''); setType(''); setKind(''); setStatus('all'); setMonth(''); } : undefined}>
+      <ListToolbar count={`${rows.length} ${rows.length === 1 ? S.audit.toLowerCase() : noun}`} onClear={filtered ? () => { setQ(''); setType(''); setKind(''); setStatus('all'); setMonth(''); setGroup(null); } : undefined}>
         <SearchField value={q} onChange={setQ} label={`Search ${noun}`} placeholder={`Search ${S.unit.toLowerCase()}, reference, company or person`} />
         <Segments label="Status" value={status} onChange={setStatus}
           options={[{ id: 'all', label: 'All', count: base.length }, ...STATUSES.map((s) => ({ id: s, label: statusLabel(s), count: base.filter((a) => a.status === s).length }))]} />

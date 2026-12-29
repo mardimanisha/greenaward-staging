@@ -19,7 +19,8 @@ import { isOpen } from '@/lib/applications';
 import { fmtDate, plural, relDays, statusHelp, statusLabel, statusTone, TODAY } from '@/lib/format';
 import { routes, type PageId } from '@/lib/routes';
 import { atName, atScope, typeName } from '@/lib/schemes';
-import { addDays, amendments, certificates, certStatus, co2Registrations, dueList, invoices, money } from '@/lib/operations';
+import { amendments, certificates, certStatus, co2Registrations, dueList, invoices, money } from '@/lib/operations';
+import { auditGroup, GROUP_LABEL, RESULT_GROUPS, SCHEDULE_GROUPS, type AuditGroup } from '@/lib/audit-groups';
 import { DUE_STATES, DUE_TYPES, DUE_WHEN, dueState, dueStatus, filterDue, horizonFor, type DueState, type DueWhen } from '@/lib/due';
 import { useAuditDocuments } from '@/lib/audit-documents';
 import { useOps } from '@/lib/ops-store';
@@ -78,7 +79,7 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   const card = (page: PageId, href: string) => (canOpen(user, page)
     ? { ...hover(page), className: 'card dcard', onClick: (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('a, button, .card-filters, [data-row], [role=tooltip]')) router.push(href); } }
     : { className: 'card' });
-  const open_ = (page: PageId, href: string, what: string) => (canOpen(user, page) ? <Link className="dcard-go" href={href} aria-label={`Open ${what}`}>Open <Icon n="chevR" s={14} /></Link> : null);
+  const open_ = (page: PageId, href: string, what: string) => (canOpen(user, page) ? <Link className="dcard-go" href={href} aria-label={`Open ${what}`}>Open</Link> : null);
   const audit_ = S.audit.toLowerCase(), audits_ = S.audits.toLowerCase();
 
   /* Due and overdue: the same rows, filters and status rules as the Due and overdue page. */
@@ -215,27 +216,9 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   if (p.results) kpis.push(<Kpi key="done" {...kpiLink('statistics', routes.statistics(scheme))} label={`${S.audits} completed, 12 months`} value={histTotal} context={`avg ${Math.round((histTotal / 12) * 10) / 10} a month`} />);
   if (p.register) kpis.push(<Kpi key="reg" {...kpiLink('ships', routes.ships(scheme))} label={`${S.units} in the register`} value={S.vessels.filter(isActive).length} context="" />);
 
-  /* Audit schedule: in progress, the next two weeks, later (UX spec C5). Planned audits whose date passed are shown apart. */
+  /* The audits still to do, for the Audits card. */
   const inProgress = scored.filter((x) => x.a.status === 'In progress' && seesAudit(user, x.a));
   const planned = open.filter((a) => a.status === 'Planned').sort((a, b) => a.date.localeCompare(b.date));
-  const groups: [string, typeof planned][] = [
-    ['Date passed, not started', planned.filter((a) => a.date < TODAY)],
-    ['Next 2 weeks', planned.filter((a) => a.date >= TODAY && a.date <= addDays(TODAY, 14))],
-    ['Later', planned.filter((a) => a.date > addDays(TODAY, 14))],
-  ];
-  const plannedRow = (a: (typeof planned)[number]) => {
-    const v = vesselOf(a.vesselId);
-    if (!v) return null;
-    return (
-      <Link key={a.id} className="sched" href={routes.auditSheet(scheme, a.id)}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 600 }}>{v.name} <span className="tag">{atName(S, a.auditType)}</span></div>
-          <div className="small muted">{a.ref} · {a.person}</div>
-        </div>
-        <div style={{ textAlign: 'right', flex: 'none' }}><div className="num">{fmtDate(a.date)}</div><div className={`small ${a.date < TODAY ? 'late' : 'muted'}`}>{relDays(a.date)}</div></div>
-      </Link>
-    );
-  };
 
   /* Cards in the main (left) and side (right) column. */
   const left: ReactNode[] = [];
@@ -281,20 +264,6 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
     );
   }
 
-  if (p.inv) {
-    left.push(
-      <div key="inv" {...card('invoices', routes.invoices(scheme))}>
-        <CardHead title="Invoices" tip={p.invManage ? 'Invoices by step: raise, export to finance, mark paid.' : 'Invoices by step. You can read them but not change them.'}>{open_('invoices', routes.invoices(scheme), 'invoices')}</CardHead>
-        <div className="list">
-          {(['To raise', 'Raised', 'Exported to finance', 'Paid'] as const).map((st) => {
-            const list = invs.filter((i) => i.status === st);
-            return <Link key={st} className="sched" href={routes.invoices(scheme, st === 'Raised' ? 'Raised' : undefined)}><div><b>{st}</b><div className="small muted">{plural(list.length, 'invoice')}</div></div><span className="num amount">{money(sum(list))}</span></Link>;
-          })}
-        </div>
-      </div>,
-    );
-  }
-
   if (p.results) {
     left.push(
       <div key="chart" {...card('statistics', routes.statistics(scheme))}>
@@ -316,52 +285,39 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
     );
   }
 
-  if (p.all) {
+  /* One Audits card with numbers only. A number of one opens that audit; a higher one opens the list on those audits. */
+  if (p.all || p.results) {
+    const members = (g: AuditGroup) => (RESULT_GROUPS.includes(g) ? results : [...inProgress, ...scored.filter((x) => planned.some((a) => a.id === x.a.id))])
+      .filter((x) => auditGroup(x.a, x.r?.tone) === g).map((x) => x.a);
+    const row = (g: AuditGroup) => {
+      const list = members(g);
+      if (!list.length && (g === 'passed' || g === 'incomplete')) return null;
+      const href = list.length === 1 && seesAudit(user, list[0]) ? routes.auditSheet(scheme, list[0].id)
+        : list.length && p.all && opensAudits ? `${routes.audits(scheme)}?group=${g}` : undefined;
+      const body = <><span className={g === 'passed' ? 'late' : undefined}>{GROUP_LABEL[g]}</span><span className="num amount">{list.length}</span></>;
+      return href ? <Link key={g} className="sched" href={href}>{body}</Link> : <div key={g} className="sched plain">{body}</div>;
+    };
     right.push(
-      <div key="sched" {...card('audits', routes.audits(scheme))}>
-        <CardHead title={`${S.audit} schedule`} tip={`${S.audits} in progress and planned, soonest first.`}>{open_('audits', routes.audits(scheme), audits_)}</CardHead>
-        {inProgress.length || planned.length ? (
-          <div className="list">
-            {inProgress.length ? <ListGroup>In progress</ListGroup> : null}
-            {inProgress.map(({ a, v, r }) => (
-              <Link key={a.id} className="prog" href={routes.auditSheet(scheme, a.id)}>
-                <div><div style={{ fontWeight: 600 }}>{v.name} <span className="tag">{atName(S, a.auditType)}</span></div><div className="small muted">{a.ref} · {a.person} · {fmtDate(a.date)}</div></div>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><div className="bar" style={{ flex: 1 }}><i style={{ width: `${pctOf(r)}%` }} /></div><span className="small muted num">{pctOf(r)} %</span></div>
-              </Link>
-            ))}
-            {groups.map(([name, list]) => (list.length ? [<ListGroup key={`g-${name}`}>{name}</ListGroup>, ...list.slice(0, 5).map(plannedRow)] : null))}
-          </div>
-        ) : <EmptyState icon="calendar" title={`Nothing planned or in progress`} />}
+      <div key="audits" {...card('audits', routes.audits(scheme))}>
+        <CardHead title={S.audits} tip={`How many ${audits_} are scheduled, and how the ${p.all ? 'submitted and approved' : 'approved'} ones turned out. Click a number to open the ${audit_}, or the list when there are more.`}>{open_('audits', routes.audits(scheme), audits_)}</CardHead>
+        <div className="list">
+          {p.all ? <><ListGroup>Scheduled {audits_}</ListGroup>{SCHEDULE_GROUPS.map(row)}</> : null}
+          {p.results ? <><ListGroup>Latest results</ListGroup>{RESULT_GROUPS.map(row)}</> : null}
+        </div>
       </div>,
     );
   }
 
-  if (p.results) {
+  if (p.inv) {
     right.push(
-      <div key="results" {...card('audits', routes.audits(scheme))}>
-        <CardHead title="Latest results" tip={p.all ? `Submitted and approved ${audits_}, newest first.` : `Approved ${audits_}, newest first.`}>{open_('audits', routes.audits(scheme), audits_)}</CardHead>
-        {results.length ? (
-          <div className="list">
-            {results.map(({ a, v, r }) => {
-              const failing = r!.below.length + r!.basic.failed;
-              const row = (
-                <>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 600 }}>{v.name}</div>
-                    <div className="small muted">{atName(S, a.auditType)} · {scheme === 'sea' ? `${r!.score} / ${r!.max} pts` : `List A ${r!.engine?.score ?? 0} · List B ${r!.score}`}{failing ? <> · <span className="late">{failing} failing</span></> : null}</div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>
-                    <b className="num">{Math.round(r!.pct)} %</b>
-                    <span className={`pill ${r!.tone}`} title={r!.result}>{r!.tone === 'good' ? 'Meets' : r!.tone === 'bad' ? 'Not met' : r!.result}</span>
-                  </div>
-                </>
-              );
-              return seesAudit(user, a)
-                ? <Link key={a.id} className="sched" href={routes.auditSheet(scheme, a.id)} title={r!.result}>{row}</Link>
-                : <div key={a.id} className="sched" title={r!.result}>{row}</div>;
-            })}
-          </div>
-        ) : <EmptyState icon="chart" title="No results yet" />}
+      <div key="inv" {...card('invoices', routes.invoices(scheme))}>
+        <CardHead title="Invoices" tip={p.invManage ? 'How many invoices are at each step: raise, export to finance, mark paid.' : 'How many invoices are at each step. You can read them but not change them.'}>{open_('invoices', routes.invoices(scheme), 'invoices')}</CardHead>
+        <div className="list">
+          {(['To raise', 'Raised', 'Exported to finance', 'Paid'] as const).map((st) => {
+            const list = invs.filter((i) => i.status === st);
+            return <Link key={st} className="sched" href={routes.invoices(scheme, st)}><span>{st}</span><span className="num amount">{list.length}</span></Link>;
+          })}
+        </div>
       </div>,
     );
   }

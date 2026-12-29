@@ -36,7 +36,7 @@ export const routes = {
   /** `open`: a certificate to show straight away (from a ship's documents). */
   certificates: (s: SchemeKey, open?: string) => `/${s}/certificates/${open ? `?open=${encodeURIComponent(open)}` : ''}`,
   /** `open`: an invoice whose details open straight away (from a ship's documents). */
-  invoices: (s: SchemeKey, tab?: 'Raised' | 'Draft', open?: string) => `/${s}/invoices/${tab ? `?tab=${tab}` : open ? `?open=${encodeURIComponent(open)}` : ''}`,
+  invoices: (s: SchemeKey, tab?: 'To raise' | 'Draft' | 'Raised' | 'Exported to finance' | 'Paid', open?: string) => `/${s}/invoices/${tab ? `?tab=${encodeURIComponent(tab)}` : open ? `?open=${encodeURIComponent(open)}` : ''}`,
   statistics: (s: SchemeKey) => `/${s}/statistics/`,
   vesselReport: (s: SchemeKey, vesselId: string, tab: 'benchmark' | 'history' | 'certification' = 'benchmark') => `/${s}/statistics/vessel/?id=${encodeURIComponent(vesselId)}${tab === 'benchmark' ? '' : `&tab=${tab}`}`,
   co2: (s: SchemeKey) => `/${s}/co2/`,
@@ -71,4 +71,12 @@ export function pageFromPath(path: string): PageId {
   if (p.startsWith('/settings')) return 'settings';
   for (const id of ['incentives', 'reminders', 'planning', 'due', 'reports', 'sync', 'certificates', 'invoices', 'statistics', 'co2'] as const) if (p.startsWith(`/${id}`)) return id;
   return 'dashboard';
+}
+
+/** The address of a page that needs no record id. */
+export function pageHref(s: SchemeKey, page: PageId): string {
+  if (page === 'new') return routes.newAudit(s);
+  if (page === 'shipwaste') return routes.shipWaste(s);
+  if (page === 'vessel') return routes.statistics(s);
+  return routes[page](s);
 }

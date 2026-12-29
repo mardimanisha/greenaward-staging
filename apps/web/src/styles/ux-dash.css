@@ -3,13 +3,11 @@
 .late{color:var(--bad)}
 
 /* C1: compact KPI tiles with a coloured left edge and one line of context */
-.kpi.kpi-c{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:2px 8px;min-height:0;padding:11px 14px 11px 16px;border-left:4px solid var(--line)}
+.kpi.kpi-c{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:2px;min-height:0;padding:11px 14px 11px 16px;border-left:4px solid var(--line)}
 .kpi.kpi-c > *{grid-column:1}
 .kpi-c .kpi-l{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi-c .v{font-size:28px}
 .kpi-c .kpi-ctx{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kpi.kpi-c > .kpi-chev{grid-column:2;grid-row:1 / span 3;align-self:center;color:var(--brand-ink);opacity:.45;transition:opacity .15s}
-.kpi-c.kpi-link:hover .kpi-chev,.kpi-c.kpi-link:focus-visible .kpi-chev{opacity:1}
 .kpi-c.edge-bad{border-left-color:var(--bad)}
 .kpi-c.edge-warn{border-left-color:var(--warn)}
 .kpi-c.edge-brand{border-left-color:var(--brand)}
