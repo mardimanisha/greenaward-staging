@@ -94,7 +94,7 @@ export function TypesPage({ scheme }: { scheme: SchemeKey }) {
         sub={`${sea ? 'Seagoing ship types eligible for Green Award, and the audit types a ship goes through.' : 'Inland vessel types and sites eligible for Green Award, and the inspection types.'} A type can only be removed while no ${S.units.toLowerCase()}, ${S.audits.toLowerCase()} or checklists use it.`} />
       {admin && remote ? <UnsavedNotice title="Changes on this page are not saved yet.">Types you add or remove here are gone after you reload the page, and colleagues do not see them.</UnsavedNotice> : null}
       <div className="grid2">
-        <div style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, alignContent: 'start' }}>
           <div className="ux-typehead">
             <h2>{S.shipTypes.length} {S.unit.toLowerCase()} types</h2>
             {admin ? <button className="btn" onClick={() => { setError(''); setAdding('unit'); }}><Icon n="plus" s={16} />Add {S.unit.toLowerCase()} type</button> : null}
@@ -121,7 +121,7 @@ export function TypesPage({ scheme }: { scheme: SchemeKey }) {
             </table>
           </div>
         </div>
-        <div style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, alignContent: 'start' }}>
           <div className="ux-typehead">
             <h2>{S.auditTypes.length} {S.audit.toLowerCase()} types</h2>
             {admin ? <button className="btn" onClick={() => { setError(''); setAdding('audit'); }}><Icon n="plus" s={16} />Add {S.audit.toLowerCase()} type</button> : null}

@@ -22,6 +22,8 @@ export const routes = {
   users: (s: SchemeKey) => `/${s}/admin/users/`,
   /** Settings: the admin pages (checklists, question bank, matrix, types, users) and tariffs in one place. */
   settings: (s: SchemeKey) => `/${s}/settings/`,
+  documents: (s: SchemeKey) => `/${s}/settings/documents/`,
+  tariffs: (s: SchemeKey) => `/${s}/settings/tariffs/`,
   /** Survey / inspection assignment sheet (SSA, OAA): the briefing for one audit. */
   brief: (s: SchemeKey, id: string) => `/${s}/audits/brief/?id=${id}`,
   planning: (s: SchemeKey) => `/${s}/planning/`,
@@ -51,7 +53,7 @@ export const routes = {
 };
 
 export type PageId = 'dashboard' | 'audits' | 'new' | 'findings' | 'applications' | 'companies' | 'ships' | 'types' | 'questions' | 'builder' | 'checklists' | 'matrix' | 'users'
-  | 'planning' | 'due' | 'reports' | 'sync' | 'certificates' | 'invoices' | 'statistics' | 'vessel' | 'co2' | 'shipwaste' | 'incentives' | 'reminders' | 'settings';
+  | 'planning' | 'due' | 'reports' | 'sync' | 'certificates' | 'invoices' | 'statistics' | 'vessel' | 'co2' | 'shipwaste' | 'incentives' | 'reminders' | 'settings' | 'documents' | 'tariffs';
 
 /** Which sidebar item a path belongs to. */
 export function pageFromPath(path: string): PageId {
@@ -70,6 +72,8 @@ export function pageFromPath(path: string): PageId {
   if (p.startsWith('/admin/users')) return 'users';
   if (p.startsWith('/statistics/vessel')) return 'vessel';
   if (p.startsWith('/ship-waste')) return 'shipwaste';
+  if (p.startsWith('/settings/documents')) return 'documents';
+  if (p.startsWith('/settings/tariffs')) return 'tariffs';
   if (p.startsWith('/settings')) return 'settings';
   for (const id of ['incentives', 'reminders', 'planning', 'due', 'reports', 'sync', 'certificates', 'invoices', 'statistics', 'co2'] as const) if (p.startsWith(`/${id}`)) return id;
   return 'dashboard';

@@ -2,21 +2,18 @@
 
 import Link from 'next/link';
 import type { SchemeKey } from '@gaf/checklist-schema';
-import { InfoTip } from '@/components/InfoTip';
 import { Icon, type IconName } from '@/components/Icon';
 import { PageHead } from '@/components/PageHead';
 import { useWorkspace } from '@/lib/platform';
-import { can, canOpen } from '@/lib/access';
+import { canOpen } from '@/lib/access';
 import { routes, type PageId } from '@/lib/routes';
 import { countGaps } from '@/lib/findings';
 import { families } from '@/lib/checklists';
 import { useStaff } from '@/lib/staff';
 import { useT } from '@/lib/i18n';
-import { TariffsCard } from '@/features/operations/TariffsCard';
-import { DocRefList } from '@/components/DocRefList';
 import { schemeDocuments } from '@/lib/documents';
 
-/** One place for the pages that are set up once and changed rarely (UX spec A1): checklists, types, users, tariffs and the scheme documents. */
+/** One place for the pages that are set up once and changed rarely (UX spec A1): a card for each of them. */
 export function SettingsPage({ scheme }: { scheme: SchemeKey }) {
   const { S, sd, user } = useWorkspace(scheme);
   const t = useT();
@@ -27,9 +24,11 @@ export function SettingsPage({ scheme }: { scheme: SchemeKey }) {
     { id: 'questions', icon: 'book', title: t('nav.questions'), text: `${sd.questions.filter((q) => !q.inactive).length} active requirements`, href: routes.questions(scheme) },
     { id: 'builder', icon: 'layers', title: t('nav.builder'), text: 'Make a checklist or a new version', href: routes.builder(scheme) },
     { id: 'checklists', icon: 'list', title: t('nav.checklists'), text: `${families(sd.checklists).filter((f) => !f.removed).length} checklists and their versions`, href: routes.checklists(scheme) },
-    { id: 'matrix', icon: 'table', title: t('nav.matrix'), text: `Which checklist each ${S.unit.toLowerCase()} type and ${S.audit.toLowerCase()} type uses`, href: routes.matrix(scheme), note: gaps ? `${gaps} without a checklist` : undefined },
+    { id: 'matrix', icon: 'table', title: t('nav.matrix'), text: `Checklist per ${S.unit.toLowerCase()} and ${S.audit.toLowerCase()} type`, href: routes.matrix(scheme), note: gaps ? `${gaps} not assigned` : undefined },
     { id: 'types', icon: 'info', title: t(`nav.types.${scheme}`), text: `${S.shipTypes.length} ${S.unit.toLowerCase()} types, ports and countries`, href: routes.types(scheme) },
     { id: 'users', icon: 'users', title: t('nav.users'), text: 'Staff accounts, roles and schemes', href: routes.users(scheme), note: requests ? `${requests} access request${requests === 1 ? '' : 's'}` : undefined },
+    { id: 'documents', icon: 'file', title: 'Scheme documents', text: `${schemeDocuments(scheme).length} rules and forms`, href: routes.documents(scheme) },
+    { id: 'tariffs', icon: 'coin', title: 'Tariffs', text: 'Fees used on invoices, without VAT', href: routes.tariffs(scheme) },
   ];
   const shown = tiles.filter((x) => canOpen(user, x.id));
   return (
@@ -45,11 +44,6 @@ export function SettingsPage({ scheme }: { scheme: SchemeKey }) {
           ))}
         </div>
       ) : null}
-      <section className="card docref-card" id="scheme-documents" aria-label="Scheme documents" style={{ marginTop: 16 }}>
-        <div className="card-h"><h2 className="ph-title">Scheme documents <InfoTip label="About the scheme documents">Rules and forms of the {S.name} scheme. Blank checklists print from Checklists; each audit document shows the template it is made from.</InfoTip></h2></div>
-        <DocRefList label="Scheme documents" docs={schemeDocuments(scheme)} />
-      </section>
-      {can(user, 'invoices.view') || can(user, 'tariffs.manage') ? <section id="tariffs" aria-label="Tariffs"><TariffsCard key={scheme} scheme={scheme} /></section> : null}
     </>
   );
 }

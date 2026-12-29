@@ -4,16 +4,18 @@ import { Req } from '@/components/Req';
 import { useEffect, useState } from 'react';
 import { ApiError } from '@gaf/auth';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { Icon } from '@/components/Icon';
 import { InfoTip } from '@/components/InfoTip';
 import { Modal } from '@/components/Modal';
+import { PageHead } from '@/components/PageHead';
 import { can } from '@/lib/access';
 import { loadInvoices, loadTariffs, saveTariffs } from '@/lib/api-data';
 import { money, tariffsOf, type Tariff } from '@/lib/operations';
 import { useOps, type TariffRule } from '@/lib/ops-store';
 import { useWorkspace } from '@/lib/platform';
 
-/** The workspace's fee schedule. Finance and administrators can change it; a new invoice takes its amount from here. */
-export function TariffsCard({ scheme }: { scheme: SchemeKey }) {
+/** Settings, Tariffs: the workspace's fee schedule. Finance and administrators can change it; a new invoice takes its amount from here. */
+export function TariffsPage({ scheme }: { scheme: SchemeKey }) {
   const { S, user, toast, remote, setInvoices } = useWorkspace(scheme);
   const [rule, setRule] = useState<TariffRule | null>(null);
   const { ops, save } = useOps();
@@ -55,14 +57,13 @@ export function TariffsCard({ scheme }: { scheme: SchemeKey }) {
   };
 
   return (
-    <div className="card" style={{ alignSelf: 'start' }}>
-      <div className="card-h">
-        <div><h2 className="ph-title">Tariffs <InfoTip label="About the tariffs">{scheme === 'sea' ? 'Seagoing fee schedule, without VAT' : 'Inland fee schedule, without VAT. Dutch clients pay 21 % VAT'}</InfoTip></h2></div>
-        <div className="chips">
-          {manageT && tariffs ? <button className="btn sm" onClick={() => setEditing(true)}>Edit tariffs</button> : null}
-          {manageT ? <button className="btn sm" onClick={() => setRule({ key: '', name: '', amount: 0, applies: 'survey' })}>Add tariff</button> : null}
-        </div>
-      </div>
+    <>
+    <PageHead icon="coin" title="Tariffs" sub={scheme === 'sea' ? 'Seagoing fee schedule, without VAT. Invoices take their amounts from here.' : 'Inland fee schedule, without VAT. Dutch clients pay 21 % VAT. Invoices take their amounts from here.'}
+      admin={manageT ? <>
+        {tariffs ? <button className="btn" onClick={() => setEditing(true)}>Edit tariffs</button> : null}
+        <button className="btn primary" onClick={() => setRule({ key: '', name: '', amount: 0, applies: 'survey' })}><Icon n="plus" s={16} />Add tariff</button>
+      </> : undefined} />
+    <div className="card tariffs-card">
       {tariffs
         ? <div className="list">{tariffs.map((t) => <div key={t.key} className="sched" style={{ cursor: 'default' }}><div><b>{t.name}</b>{t.note ? <div className="small muted">{t.note}</div> : null}</div><span className="num nowrap amount">{t.amount ? money(t.amount) : '–'}</span></div>)}</div>
         : <p className="empty" role="status">{failed ? 'The tariffs could not be loaded. Reload the page to try again.' : 'Loading tariffs…'}</p>}
@@ -80,6 +81,7 @@ export function TariffsCard({ scheme }: { scheme: SchemeKey }) {
       {rule ? <RuleForm scheme={scheme} rule={rule} types={S.shipTypes.map((t) => ({ id: t.id, name: t.name }))} onSave={saveRule} onClose={() => setRule(null)} /> : null}
       {editing && tariffs ? <TariffsForm tariffs={tariffs} onSave={apply} onClose={() => setEditing(false)} /> : null}
     </div>
+    </>
   );
 }
 

@@ -78,7 +78,7 @@ export function Sidebar({ scheme, active, open, collapsed, onClose, onToggleColl
     ] },
     // The admin pages (question bank, builder, checklists, matrix, types, users) and tariffs sit behind one entry.
     { label: '', items: [
-      { id: 'settings', label: t('nav.settings'), icon: 'gear', href: routes.settings(scheme), badge: (canOpen(user, 'matrix') ? gaps : 0) + (canOpen(user, 'users') ? requests : 0) || '', counts: 'checklist gaps and access requests', tone: 'warn' },
+      { id: 'settings', label: t('nav.settings'), icon: 'gear', href: routes.settings(scheme), badge: (canOpen(user, 'matrix') ? gaps : 0) + (canOpen(user, 'users') ? requests : 0) || '', counts: 'checklists not assigned and access requests', tone: 'warn' },
     ] },
   ];
   if (scheme === 'inland') {

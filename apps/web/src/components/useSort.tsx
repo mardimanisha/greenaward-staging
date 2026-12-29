@@ -17,7 +17,7 @@ const compare = (a: SortValue, b: SortValue) => (typeof a === 'string' && typeof
 /** The two orders of a column in words, from what is in it. */
 const wordsFor = (values: SortValue[]): [string, string] => {
   const v = values.find((x) => !empty(x));
-  if (typeof v === 'number' || (typeof v === 'string' && /^\d+$/.test(v))) return ['Lowest first', 'Highest first'];
+  if (typeof v === 'number' || (typeof v === 'string' && /^\d+(\.\d+)*$/.test(v))) return ['Lowest first', 'Highest first'];
   return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? ['Earliest date first', 'Latest date first'] : ['A to Z', 'Z to A'];
 };
 

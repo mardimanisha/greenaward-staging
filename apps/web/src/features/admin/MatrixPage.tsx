@@ -85,7 +85,7 @@ export function MatrixPage({ scheme }: { scheme: SchemeKey }) {
       <PageHead icon="table" title="Assignment matrix"
         sub={<>Which checklist is used for each {unit} type and {audit} type. Without a checklist, that {audit} cannot be planned. Choices are saved immediately. The requirement count is for that {unit} type: requirements tagged for other types are left out. A new version with a start date is listed under ▾; choose it there to change the date.</>}
         admin={<>
-          <label className="mx-gaps"><input type="checkbox" checked={gapsOnly} onChange={(e) => setGapsOnly(e.target.checked)} />Show only gaps</label>
+          <label className="mx-gaps"><input type="checkbox" checked={gapsOnly} onChange={(e) => setGapsOnly(e.target.checked)} />Not assigned</label>
           <Link className="btn primary" href={routes.builder(scheme)}><Icon n="plus" s={16} />New checklist</Link>
         </>} />
       <div className="card mx-cover">

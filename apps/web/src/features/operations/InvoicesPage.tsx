@@ -145,7 +145,7 @@ export function InvoicesPage({ scheme }: { scheme: SchemeKey }) {
 
   return (
     <>
-      <PageHead icon="coin" title="Invoices" sub={<>Raise the invoice after the {S.audit.toLowerCase()} is approved, send it, and mark it paid. The certificate follows after payment. The amounts come from <Link href={`${routes.settings(scheme)}#tariffs`}>Settings → Tariffs</Link>.{manage ? '' : ' You can read this page but not change it.'}</>} />
+      <PageHead icon="coin" title="Invoices" sub={<>Raise the invoice after the {S.audit.toLowerCase()} is approved, send it, and mark it paid. The certificate follows after payment. The amounts come from <Link href={routes.tariffs(scheme)}>Settings → Tariffs</Link>.{manage ? '' : ' You can read this page but not change it.'}</>} />
       {toCheck && tab !== 'extensions' ? (
         <div className="notice inv-line">
           <Icon n="alert" s={16} /><span><b>{toCheck} certificate extension{toCheck === 1 ? '' : 's'} to check.</b> {manage ? 'Invoice each one or record no charge.' : 'Finance still has to invoice them.'}</span>
