@@ -104,7 +104,7 @@ export function FindingsPage({ scheme }: { scheme: SchemeKey }) {
 
   return (
     <>
-      <PageHead icon="alert" title="Findings" sub={`${can(user, 'audits.viewAll') ? '' : `Findings on ${S.audits.toLowerCase()} assigned to you. `}Raised by hand from a requirement, or automatically when a ranking element ends below its minimum score. Corrective actions are due 3 months after the ${S.audit.toLowerCase()}, unless the surveyor set another deadline.`} />
+      <PageHead icon="alert" title="Findings" sub={`${can(user, 'audits.viewAll') ? '' : `Findings on ${S.audits.toLowerCase()} assigned to you. `}Raised by hand from a requirement, or automatically when a ranking element ends below its minimum score. Corrective actions are due 3 months after the ${S.audit.toLowerCase()}, unless the ${S.person.toLowerCase()} set another deadline.`} />
       <ListToolbar count={`${shown.length} finding${shown.length === 1 ? '' : 's'}`} onClear={filtered ? clear : undefined}>
         <SearchField value={q} onChange={setQ} label="Search these findings" placeholder={`Search finding, code, ${S.unit.toLowerCase()} or ${S.audit.toLowerCase()}`} />
         <Segments label="Severity" value={sev} onChange={setSev}
@@ -146,7 +146,7 @@ export function FindingsPage({ scheme }: { scheme: SchemeKey }) {
                               {n.acceptedOn ? <span className="pill status good">Accepted {fmtDate(n.acceptedOn)} · {n.acceptedBy}</span> : <span className="pill status warn">Notes saved, not accepted</span>}
                               {n.observation ? <div><b>Found:</b> {n.observation}</div> : null}
                               {n.action ? <div><b>Corrective action:</b> {n.action}</div> : null}
-                              {n.comment ? <div className="muted"><b>Surveyor:</b> {n.comment}</div> : null}
+                              {n.comment ? <div className="muted"><b>{S.person}:</b> {n.comment}</div> : null}
                             </div>
                           ) : null}
                           {r.stored?.response ? <div className="small" style={{ marginTop: 6 }}><b>Client response{r.stored.respondedAt ? ` · ${fmtDate(r.stored.respondedAt.slice(0, 10))}` : ''}:</b> {r.stored.response}</div> : null}

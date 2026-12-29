@@ -111,7 +111,7 @@ function AuditList({ scheme }: { scheme: SchemeKey }) {
                 <tr key={a.id} className="click" onClick={() => router.push(routes.auditSheet(scheme, a.id))}>
                   <td data-label="Reference" className="mono small nowrap"><Link href={routes.auditSheet(scheme, a.id)} onClick={(e) => e.stopPropagation()}>{a.ref}</Link></td>
                   <td data-label={S.unit}><div style={{ fontWeight: 600 }}>{v.name}</div><div className="small muted">{typeName(S, v.type)}</div></td>
-                  <td data-label={`${S.audit} type`}>{atName(S, a.auditType)}{cl ? <div className="small muted ux-cl" title={`${cl.name} v${cl.version}`}>{cl.name}</div> : null}</td>
+                  <td data-label={`${S.audit} type`}>{atName(S, a.auditType)}{cl ? <div className="small muted ux-cl" title={`${cl.name} v${cl.version}`}>{cl.name.replace(/^Inland navigation · /, '')}</div> : null}</td>
                   <td data-label={scheme === 'sea' ? 'Auditor or surveyor' : S.person}><Person name={a.person}>{a.team?.length ? <span className="small muted">with {a.team.join(', ')}</span> : null}</Person></td>
                   <td data-label="Date" className="num nowrap">{fmtDate(a.date)}</td>
                   <td data-label="Progress" className="ux-prog" title={`${r.answered} of ${r.total} answered`}><div className={`bar${pct === 100 ? ' full' : ''}`}><i style={{ width: `${pct}%` }} /></div><div className="small muted num">{pct} %</div></td>

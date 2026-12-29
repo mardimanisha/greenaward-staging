@@ -25,8 +25,8 @@ export function MatrixPage({ scheme }: { scheme: SchemeKey }) {
   const [filling, setFilling] = useState<string | null>(null);
   const unit = S.unit.toLowerCase(), audit = S.audit.toLowerCase();
 
-  /** The row already names the type: "Oil tanker · Ship survey" shows as "Ship survey". */
-  const short = (name: string, type: string) => (name.toLowerCase().startsWith(type.toLowerCase()) && name.slice(type.length).replace(/^[\s·:–-]+/, '')) || name;
+  /** The row already names the type: "Oil tanker · Ship survey" shows as "Ship survey", and the page names the scheme. */
+  const short = (name: string, type: string) => (name.toLowerCase().startsWith(type.toLowerCase()) && name.slice(type.length).replace(/^[\s·:–-]+/, '')) || name.replace(/^Inland navigation · /, '');
   const keyOf = (t: string, a: string) => `${t}|${a}`;
   const total = S.shipTypes.length * S.auditTypes.length;
   const covered = S.shipTypes.reduce((n, t) => n + S.auditTypes.filter((a) => sd.assignments[keyOf(t.id, a.id)]).length, 0);

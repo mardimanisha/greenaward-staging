@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
 import { useSort } from '@/components/useSort';
@@ -24,6 +25,7 @@ export function Co2Page({ scheme }: { scheme: SchemeKey }) {
   const { S, sd, user } = useWorkspace(scheme);
   const rows = useMemo(() => co2Registrations(S, sd), [S, sd]);
   const sort = useSort<(typeof rows)[number]>();
+  const router = useRouter();
   const right = { style: { textAlign: 'right' } } as const;
   if (scheme !== 'inland') return (
     <>
@@ -58,7 +60,7 @@ export function Co2Page({ scheme }: { scheme: SchemeKey }) {
             <thead><tr>{sort.th('Vessel', (r) => r.vessel.name)}{sort.th('Inspection', (r) => r.audit.date)}{sort.th('Fuels', (r) => r.fuels.join(', '))}{sort.th('Energy per year', (r) => r.kwh, right)}{sort.th('CO₂ per year', (r) => r.tonnes, right)}{sort.th('kg CO₂ / kWh', (r) => r.perKwh, right)}</tr></thead>
             <tbody>
               {sort.rows(rows).map((r) => (
-                <tr key={r.audit.id}>
+                <tr key={r.audit.id} className={seesAudit(user, r.audit) ? 'click' : undefined} onClick={(e) => { if (seesAudit(user, r.audit) && !(e.target as HTMLElement).closest('a, button')) router.push(routes.auditSheet(scheme, r.audit.id)); }}>
                   <td><b>{r.vessel.name}</b><div className="small muted">{typeName(S, r.vessel.type)} · {r.vessel.company}</div></td>
                   <td className="small">{seesAudit(user, r.audit) ? <Link href={routes.auditSheet(scheme, r.audit.id)}>{r.audit.ref}</Link> : r.audit.ref}<div className="small muted">{fmtDate(r.audit.date)} · {statusLabel(r.audit.status)}</div></td>
                   <td><div className="chips">{r.fuels.map((f) => <span key={f} className={`tag${f.includes('HVO') || f.includes('green') ? ' good' : ''}`}>{f}</span>)}</div></td>

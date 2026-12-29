@@ -46,6 +46,7 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
   onPreview: () => void; onApprove: () => void; onClose: () => void;
 }) {
   const { S, user, toast } = useWorkspace(scheme);
+  const unit = S.unit.toLowerCase();
   const { ops, save } = useOps();
   const r = invoiceRights(user);
   const x: InvoiceExtra = ops.invoiceExtras[i.id] ?? {};
@@ -138,16 +139,16 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
       <section className="card" style={{ padding: 12, marginBottom: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'start' }}>
           <div>
-            <h3 className="ph-title" style={{ margin: 0 }}>Invoice to <InfoTip label="About the invoice address">{to.from === 'ship' ? `From the billing details of ${vessel?.name ?? 'the ship'}.` : 'From the company\'s invoice details: the ship has no billing details of its own.'}</InfoTip></h3>
+            <h3 className="ph-title" style={{ margin: 0 }}>Invoice to <InfoTip label="About the invoice address">{to.from === 'ship' ? `From the billing details of ${vessel?.name ?? `the ${unit}`}.` : `From the company's invoice details: the ${unit} has no billing details of its own.`}</InfoTip></h3>
             <div style={{ marginTop: 4 }}><b>{to.name}</b>{to.address.map((l) => <div key={l} className="small">{l}</div>)}</div>
             <div className="small">VAT number: {to.vat || <span className="muted">none</span>}</div>
             <div className="small">Email: {to.emails.join(', ') || <span className="muted">none</span>}</div>
           </div>
-          {r.billing && i.vesselId && !bill ? <button className="btn sm" onClick={() => setBill(ops.shipBilling[i.vesselId!] ?? { updatedOn: TODAY, updatedBy: user.name })}>Ship billing details</button> : null}
+          {r.billing && i.vesselId && !bill ? <button className="btn sm" onClick={() => setBill(ops.shipBilling[i.vesselId!] ?? { updatedOn: TODAY, updatedBy: user.name })}>{scheme === 'sea' ? 'Ship' : 'Vessel'} billing details</button> : null}
         </div>
         {bill ? (
           <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
-            <InfoTip label="About ship billing details">Used on every invoice for {vessel?.name}. Leave a field empty to use the company&apos;s invoice details for it.</InfoTip>
+            <InfoTip label={`About ${unit} billing details`}>Used on every invoice for {vessel?.name}. Leave a field empty to use the company&apos;s invoice details for it.</InfoTip>
             <div className="field"><label htmlFor="sb-name">Company name on the invoice</label><input className="input" id="sb-name" value={bill.name ?? ''} placeholder={i.company} onChange={(e) => setBill({ ...bill, name: e.target.value })} /></div>
             <div className="field"><label htmlFor="sb-addr">Invoice address</label><textarea className="input" id="sb-addr" rows={3} value={bill.address ?? ''} onChange={(e) => setBill({ ...bill, address: e.target.value })} /></div>
             <div style={{ display: 'grid', gridTemplateColumns: scheme === 'sea' ? '1fr 1fr' : '1fr', gap: 8 }}>

@@ -24,11 +24,11 @@ export function TravelCosts({ auditId, by, editable }: { auditId: string; by: st
   const submit = () => {
     if (!valid) { setMsg('Enter the amount in euros, like 240 or 240.50.'); return; }
     save((o) => ({ ...o, travelCosts: { ...o.travelCosts, [auditId]: { amount: n, note: note.trim() || undefined, by, on: TODAY } } }));
-    setMsg('Saved. Finance is notified and the costs go on the invoice of this audit.');
+    setMsg('Saved. Finance is notified and the costs go on the invoice for this visit.');
   };
   return (
     <section className="card" id="travel-costs" aria-label="Travel costs" style={{ padding: 14, margin: '16px 0' }}>
-      <h3 style={{ marginTop: 0 }} className="ph-title">Travel costs <InfoTip label="About travel costs">What travelling to the ship cost (tickets, hotel, taxi), without VAT. It is added to the invoice for this audit.<LocalOnly /></InfoTip></h3>
+      <h3 style={{ marginTop: 0 }} className="ph-title">Travel costs <InfoTip label="About travel costs">What the journey cost (tickets, hotel, taxi), without VAT. It is added to the invoice for this visit.<LocalOnly /></InfoTip></h3>
       {t ? <p className="small">Entered: <b>{money(t.amount)}</b>{t.note ? ` · ${t.note}` : ''} · {fmtDate(t.on)} by {t.by}{onInvoice ? ' · on the invoice draft' : ''}</p> : null}
       {editable && !onInvoice ? (
         <div style={{ display: 'grid', gridTemplateColumns: '140px minmax(0, 1fr) auto', gap: 8, alignItems: 'end' }}>

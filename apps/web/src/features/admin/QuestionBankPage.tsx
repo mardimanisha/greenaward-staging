@@ -25,6 +25,8 @@ import { EngineConfigCard } from './EngineConfigCard';
 import { ENGINE_DEFAULT } from '@gaf/scoring-engine';
 
 const PAGE = 60;
+/** Part A of Inland, the engine table: opens and closes with the sections of part B. */
+const ENGINE = 'engine';
 const num = (n: number) => n.toLocaleString('en');
 /** Codes by number: 100, 101, 1000; 1200.2 before 1200.10. */
 const byCode = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
@@ -66,7 +68,7 @@ export function QuestionBankPage({ scheme }: { scheme: SchemeKey }) {
   const [history, setHistory] = useState<Question | null>(null);
   const [lists, setLists] = useState(false);
   /** The sections and elements that are closed. */
-  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set([ENGINE]));
 
   const usedIn = useMemo(() => {
     /* Checklists, not versions: one checklist with three versions counts once. */
@@ -99,7 +101,7 @@ export function QuestionBankPage({ scheme }: { scheme: SchemeKey }) {
   const allTags = [...new Set(sd.questions.flatMap((x) => x.tags ?? []))].sort();
   const inactiveCount = sd.questions.filter((x) => x.inactive).length;
   /* A new search or filter opens every group again, so nothing found stays hidden. */
-  const filter = (fn: () => void) => { fn(); setLimit(PAGE); setClosed(new Set()); };
+  const filter = (fn: () => void) => { fn(); setLimit(PAGE); setClosed((c) => new Set(c.has(ENGINE) ? [ENGINE] : [])); };
   /* Sections and elements stay together in code order; any other column gives one list without headings. */
   const grouped = !sort.on || sort.col === 'Code' || sort.col === 'Part';
   const groupKeys = [...(sea ? secCount.keys() : elCount.keys())];
@@ -152,10 +154,10 @@ export function QuestionBankPage({ scheme }: { scheme: SchemeKey }) {
       <PageHead icon="book" title="Question bank"
         sub={sea ? 'Every requirement from GAF’s office and ship checklists, grouped by section and element. Checklists are built by picking from here.'
           : 'Every requirement of part B (additional requirements) from GAF’s Inland navigation Programme of Requirements. Part A is the engine table, which every checklist includes.'}
-        admin={<>{grouped && groupKeys.length ? <button className="btn" onClick={() => setClosed(allClosed ? new Set() : new Set(groupKeys))}>{allClosed ? 'Expand all' : 'Collapse all'}</button> : null}<button className="btn" onClick={() => setLists(true)}>Edit lists</button><button className="btn primary" onClick={() => setOpen(true)}><Icon n="plus" s={16} />Add requirement</button></>} />
+        admin={<>{grouped && groupKeys.length ? <button className="btn" onClick={() => setClosed(allClosed ? new Set() : new Set([...groupKeys, ENGINE]))}>{allClosed ? 'Expand all' : 'Collapse all'}</button> : null}<button className="btn" onClick={() => setLists(true)}>Edit lists</button><button className="btn primary" onClick={() => setOpen(true)}><Icon n="plus" s={16} />Add requirement</button></>} />
       {remote ? <UnsavedNotice title="Changes on this page are not saved yet.">Requirements{sea ? '' : ' and engine values'} you add, change or deactivate here are gone after you reload the page, and colleagues do not see them.</UnsavedNotice> : null}
       {!sea ? (
-        <EngineConfigCard cfg={sd.engineCfg ?? ENGINE_DEFAULT}
+        <EngineConfigCard open={!closed.has(ENGINE)} onToggle={() => toggleGroup(ENGINE)} cfg={sd.engineCfg ?? ENGINE_DEFAULT}
           onChange={(patch) => update((d) => ({ ...d, engineCfg: { ...(d.engineCfg ?? ENGINE_DEFAULT), ...patch } }))}
           onReset={() => setResetting(true)} />
       ) : null}

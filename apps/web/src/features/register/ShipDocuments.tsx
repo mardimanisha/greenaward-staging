@@ -91,7 +91,7 @@ export function ShipDocuments({ scheme, vessel, onClose }: { scheme: SchemeKey; 
         );
       })()}
       <section className="card" aria-label="Numbers" style={{ padding: 12, margin: '8px 0 12px' }}>
-        <h3 style={{ marginTop: 0 }} className="ph-title">Numbers <InfoTip label="About the numbers">Certificate and invoice numbers are given by the system in order (one series per year). The cycle code is the next survey: {scheme === 'sea' ? 'I initial, A1 and A2 annual, IM intermediate, R renewal' : 'I initial inspection, RI re-inspection'}. Search for any of these numbers in the search bar at the top.</InfoTip></h3>
+        <h3 style={{ marginTop: 0 }} className="ph-title">Numbers <InfoTip label="About the numbers">Certificate and invoice numbers are given by the system in order (one series per year). The cycle code is the next {scheme === 'sea' ? 'survey' : 'inspection'}: {scheme === 'sea' ? 'I initial, A1 and A2 annual, IM intermediate, R renewal' : 'I initial inspection, RI re-inspection'}. Search for any of these numbers in the search bar at the top.</InfoTip></h3>
         <dl className="ship-facts" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px 16px', margin: 0 }}>
           <div><dt className="small muted">{S.idLabel}</dt><dd className="mono" style={{ margin: 0 }}>{vessel.ref}</dd></div>
           {can(user, 'certificates.view') ? <div><dt className="small muted">Green Award certificate number</dt><dd className="mono" style={{ margin: 0 }}>{current ? `${current.no} (version ${current.version})` : 'None yet'}</dd></div> : null}

@@ -38,7 +38,7 @@ export function TariffsPage({ scheme }: { scheme: SchemeKey }) {
   };
   const removeRule = (key: string) => save((o) => ({ ...o, tariffRules: { ...o.tariffRules, [scheme]: (o.tariffRules[scheme] ?? []).filter((x) => x.key !== key) } }));
   const typeName = (id: string) => S.shipTypes.find((t) => t.id === id)?.name ?? id;
-  const ruleText = (r: TariffRule) => [APPLIES[r.applies], r.shipTypes?.length ? r.shipTypes.map(typeName).join(', ') : '', r.gtFrom !== undefined || r.gtTo !== undefined ? `GT ${r.gtFrom ?? 0}${r.gtTo !== undefined ? `–${r.gtTo}` : '+'}` : ''].filter(Boolean).join(' · ');
+  const ruleText = (r: TariffRule) => [appliesText(scheme, r.applies), r.shipTypes?.length ? r.shipTypes.map(typeName).join(', ') : '', r.gtFrom !== undefined || r.gtTo !== undefined ? `GT ${r.gtFrom ?? 0}${r.gtTo !== undefined ? `–${r.gtTo}` : '+'}` : ''].filter(Boolean).join(' · ');
 
   /** Saves the changed lines; resolves with a message when it did not work. */
   const apply = async (changed: Tariff[]): Promise<string | null> => {
@@ -86,8 +86,10 @@ export function TariffsPage({ scheme }: { scheme: SchemeKey }) {
 }
 
 const APPLIES: Record<TariffRule['applies'], string> = {
-  survey: 'Survey or inspection fee', office: 'Office audit fee', application: 'Application fee', shipwaste: 'Ship Waste module fee', extra: 'Extra line, added to an invoice by hand',
+  survey: 'Survey fee', office: 'Office audit fee', application: 'Application fee', shipwaste: 'Ship Waste module fee', extra: 'Extra line, added to an invoice by hand',
 };
+
+const appliesText = (scheme: SchemeKey, k: TariffRule['applies']) => (k === 'survey' && scheme === 'inland' ? 'Inspection fee' : APPLIES[k]);
 
 /** A tariff Finance adds, and when it applies: the kind of fee, ship types and gross tonnage. */
 function RuleForm({ scheme, rule, types, onSave, onClose }: { scheme: SchemeKey; rule: TariffRule; types: { id: string; name: string }[]; onSave: (r: TariffRule) => void; onClose: () => void }) {
@@ -110,7 +112,7 @@ function RuleForm({ scheme, rule, types, onSave, onClose }: { scheme: SchemeKey;
       <form onSubmit={(e) => { e.preventDefault(); submit(); }} style={{ display: 'grid', gap: 12 }}>
         <div className="field"><label htmlFor="tr-name">Name<Req /></label><input className="input" id="tr-name" aria-required="true" value={r.name} onChange={(e) => setR({ ...r, name: e.target.value })} placeholder={scheme === 'sea' ? 'e.g. Annual fee, ships from 50,000 GT' : 'e.g. Tanker vessel'} /></div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 12 }}>
-          <div className="field"><label htmlFor="tr-kind">Fee for</label><select className="input" id="tr-kind" value={r.applies} onChange={(e) => setR({ ...r, applies: e.target.value as TariffRule['applies'] })}>{kinds.map((k) => <option key={k} value={k}>{APPLIES[k]}</option>)}</select></div>
+          <div className="field"><label htmlFor="tr-kind">Fee for</label><select className="input" id="tr-kind" value={r.applies} onChange={(e) => setR({ ...r, applies: e.target.value as TariffRule['applies'] })}>{kinds.map((k) => <option key={k} value={k}>{appliesText(scheme, k)}</option>)}</select></div>
           <div className="field"><label htmlFor="tr-amt">Amount (€)<Req /></label><input className="input num" id="tr-amt" aria-required="true" inputMode="decimal" value={raw} onChange={(e) => setRaw(e.target.value)} /></div>
         </div>
         {r.applies !== 'extra' ? <>

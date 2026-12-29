@@ -19,11 +19,12 @@ export function SettingsPage({ scheme }: { scheme: SchemeKey }) {
   const t = useT();
   const { users: staff } = useStaff();
   const gaps = countGaps(S, sd);
+  const lists = families(sd.checklists).filter((f) => !f.removed).length;
   const requests = staff.filter((u) => u.status === 'Requested' && u.schemes.includes(scheme)).length;
   const tiles: { id: PageId; icon: IconName; title: string; text: string; href: string; note?: string }[] = [
     { id: 'questions', icon: 'book', title: t('nav.questions'), text: `${sd.questions.filter((q) => !q.inactive).length} active requirements`, href: routes.questions(scheme) },
     { id: 'builder', icon: 'layers', title: t('nav.builder'), text: 'Make a checklist or a new version', href: routes.builder(scheme) },
-    { id: 'checklists', icon: 'list', title: t('nav.checklists'), text: `${families(sd.checklists).filter((f) => !f.removed).length} checklists and their versions`, href: routes.checklists(scheme) },
+    { id: 'checklists', icon: 'list', title: t('nav.checklists'), text: lists === 1 ? '1 checklist and its versions' : `${lists} checklists and their versions`, href: routes.checklists(scheme) },
     { id: 'matrix', icon: 'table', title: t('nav.matrix'), text: `Checklist per ${S.unit.toLowerCase()} and ${S.audit.toLowerCase()} type`, href: routes.matrix(scheme), note: gaps ? `${gaps} not assigned` : undefined },
     { id: 'types', icon: 'info', title: t(`nav.types.${scheme}`), text: `${S.shipTypes.length} ${S.unit.toLowerCase()} types, ports and countries`, href: routes.types(scheme) },
     { id: 'users', icon: 'users', title: t('nav.users'), text: 'Staff accounts, roles and schemes', href: routes.users(scheme), note: requests ? `${requests} access request${requests === 1 ? '' : 's'}` : undefined },

@@ -10,7 +10,7 @@ import { SCHEMES } from '@/lib/schemes';
 export function DocumentsPage({ scheme }: { scheme: SchemeKey }) {
   return (
     <>
-      <PageHead icon="file" title="Scheme documents" sub={`Rules and forms of the ${SCHEMES[scheme].name} scheme. Blank checklists print from Checklists; each audit document shows the template it is made from.`} />
+      <PageHead icon="file" title="Scheme documents" sub={`Rules and forms of the ${SCHEMES[scheme].name} scheme. Blank checklists print from Checklists; each document of ${scheme === 'sea' ? 'an audit' : 'an inspection'} shows the template it is made from.`} />
       <section className="card docref-card" aria-label="Scheme documents"><DocRefList label="Scheme documents" docs={schemeDocuments(scheme)} /></section>
     </>
   );

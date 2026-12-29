@@ -21,6 +21,9 @@ export const SENDER: Record<DocKind, string> = {
   letter: 'The certification team (whoever issues certificates)',
 };
 
+/** The same in the words of the scheme. */
+const senderOf = (kind: DocKind, scheme: string) => (scheme === 'sea' ? SENDER[kind] : SENDER[kind].replace('surveyor, inspector or auditor', 'inspector').replace('approved the audit', 'approved the inspection'));
+
 /**
  * Who a document goes to. Usually the main contacts of the ship and its company; for some ships (for example the
  * Qatar ships) reports go to other addresses, which are kept per ship here and then replace the usual ones.
@@ -69,7 +72,7 @@ export function ReportMail({ scheme, audit, vessel, kind, title }: { scheme: Sch
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <div>
           <b>Send to</b> <InfoTip label="About these addresses">
-            {own ? `Used for this ${S.unit.toLowerCase()} instead of the usual main contacts. ${own.note ? `${own.note} · ` : ''}Set by ${own.by}, ${fmtDate(own.on)}.` : `The main contacts of ${office ? 'the company' : `the ${S.unit.toLowerCase()} and its company`}.`} Sent by: {SENDER[kind]}.
+            {own ? `Used for this ${S.unit.toLowerCase()} instead of the usual main contacts. ${own.note ? `${own.note} · ` : ''}Set by ${own.by}, ${fmtDate(own.on)}.` : `The main contacts of ${office ? 'the company' : `the ${S.unit.toLowerCase()} and its company`}.`} Sent by: {senderOf(kind, S.key)}.
           </InfoTip> {own ? <span className="pill brand">Changed for this {S.unit.toLowerCase()}</span> : null}
           <div className="small">{to.length ? to.join(', ') : <span style={{ color: 'var(--warn)' }}>No email address on record. Add a main contact in the register, or add addresses here.</span>}</div>
         </div>

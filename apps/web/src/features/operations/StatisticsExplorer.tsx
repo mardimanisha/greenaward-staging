@@ -237,16 +237,16 @@ export function StatisticsExplorer({ scheme, fleet }: { scheme: SchemeKey; fleet
           )} />}
       </Section>
 
-      <Section title="Compliance over the years" sub="Findings per audit each year, and the share of findings that were fixed by the next audit of the same ship: the selection against the whole Green Award fleet." view={view('years')} onView={setView('years')}
-        onExport={() => downloadCsv(name('compliance-by-year'), [['Year', `${S.audits} (selection)`, 'Findings (selection)', 'Findings per audit (selection)', 'Fixed by the next audit (selection)', `${S.audits} (fleet)`, 'Findings per audit (fleet)', 'Fixed by the next audit (fleet)'], ...years.map((y) => { const s = perYear(rows, y), a = perYear(all, y); return [y, s.audits, s.findings, s.per, fixedShare(rows, y), a.audits, a.per, fixedShare(all, y)]; })])}>
+      <Section title="Compliance over the years" sub={`Findings per ${S.audit.toLowerCase()} each year, and the share of findings that were fixed by the next ${S.audit.toLowerCase()} of the same ${S.unit.toLowerCase()}: the selection against the whole Green Award fleet.`} view={view('years')} onView={setView('years')}
+        onExport={() => downloadCsv(name('compliance-by-year'), [['Year', `${S.audits} (selection)`, 'Findings (selection)', `Findings per ${S.audit.toLowerCase()} (selection)`, `Fixed by the next ${S.audit.toLowerCase()} (selection)`, `${S.audits} (fleet)`, `Findings per ${S.audit.toLowerCase()} (fleet)`, `Fixed by the next ${S.audit.toLowerCase()} (fleet)`], ...years.map((y) => { const s = perYear(rows, y), a = perYear(all, y); return [y, s.audits, s.findings, s.per, fixedShare(rows, y), a.audits, a.per, fixedShare(all, y)]; })])}>
         {view('years') === 'chart'
           ? <div className="stat-charts"><div><h3>Findings per {S.audit.toLowerCase()}</h3><LineChart label={`Findings per ${S.audit.toLowerCase()}`} labels={years} series={[...(selection ? [{ name: 'Selection', values: years.map((y) => (perYear(rows, y).audits ? perYear(rows, y).per : null)) }] : []), { name: 'Whole fleet', values: years.map((y) => (perYear(all, y).audits ? perYear(all, y).per : null)) }]} /></div></div>
-          : <SortedTable cols={[['Year', (y) => y], [S.audits, (y) => perYear(rows, y).audits], ['Findings', (y) => perYear(rows, y).findings], ['Per audit', (y) => perYear(rows, y).per], ['Fixed by next audit', (y) => parseInt(fixedShare(rows, y))], ['Fleet: per audit', (y) => perYear(all, y).per], ['Fleet: fixed', (y) => parseInt(fixedShare(all, y))]]} rows={years} row={(y) => { const s = perYear(rows, y), a = perYear(all, y); return (
+          : <SortedTable cols={[['Year', (y) => y], [S.audits, (y) => perYear(rows, y).audits], ['Findings', (y) => perYear(rows, y).findings], [`Per ${S.audit.toLowerCase()}`, (y) => perYear(rows, y).per], [`Fixed by next ${S.audit.toLowerCase()}`, (y) => parseInt(fixedShare(rows, y))], [`Fleet: per ${S.audit.toLowerCase()}`, (y) => perYear(all, y).per], ['Fleet: fixed', (y) => parseInt(fixedShare(all, y))]]} rows={years} row={(y) => { const s = perYear(rows, y), a = perYear(all, y); return (
             <tr key={y}><td style={{ fontWeight: 600 }}>{y}</td><td className="num">{s.audits}</td><td className="num">{s.findings}</td><td className="num">{s.per}</td><td className="num">{fixedShare(rows, y)}</td><td className="num muted">{a.per}</td><td className="num muted">{fixedShare(all, y)}</td></tr>
           ); }} />}
       </Section>
 
-      <Section title={`Evolution of one ${S.unit.toLowerCase()}`} sub={`Each finding the ${S.unit.toLowerCase()} had, audit by audit: for example a minor finding on a question in one year that was fixed the next.`} view={view('evo')} onView={setView('evo')}
+      <Section title={`Evolution of one ${S.unit.toLowerCase()}`} sub={`Each finding the ${S.unit.toLowerCase()} had, ${S.audit.toLowerCase()} by ${S.audit.toLowerCase()}: for example a minor finding on a question in one year that was fixed the next.`} view={view('evo')} onView={setView('evo')}
         tools={<select className="input" aria-label={`${S.unit} for the evolution`} value={evoId} onChange={(e) => setEvoShip(e.target.value)} style={{ width: 'auto' }}>{shipsWithHistory.map((v) => <option key={v.id} value={v.id}>{v.name} ({all.filter((x) => x.v.id === v.id).length})</option>)}</select>}
         onExport={evoAudits.length ? () => downloadCsv(name(`evolution-${S.vessels.find((v) => v.id === evoId)?.name ?? evoId}`), [['Code', 'Question', ...evoAudits.map((x) => `${x.year} ${atName(S, x.a.auditType)}`), 'Outcome'], ...evoQuestions.map((g) => [g.code, g.text, ...evoAudits.map((x) => cell(x, g.qid)), outcome(g.qid).t])]) : null}>
         {!evoAudits.length ? <p className="empty">No {S.unit.toLowerCase()} in this selection has a result yet.</p>
@@ -257,12 +257,13 @@ export function StatisticsExplorer({ scheme, fleet }: { scheme: SchemeKey; fleet
             ); }} />}
       </Section>
 
-      <Section title="GHG labels" sub={`The GHG labels on the ${S.units.toLowerCase()} certificates in force, and where each ship stands in the GHG follow-up.`} view={view('ghg')} onView={setView('ghg')}
+      {/* Inland certificates have a level and a Platinum label instead. */}
+      {scheme === 'sea' ? <Section title="GHG labels" sub={`The GHG labels on the ${S.units.toLowerCase()} certificates in force, and where each ship stands in the GHG follow-up.`} view={view('ghg')} onView={setView('ghg')}
         onExport={() => downloadCsv(name('ghg-labels'), [['GHG label', `${S.units}`], ...labelRows, [], ['GHG follow-up', `${S.units}`], ...stepRows])}>
         {view('ghg') === 'chart'
           ? <div className="stat-charts"><div><h3>Labels</h3><Donut label="GHG labels" rows={labelRows} /></div><div><h3>Follow-up</h3><Donut label="GHG follow-up" rows={stepRows} /></div></div>
           : <div className="dash"><CountTable of="GHG label" unit={S.units} rows={labelRows} /><CountTable of="GHG follow-up" unit={S.units} rows={stepRows} /></div>}
-      </Section>
+      </Section> : null}
 
       {scheme === 'sea' ? (
         <Section title="Ship Waste module" sub={`${waste.length} ships in the module. Issued reports meet on average ${metAvg} of the ten criteria.`} view={view('waste')} onView={setView('waste')}

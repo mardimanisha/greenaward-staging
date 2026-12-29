@@ -131,7 +131,7 @@ a.btn:not(.primary){color:var(--head)}
 .lt-search .input,.co-search .input{border-radius:99px}
 .lt-search{min-width:300px}
 .chip{border-color:var(--field-line);border-radius:99px}
-.set-btn{border:1.5px dashed color-mix(in srgb,var(--sky) 45%,var(--surface));border-radius:99px;background:none;color:var(--brand-ink);font-size:12px;font-weight:500;padding:3px 12px;cursor:pointer}
+.set-btn{border:1.5px dashed color-mix(in srgb,var(--brand) 45%,var(--surface));border-radius:99px;background:none;color:var(--brand-ink);font-size:12px;font-weight:500;padding:3px 12px;cursor:pointer}
 .set-btn:hover{border-color:var(--brand);background:var(--brand-tint)}
 
 /* ---------- cards and figures ---------- */
@@ -190,7 +190,7 @@ a.mine-row>svg{flex:none;color:var(--brand-ink)}
 
 /* ---------- people ---------- */
 .person{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-width:0}
-.person-ini{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:50%;background:var(--sea-tint);color:var(--head);font-size:10px;font-weight:600;letter-spacing:0}
+.person-ini{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:50%;background:var(--brand-tint);color:var(--head);font-size:10px;font-weight:600;letter-spacing:0}
 .person-t{display:grid;min-width:0}
 .person.lg{gap:11px}
 .person.lg .person-ini{width:32px;height:32px;font-size:11px}
@@ -264,7 +264,7 @@ a.mine-row>svg{flex:none;color:var(--brand-ink)}
 .ux-audits .pill{font-size:11.5px;padding:3px 9px}
 .cal thead th.today{background:var(--brand);color:var(--on-brand)}
 .cal .today{box-shadow:none}
-.cal td.today{background:var(--sea-tint)}
+.cal td.today{background:var(--brand-tint)}
 .cal.pc td{height:50px}
 .cal.pc thead th.who{padding-left:12px}
 .cal .pc-chip{border-radius:7px}
@@ -283,14 +283,14 @@ a.mine-row>svg{flex:none;color:var(--brand-ink)}
 }
 .sc-head{gap:12px}
 .sc-week{background:var(--th-bg);color:var(--soft-ink)}
-.sc-v{border:1px solid transparent;border-radius:9px;background:var(--sea-tint);padding:6px 10px}
+.sc-v{border:1px solid transparent;border-radius:9px;background:var(--brand-tint);padding:6px 10px}
 .sc-v b{color:var(--head)}
 .sc-v.done{background:var(--good-tint);border-left-color:transparent}
 .sc-v.me{border-color:var(--brand)}
 .sc-key{border:1px solid transparent;border-radius:50%;background:var(--brand-line)}
 .sc-key.done{background:var(--green)}
 .sc-key.me{border:2px solid var(--brand);background:var(--brand-tint)}
-.sc-day.today{background:color-mix(in srgb,var(--sea-tint) 70%,var(--surface));box-shadow:inset 0 0 0 2px var(--brand)}
+.sc-day.today{background:color-mix(in srgb,var(--brand-tint) 70%,var(--surface));box-shadow:inset 0 0 0 2px var(--brand)}
 .sc-day.today .sc-date{justify-self:start;background:var(--brand);color:var(--on-brand);border-radius:99px;padding:3px 10px;font-size:12px}
 @media (min-width:1300px){.sc-head{flex-wrap:nowrap}.sc-tools{flex-wrap:nowrap}.sc-tools .btn{padding-left:11px;padding-right:11px;font-size:12px}.sc-tools .input{max-width:160px}}
 .opt{border-top:4px solid var(--brand)}
@@ -336,7 +336,7 @@ a.mine-row>svg{flex:none;color:var(--brand-ink)}
 .ux-lock{background:var(--bg);border-radius:99px;padding:4px 10px;white-space:nowrap}
 .ux-left{display:inline-block;margin-top:4px;background:var(--warn-tint);border-radius:99px;padding:1px 9px;font-size:11px}
 .ux-findings td{padding-top:8px;padding-bottom:8px}
-.ux-findings tr.ux-group td{background:var(--sea-tint)}
+.ux-findings tr.ux-group td{background:var(--brand-tint)}
 .ux-findings tr.ux-group b{color:var(--head)}
 
 /* ---------- invoices, certificates, ship waste ---------- */
@@ -389,9 +389,10 @@ a.mine-row>svg{flex:none;color:var(--brand-ink)}
 .qb-table td{padding-top:8px;padding-bottom:8px}
 .qb-table td:first-child{color:var(--head);font-weight:600}
 .qb-sec th,.qb-sec th .muted{background:var(--navy);color:#FFFFFF}
-.qb-el th{background:var(--sea-tint);color:var(--head);font-weight:600}
+.qb-el th{background:var(--brand-tint);color:var(--head);font-weight:600}
 .qb-more{border-radius:99px}
 .qb-sec .sec-toggle,.qb-el .sec-toggle{width:100%}
+.mx-n{max-width:none;white-space:normal}
 .qb-sec .sec-toggle:hover,.qb-sec .sec-toggle svg{color:#FFFFFF}
 .qb-sec .sec-toggle:focus-visible{outline-color:#FFFFFF}
 .qb-sec th{border-top:1px solid color-mix(in srgb,#FFFFFF 30%,var(--navy))}
@@ -411,12 +412,12 @@ a.mine-row>svg{flex:none;color:var(--brand-ink)}
 .cl-table td{padding-top:14px;padding-bottom:14px}
 .cl-table td .mono{background:var(--navy);color:#FFFFFF;border-radius:99px;padding:4px 11px;font-size:12px}
 .mx tbody tr>th{color:var(--head)}
-.mx-name{width:100%;border-radius:10px;background:var(--sky);color:#FFFFFF;padding:4px 10px}
+.mx-name{width:100%;max-width:none;border-radius:10px;background:var(--sky);color:#FFFFFF;padding:4px 10px}
 .ws-inland .mx-name{background:var(--green);color:#1D1F00}
 .mx-bar i{background:var(--sky)}
 .ws-inland .mx-bar i{background:var(--green)}
 .mx-cell{width:100%}
-.mx-add{width:100%;justify-content:center;border:1.5px dashed color-mix(in srgb,var(--sky) 45%,var(--surface));border-radius:99px;color:var(--brand-ink);opacity:1;font-size:12px}
+.mx-add{width:100%;justify-content:center;border:1.5px dashed color-mix(in srgb,var(--brand) 45%,var(--surface));border-radius:99px;color:var(--brand-ink);opacity:1;font-size:12px}
 .mx-add-l{display:inline;font-size:11.5px}
 .requests{background:color-mix(in srgb,var(--note) 55%,var(--surface));border:1px solid var(--note-line);border-left:6px solid var(--amber)}
 .ux-tags .tag{font-weight:600}
@@ -496,3 +497,23 @@ a.mine-row>svg{flex:none;color:var(--brand-ink)}
   .role-card{flex-wrap:wrap}
 }
 @media print{.page-head{background:none}}
+
+/* Wide lists fit the page on a laptop, in both schemes: long cells take two lines instead of a sideways scroll. */
+@media (min-width:641px) and (max-width:1500px){
+  .tablewrap .ux-due :is(th,td){padding-left:6px;padding-right:6px}
+  .ux-due td:first-child{min-width:120px}
+  .ux-due td .pill.status{border-radius:12px}
+  .ux-due td:nth-child(2){white-space:normal!important}
+  .ux-due td:nth-child(2) .btn{margin:2px 0}
+  .ux-due .sw{min-width:120px}
+  .ux-due .sw>.small{white-space:normal}
+  .ux-due td .btn.sm{padding-left:9px;padding-right:9px}
+}
+@media (min-width:641px) and (max-width:1380px){
+  .tablewrap .ux-due :is(th,td){padding-left:4px;padding-right:4px}
+  .ux-due td .pill.status{max-width:104px}
+  .ux-due td .btn.sm{white-space:normal;height:auto;min-height:28px;line-height:1.25;font-size:11.5px;text-align:left}
+  .ux-audits td .pill.status{white-space:normal;max-width:112px;text-align:left}
+  .ux-audits td:nth-child(2){white-space:normal}
+  .tablewrap .ux-audits :is(th,td){padding-left:6px;padding-right:6px}
+}

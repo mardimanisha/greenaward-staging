@@ -23,7 +23,7 @@ const blank = (scheme: SchemeKey, by: string): IncentiveProvider => ({
 });
 
 /**
- * The ports, charterers and others that give Green Award ships an incentive, with the text of each incentive. The list
+ * The ports, charterers and others that give Green Award ships and vessels an incentive, with the text of each incentive. The list
  * is kept here, in the system; the "On the website" ones can be exported for the website. Those marked "Gets the
  * amendment list" are the ones Business Support sends the monthly certificate changes to (Certificates > Monthly amendments).
  */
@@ -63,7 +63,7 @@ export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
 
   return (
     <>
-      <PageHead icon="award" title="Incentive providers" sub="Ports, charterers and others that give Green Award ships an incentive, and the text of each incentive. Export the ones marked for the website. Providers marked “Gets the amendment list” are the ones the monthly certificate changes go to (Certificates, Monthly amendments).">
+      <PageHead icon="award" title="Incentive providers" sub="Ports, charterers and others that give Green Award ships and vessels an incentive, and the text of each incentive. Export the ones marked for the website. Providers marked “Gets the amendment list” are the ones the monthly certificate changes go to (Certificates, Monthly amendments).">
         <button className="btn" onClick={exportCsv} disabled={!rows.length}><Icon n="download" s={16} />Export to Excel (CSV)</button>
         {edit ? <button className="btn primary" onClick={() => setForm(blank(scheme, user.name))}><Icon n="plus" s={16} />Add provider</button> : null}
       </PageHead>
@@ -105,9 +105,9 @@ export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
             <div className="field"><label htmlFor="ip-kind">Kind</label><select className="input" id="ip-kind" value={form.kind} onChange={(e) => f('kind', e.target.value as IncentiveProvider['kind'])}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select></div>
             <div className="field"><label htmlFor="ip-country">Country</label><input className="input" id="ip-country" value={form.country ?? ''} onChange={(e) => f('country', e.target.value)} /></div>
           </div>
-          <div className="field"><label htmlFor="ip-text">Incentive (text for the website)<Req /></label><textarea className="input" id="ip-text" aria-required="true" rows={4} value={form.incentive} onChange={(e) => f('incentive', e.target.value)} placeholder="e.g. 6% reduction on port dues for Green Award certified ships" /></div>
+          <div className="field"><label htmlFor="ip-text">Incentive (text for the website)<Req /></label><textarea className="input" id="ip-text" aria-required="true" rows={4} value={form.incentive} onChange={(e) => f('incentive', e.target.value)} placeholder="e.g. 6% reduction on port dues for Green Award certified ships and vessels" /></div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div className="field"><label htmlFor="ip-levels">Applies to</label><input className="input" id="ip-levels" value={form.levels ?? ''} onChange={(e) => f('levels', e.target.value)} placeholder="All certified ships" /></div>
+            <div className="field"><label htmlFor="ip-levels">Applies to</label><input className="input" id="ip-levels" value={form.levels ?? ''} onChange={(e) => f('levels', e.target.value)} placeholder="e.g. All certified, or Gold only" /></div>
             <div className="field"><label htmlFor="ip-until">Valid until (optional)</label><input className="input" type="date" id="ip-until" value={form.validUntil ?? ''} onChange={(e) => f('validUntil', e.target.value || undefined)} /></div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>

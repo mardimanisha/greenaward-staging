@@ -238,7 +238,7 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
                 return (
                   <tr key={c.id}>
                     <td data-label="Certificate" className="nowrap"><div className="mono" style={{ fontWeight: 600 }}>{c.no}</div><div className="small muted">Version {c.version}</div></td>
-                    <td data-label={`${S.unit} / company`}><div className="cert-name">{c.vesselId ? <Link href={routes.vesselReport(scheme, c.vesselId, 'certification')} title="Certification record">{vesselName(c)}</Link> : vesselName(c)}{c.kind === 'Office' ? <span className="tag">Office</span> : null}</div>{c.vesselId ? <div className="small muted cert-co" title={ownerOf(c) ? `Ship owner: ${ownerOf(c)}` : undefined}>{c.company}</div> : null}</td>
+                    <td data-label={`${S.unit} / company`}><div className="cert-name">{c.vesselId ? <Link href={routes.vesselReport(scheme, c.vesselId, 'certification')} title="Certification record">{vesselName(c)}</Link> : vesselName(c)}{c.kind === 'Office' ? <span className="tag">Office</span> : null}</div>{c.vesselId ? <div className="small muted cert-co" title={ownerOf(c) ? `${S.unit} owner: ${ownerOf(c)}` : undefined}>{c.company}</div> : null}</td>
                     {sea ? null : <>
                       <td data-label="Level">{c.interim ? <span className="pill neutral">Interim</span> : c.level ? <span className={`level ${c.level.toLowerCase()}`}>{c.level}</span> : <span className="pill warn">Not chosen</span>}</td>
                       <td data-label="Platinum label">{c.platinum?.length ? <span className="plat-seal" title={platinumText(c.platinum)}>{c.platinum.map((p) => (
@@ -300,8 +300,8 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
               <div className="cert-side">
                 <div className="cert-facts">{([
                   ['Company', review.company],
-                  ...(ownerOf(review) ? [['Ship owner', ownerOf(review)!]] : []),
-                  ['Type', `${review.kind}${review.interim ? ' (interim)' : ''} · version ${review.version}`],
+                  ...(ownerOf(review) ? [[`${S.unit} owner`, ownerOf(review)!]] : []),
+                  ['Type', `${review.kind === 'Ship' ? S.unit : review.kind}${review.interim ? ' (interim)' : ''} · version ${review.version}`],
                   ...(sea ? [] : [
                     ['Level', review.interim ? `Interim, expected ${review.expectedLevel ?? 'Silver'}` : review.level || 'Not chosen yet'],
                     ...(review.interim ? [] : [['Platinum label', platinumText(review.platinum) || 'None']]),

@@ -16,7 +16,7 @@ const FIELDS: [keyof FindingNote, string, string, boolean][] = [
   ['evidence', 'Objective evidence', 'Document, record, location or person that shows it', false],
   ['rootCause', 'Root cause (if known)', 'Why it happened, as far as the crew or company explained', false],
   ['action', 'Corrective action required', 'What the company has to do to close it', true],
-  ['comment', 'Surveyor comment', 'Anything else for the certification team or the report', false],
+  ['comment', 'Comment', 'Anything else for the certification team or the report', false],
 ];
 
 /**

@@ -82,8 +82,8 @@ export const SHIP_FORM: Record<SchemeKey, FormSection[]> = {
     ] }] },
   ],
   inland: [
-    { title: 'A. The ship', groups: [{ fields: [
-      { key: '@name', label: 'Name', req: true }, { key: '@ref', label: 'ENI number', req: true }, { key: '@homePort', label: 'Home port', req: true }, { key: '@flag', label: 'Country', req: true }, { key: '@type', label: 'Ship type', req: true },
+    { title: 'A. The vessel', groups: [{ fields: [
+      { key: '@name', label: 'Name', req: true }, { key: '@ref', label: 'ENI number', req: true }, { key: '@homePort', label: 'Home port', req: true }, { key: '@flag', label: 'Country', req: true }, { key: '@type', label: 'Vessel type', req: true },
       { key: 'pushedBarge', label: 'Name of pushed barge', when: (f) => f.type === 'push', hint: 'If there is a connection with the main barge.' },
       { key: 'tonnage', label: 'Max. tons deadweight', type: 'whole', req: true, when: (f) => vessel(f) && !passengers(f) }, { key: 'passengers', label: 'Max. number of passengers', type: 'whole', req: true, when: passengers },
       { key: 'cemt', label: 'CEMT class', type: 'select', options: CEMT, req: true, when: vessel }, { key: '@built', label: 'Delivery year', req: true, when: vessel },
