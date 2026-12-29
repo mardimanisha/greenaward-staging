@@ -12,6 +12,7 @@ import '@gaf/ui/auth.css';
 import '@/styles/ux-dash.css';
 import '@/styles/ux-lists.css';
 import '@/styles/ux-cert.css';
+import '@/styles/benchmark.css';
 import '@/styles/ux-audit.css';
 import '@/styles/ux-admin.css';
 import '@/styles/ux-register.css';

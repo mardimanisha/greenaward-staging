@@ -3,6 +3,7 @@
 import { useSort } from '@/components/useSort';
 import { InfoTip } from '@/components/InfoTip';
 import { useRouter } from '@/lib/nav-progress';
+import { useSearchParams } from 'next/navigation';
 import { Fragment, useMemo, useState, type MouseEvent } from 'react';
 import { SEVERITIES, severityLabel, type SchemeKey, type Severity } from '@gaf/checklist-schema';
 import { Icon } from '@/components/Icon';
@@ -39,7 +40,9 @@ export function FindingsPage({ scheme }: { scheme: SchemeKey }) {
   const { S, sd, ix, user, update, toast, remote } = useWorkspace(scheme);
   const router = useRouter();
   const { ops } = useOps();
-  const [sev, setSev] = useState<'all' | Severity>('all');
+  /* Opened from Reporting with one severity chosen. */
+  const asked = useSearchParams().get('severity');
+  const [sev, setSev] = useState<'all' | Severity>(SEVERITIES.find((s) => s === asked) ?? 'all');
   const [state, setState] = useState<'all' | FStatus>('all');
   const [shipId, setShipId] = useState('');
   const [auditId, setAuditId] = useState('');

@@ -77,10 +77,10 @@ test('a certification manager opens a vessel benchmark and its history', async (
   await expect(page.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'Certificates' })).toBeVisible();
   await page.getByRole('tab', { name: 'Benchmark' }).click();
-  await expect(page.getByText('Fleet average').first()).toBeVisible();
+  await expect(page.getByRole('article', { name: /^Benchmark report of/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Share with client' })).toBeVisible();
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export (CSV)' }).click();
+  await page.getByRole('button', { name: 'Export (Excel)' }).click();
   expect((await download).suggestedFilename()).toMatch(/^benchmark-\d+-\d{4}-\d{2}-\d{2}\.csv$/);
 });
 
@@ -91,7 +91,7 @@ test('a certification officer opens a ship\'s certification record from the cert
   await expect(page.getByRole('tab', { name: 'Certification' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText(/valid until/).first()).toBeVisible();
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export (CSV)' }).click();
+  await page.getByRole('button', { name: 'Export (Excel)' }).click();
   expect((await download).suggestedFilename()).toMatch(/^certification-\d+-\d{4}-\d{2}-\d{2}\.csv$/);
 });
 

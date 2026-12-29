@@ -50,6 +50,9 @@
 
 @media print{
   .side,.top,.topbar,.skip,.back-link,.page-head .ph-actions,.status-banner,.toolbar,.no-print{display:none!important}
+  .preview-bar,.page-head .infotip{display:none!important}
+  html,body{background:#fff}
+  .shell,.main,.page{display:block;padding:0;min-height:0}
   .doc{border:0;box-shadow:none;margin:0;padding:0;max-width:none}
 }
 @media (max-width:640px){

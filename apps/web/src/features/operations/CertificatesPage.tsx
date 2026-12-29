@@ -69,7 +69,7 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
   const sendAmend = can(user, 'invoices.manage') || issue;
   const certs = useMemo(() => certificates(S, ops, sd), [S, ops, sd]);
   const qs = useSearchParams();
-  const [tab, setTab] = useState<Tab>(() => (scheme === 'sea' && qs.get('tab') === 'ghg' ? 'ghg' : qs.get('tab') === 'amendments' ? 'amendments' : 'all'));
+  const [tab, setTab] = useState<Tab>(() => (scheme === 'sea' && qs.get('tab') === 'ghg' ? 'ghg' : qs.get('tab') === 'amendments' ? 'amendments' : qs.get('tab') === 'expiring' ? 'expiring' : 'all'));
   const [act, setAct] = useState<{ c: Certificate; mode: Mode; date: string; note: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

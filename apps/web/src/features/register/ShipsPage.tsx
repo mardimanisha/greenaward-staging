@@ -116,7 +116,8 @@ export function ShipsPage({ scheme }: { scheme: SchemeKey }) {
   const [ship, setShip] = useState<ShipDraft | null>(null);
   const [busy, setBusy] = useState(false);
   /* A search result in the top bar opens this page with the ship already found. */
-  const find = useSearchParams().get('q') ?? '';
+  const params = useSearchParams();
+  const find = params.get('q') ?? '';
   const [q, setQ] = useState(find);
   /* Endless scrolling: the first rows, then more as the end of the list comes into view. */
   const STEP = 40;
@@ -127,7 +128,7 @@ export function ShipsPage({ scheme }: { scheme: SchemeKey }) {
   const [filter, setFilter] = useState<Filter>('active');
   const [held, setHeld] = useState<'all' | 'yes' | 'no'>('all');
   /** Seagoing: a ship type. Inland: 'vessels', or 'terminal' for the river cruise terminals. */
-  const [type, setType] = useState('all');
+  const [type, setType] = useState(params.get('type') ?? 'all');
   /** The ship whose documents overview is open. */
   const [docsOf, setDocsOf] = useState<RegisterVessel | null>(null);
 

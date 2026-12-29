@@ -155,7 +155,7 @@ button.role:hover{border-color:var(--brand);color:var(--brand-ink)}
 /* Checklist as PDF: hidden on screen, the only thing printed when saving a checklist. */
 .print-doc{display:none}
 @media print{
-  body > *:not(#print-root){display:none !important}
+  body:has(> #print-root) > *:not(#print-root){display:none !important}
   #print-root{display:block !important;color:#000;background:#fff;font:11px/1.35 'Source Sans 3',Arial,sans-serif;padding:0}
   @page{size:A4;margin:12mm}
   .print-doc h1{font-size:18px;margin:2px 0 8px} .print-doc h2{font-size:14px;margin:14px 0 6px;border-bottom:2px solid #000;padding-bottom:2px}

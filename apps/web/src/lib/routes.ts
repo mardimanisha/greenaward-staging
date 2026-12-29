@@ -39,6 +39,8 @@ export const routes = {
   invoices: (s: SchemeKey, tab?: 'To raise' | 'Draft' | 'Raised' | 'Paid', open?: string) => `/${s}/invoices/${tab ? `?tab=${encodeURIComponent(tab)}` : open ? `?open=${encodeURIComponent(open)}` : ''}`,
   statistics: (s: SchemeKey) => `/${s}/statistics/`,
   vesselReport: (s: SchemeKey, vesselId: string, tab: 'benchmark' | 'history' | 'certification' = 'benchmark') => `/${s}/statistics/vessel/?id=${encodeURIComponent(vesselId)}${tab === 'benchmark' ? '' : `&tab=${tab}`}`,
+  /** The benchmark report of one company. */
+  companyReport: (s: SchemeKey, company: string) => `/${s}/statistics/company/?name=${encodeURIComponent(company)}`,
   co2: (s: SchemeKey) => `/${s}/co2/`,
   /** Ship waste verification (seagoing only). `imo` opens that ship's criteria. */
   /** With an IMO number: that ship's verification under way, or its newest report. */
