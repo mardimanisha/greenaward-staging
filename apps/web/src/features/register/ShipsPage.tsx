@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useSort } from '@/components/useSort';
 import { LocalOnly } from '@/components/LocalOnly';
 import { FieldTip, InfoTip } from '@/components/InfoTip';
 import { ShipDocuments } from './ShipDocuments';
@@ -16,7 +17,7 @@ import { useWorkspace } from '@/lib/platform';
 import { routes } from '@/lib/routes';
 import { can } from '@/lib/access';
 import { typeName } from '@/lib/schemes';
-import { certification } from '@/lib/certified';
+import { certification, certRank } from '@/lib/certified';
 import { addContact, changeContact, removeContact } from '@/lib/contacts';
 import { useOps } from '@/lib/ops-store';
 import { isActive, addVesselContact, createCompany, createVessel, getVessel, registerTools, removeVesselContact, updateVessel, updateVesselContact, type ContactInfo, type ContactInput, type RegisterVessel, type VesselInput } from '@/lib/api-data';
@@ -202,7 +203,7 @@ export function ShipsPage({ scheme }: { scheme: SchemeKey }) {
   const typeOptions = scheme === 'sea' ? S.shipTypes.map((t) => ({ value: t.id, label: t.name }))
     : [{ value: 'vessels', label: 'All vessels (no terminals)' }, { value: 'inland', label: `Inland vessels (${inState.length - cruise - terminals})` }, { value: 'cruise', label: `River cruise vessels (${cruise})` }, { value: 'terminal', label: `River cruise terminals (${terminals})` }];
   const reset = () => setCount(STEP);
-  const shown = matches.slice(0, count);
+  const sort = useSort<(typeof matches)[number]>();
   const canSave = !!ship && ship.name.trim().length >= 2 && !!ship.type && ship.ref.trim().length >= 3 && (ship.companyId !== 'new' ? !!ship.companyId : ship.newCompany.trim().length >= 2);
 
   return (
@@ -269,9 +270,9 @@ export function ShipsPage({ scheme }: { scheme: SchemeKey }) {
       </ListToolbar>
       <div className="tablewrap rl">
         <table className="ux-ships">
-          <thead><tr><th>{S.unit}</th><th>Company</th>{seesCerts ? <th>Certificate</th> : null}<th>Contacts</th><th className="pin"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr>{sort.th(S.unit, (v) => v.name)}{sort.th('Company', (v) => companyOf(v)?.name ?? v.company)}{seesCerts ? sort.th('Certificate', (v) => certRank(cert.ship(v))) : null}{sort.th('Contacts', (v) => contactsOf(v).length)}<th className="pin"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
-            {shown.map((v) => {
+            {sort.rows(matches).slice(0, count).map((v) => {
               const rv = v as RegisterVessel;
               const co = companyOf(rv);
               const own = contactsOf(rv);
@@ -299,7 +300,7 @@ export function ShipsPage({ scheme }: { scheme: SchemeKey }) {
                 </tr>
               );
             })}
-            {!shown.length ? <tr><td data-label="" colSpan={seesCerts ? 5 : 4} className="empty">{S.vessels.length ? `No ${S.units.toLowerCase()} match your search and filters.` : `No ${S.units.toLowerCase()} registered yet.`}</td></tr> : null}
+            {!matches.length ? <tr><td data-label="" colSpan={seesCerts ? 5 : 4} className="empty">{S.vessels.length ? `No ${S.units.toLowerCase()} match your search and filters.` : `No ${S.units.toLowerCase()} registered yet.`}</td></tr> : null}
           </tbody>
         </table>
       </div>

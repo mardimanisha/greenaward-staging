@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { apiDownload } from '@gaf/auth';
 import { severityLabel, type SchemeKey } from '@gaf/checklist-schema';
+import { useSort } from '@/components/useSort';
 import { PageHead } from '@/components/PageHead';
 import { ShareDialog } from '@/components/ShareDialog';
 import { can } from '@/lib/access';
@@ -44,6 +45,10 @@ export function VesselReportPage({ scheme }: { scheme: SchemeKey }) {
   const { ops } = useOps();
   const [server, setServer] = useState<{ id: string; b: Benchmark | null; h: History | null; r: CertRecord | null; error?: string } | null>(null);
   const [sharing, setSharing] = useState(false);
+  const certSort = useSort<CertRecord['certificates'][number]>();
+  const scoreSort = useSort<Benchmark['audits'][number]>();
+  const auditSort = useSort<History['audits'][number]>();
+  const pastSort = useSort<History['certificates'][number]>();
 
   const local = useMemo(() => (remote ? null : {
     b: localBenchmark({ scheme, S, sd, ix }, id),
@@ -125,9 +130,9 @@ export function VesselReportPage({ scheme }: { scheme: SchemeKey }) {
             <div className="card-h"><h2>Certificates</h2></div>
             <div className="tablewrap" style={{ border: 0 }}>
               <table>
-                <thead><tr><th>Certificate</th><th>Level</th><th>Issue date</th><th>Expiry date</th><th>Next survey</th><th>Status</th><th>Changes</th></tr></thead>
+                <thead><tr>{certSort.th('Certificate', (c) => c.number)}{certSort.th('Level', (c) => c.level)}{certSort.th('Issue date', (c) => c.issued)}{certSort.th('Expiry date', (c) => c.validUntil)}{certSort.th('Next survey', (c) => c.nextSurvey)}{certSort.th('Status', (c) => certStatusLabel(c.status))}<th>Changes</th></tr></thead>
                 <tbody>
-                  {r.certificates.map((c) => (
+                  {certSort.rows(r.certificates).map((c) => (
                     <tr key={c.id}>
                       <td>{c.number}<div className="small muted">Version {c.version}{c.audit ? ` · issued on ${c.audit}` : ''}</div></td>
                       <td>{c.level ?? '–'}{c.ghgLabel ? <div className="small muted">GHG label {c.ghgLabel}</div> : null}{c.intermediate ? <div className="small muted">Intermediate survey</div> : null}</td>
@@ -158,9 +163,9 @@ export function VesselReportPage({ scheme }: { scheme: SchemeKey }) {
             <div className="card-h"><h2>Scores over time</h2></div>
             <div className="tablewrap" style={{ border: 0 }}>
               <table>
-                <thead><tr><th>{S.audit}</th><th>Date</th><th>Result</th><th>Score</th><th style={{ width: '35%' }}>Against the fleet ({pct(b.fleet.average)})</th></tr></thead>
+                <thead><tr>{scoreSort.th(S.audit, (a) => a.ref)}{scoreSort.th('Date', (a) => a.date)}{scoreSort.th('Result', (a) => a.result)}{scoreSort.th('Score', (a) => a.pct)}<th style={{ width: '35%' }}>Against the fleet ({pct(b.fleet.average)})</th></tr></thead>
                 <tbody>
-                  {b.audits.map((a) => (
+                  {scoreSort.rows(b.audits).map((a) => (
                     <tr key={a.ref}>
                       <td>{a.ref}<div className="small muted">{a.type}</div></td>
                       <td>{fmtDate(a.date)}</td>
@@ -181,9 +186,9 @@ export function VesselReportPage({ scheme }: { scheme: SchemeKey }) {
             <div className="card-h"><h2>{S.audits}</h2></div>
             <div className="tablewrap" style={{ border: 0 }}>
               <table>
-                <thead><tr><th>{S.audit}</th><th>Date</th><th>Status</th><th>Result</th><th>Score</th><th>Findings</th></tr></thead>
+                <thead><tr>{auditSort.th(S.audit, (a) => a.ref)}{auditSort.th('Date', (a) => a.date)}{auditSort.th('Status', (a) => a.status)}{auditSort.th('Result', (a) => a.result)}{auditSort.th('Score', (a) => a.pct)}{auditSort.th('Findings', (a) => a.findings.length)}</tr></thead>
                 <tbody>
-                  {h.audits.map((a) => (
+                  {auditSort.rows(h.audits).map((a) => (
                     <tr key={a.ref}>
                       <td>{a.ref}<div className="small muted">{a.type}{a.place ? ` · ${a.place}` : ''}</div></td>
                       <td>{fmtDate(a.date)}</td>
@@ -204,9 +209,9 @@ export function VesselReportPage({ scheme }: { scheme: SchemeKey }) {
             <div className="card-h"><h2>Certificates</h2></div>
             <div className="tablewrap" style={{ border: 0 }}>
               <table>
-                <thead><tr><th>Certificate</th><th>Level</th><th>Issue date</th><th>Expiry date</th><th>Status</th></tr></thead>
+                <thead><tr>{pastSort.th('Certificate', (c) => c.number)}{pastSort.th('Level', (c) => c.level)}{pastSort.th('Issue date', (c) => c.issued)}{pastSort.th('Expiry date', (c) => (c.extendedTo && c.expires && c.extendedTo > c.expires ? c.extendedTo : c.expires))}{pastSort.th('Status', (c) => (c.revoked ? 'Withdrawn' : 'Issued'))}</tr></thead>
                 <tbody>
-                  {h.certificates.map((c) => (
+                  {pastSort.rows(h.certificates).map((c) => (
                     <tr key={`${c.number}-${c.version}`}>
                       <td>{c.number}<div className="small muted">Version {c.version}</div></td>
                       <td>{c.level ?? '–'}</td>

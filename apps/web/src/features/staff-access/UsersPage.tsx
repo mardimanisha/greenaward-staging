@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { useSort } from '@/components/useSort';
 import { InfoTip } from '@/components/InfoTip';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Icon } from '@/components/Icon';
@@ -51,6 +52,7 @@ export function UsersPage({ scheme }: { scheme: SchemeKey }) {
   /** Accounts in the list (requests have their own card), before the status filter. */
   const listed = inScope.filter((u) => u.status !== 'Requested' && matchesText(u) && matchesRole(u));
   const shown = listed.filter((u) => status === 'all' || u.status === status);
+  const sort = useSort<StaffUser>();
   const statusCount = (k: StatusFilter) => listed.filter((u) => k === 'all' || u.status === k).length;
   const statusOptions = (['all', 'Active', 'Invited', 'Deactivated', 'Declined'] as StatusFilter[])
     .filter((k) => k === 'all' || k === 'Active' || k === status || statusCount(k) > 0)
@@ -160,9 +162,9 @@ export function UsersPage({ scheme }: { scheme: SchemeKey }) {
 
       <div className="tablewrap rl">
         <table className="ux-users">
-          <thead><tr><th>Name</th><th>Role</th><th>Schemes</th><th>Status</th><th>Last sign-in</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr>{sort.th('Name', (u) => u.name)}{sort.th('Role', (u) => u.roles.map((r) => roleDisplay(r, u.schemes).title).join(', '))}{sort.th('Schemes', (u) => u.schemes.map((k) => TAG[k]).join(', '))}{sort.th('Status', (u) => u.status)}{sort.th('Last sign-in', (u) => u.lastSignIn)}<th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
-            {shown.map((u) => {
+            {sort.rows(shown).map((u) => {
               const live = u.status === 'Active' || u.status === 'Invited';
               const parts = u.roles.map((r) => roleDisplay(r, u.schemes));
               const departments = [...new Set(parts.map((p) => p.department).filter(Boolean))];

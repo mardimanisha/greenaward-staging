@@ -87,7 +87,7 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   const overdue = due.filter((d) => d.overdue);
   const nextClose = due.filter((d) => !d.planned && !d.overdue && d.windowTo >= TODAY).sort((a, b) => a.windowTo.localeCompare(b.windowTo))[0];
   const [dueShow, setDueShow] = useState<'all' | DueState>('all');
-  const [dueWhen, setDueWhen] = useState<DueWhen>('all');
+  const [dueWhen, setDueWhen] = useState<'all' | DueWhen>('all');
   const [dueType, setDueType] = useState('all');
   const whens = useMemo(() => (dueWhen === 'all' ? [] : [dueWhen]), [dueWhen]);
   const dueRange = useMemo(() => (horizonFor(whens, false) > 184 ? dueList(S, sd, ops, horizonFor(whens, false)) : due), [S, sd, ops, due, whens]);
@@ -237,8 +237,8 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
           <ListToolbar count={`${dueShown.length > 5 ? `5 of ${dueShown.length}` : dueShown.length} ${(dueShown.length === 1 ? S.unit : S.units).toLowerCase()}`}
             onClear={dueWhen !== 'all' || dueType !== 'all' || dueShow !== 'all' ? () => { setDueWhen('all'); setDueType('all'); setDueShow('all'); } : undefined}>
             <Segments label="Due status" value={dueShow} onChange={setDueShow} options={[{ id: 'all', label: 'All', count: dueBase.length }, ...DUE_STATES[scheme].map((s) => ({ id: s, label: s, count: counts[s] }))]} />
-            <FilterChip label="When" allLabel="Overdue and next 6 months" value={dueWhen === 'all' ? '' : dueWhen} onChange={(v) => setDueWhen((v || 'all') as DueWhen)}
-              options={DUE_WHEN.filter((w) => w.id !== 'all').map((w) => ({ value: w.id, label: w.label }))} />
+            <FilterChip label="When" value={dueWhen === 'all' ? '' : dueWhen} onChange={(v) => setDueWhen((v || 'all') as 'all' | DueWhen)}
+              options={DUE_WHEN.map((w) => ({ value: w.id, label: w.label }))} />
             <FilterChip label={scheme === 'sea' ? 'Survey type' : 'Inspection type'} value={dueType === 'all' ? '' : dueType} onChange={(v) => setDueType(v || 'all')}
               options={DUE_TYPES[scheme].map((t) => ({ value: t.code, label: t.label }))} />
           </ListToolbar>

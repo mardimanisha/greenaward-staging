@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '@gaf/auth';
 import type { SchemeKey } from '@gaf/checklist-schema';
 import Link from 'next/link';
+import { useSort } from '@/components/useSort';
 import { InfoTip } from '@/components/InfoTip';
 import { BulkBar } from '@/components/BulkBar';
 import { FilterSelect } from '@/components/FilterSelect';
@@ -60,6 +61,8 @@ export function InvoicesPage({ scheme }: { scheme: SchemeKey }) {
   /** The extended expiry date of the ship's certificate, so nobody invoices it without knowing. */
   const extendedTo = (i: Invoice) => (i.vesselId ? exts.find((e) => e.cert.vesselId === i.vesselId && !e.cert.revoked)?.cert.extendedTo : undefined);
   const shown = all.filter((i) => tab === 'all' || stageOf(i, ops) === tab);
+  const sort = useSort<Invoice>();
+  const creditSort = useSort<(typeof credits)[number]>();
   const reminders = manage && (tab === 'Raised' || tab === 'all');
   /** Runs an API change, then reloads the invoices: what is waiting changes along with the one that was raised or paid. */
   const apply = async (job: () => Promise<unknown>, done: string) => {
@@ -223,9 +226,9 @@ export function InvoicesPage({ scheme }: { scheme: SchemeKey }) {
       <div style={{ display: 'grid', gap: 16 }}>
         {tab === 'extensions' ? <ExtensionBilling scheme={scheme} list={exts} manage={manage} /> : tab === 'credits' ? <div className="tablewrap">
           <table>
-            <thead><tr><th>Credit note</th><th>Company</th><th>Reason</th><th>Date</th><th style={{ textAlign: 'right' }}>Total</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr>{creditSort.th('Credit note', (c) => c.no)}{creditSort.th('Company', (c) => c.company)}{creditSort.th('Reason', (c) => c.reason)}{creditSort.th('Date', (c) => c.date)}{creditSort.th('Total', (c) => c.net + c.vat, { style: { textAlign: 'right' } })}{creditSort.th('Status', (c) => c.status)}<th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
-              {credits.map((c) => (
+              {creditSort.rows(credits).map((c) => (
                 <tr key={c.id}>
                   <td className="mono small">{c.no}<div className="muted">corrects {c.invoiceNo}</div></td>
                   <td>{c.company}{vesselName(c as unknown as Invoice) ? <div className="small muted">{vesselName(c as unknown as Invoice)}</div> : null}</td>
@@ -247,9 +250,9 @@ export function InvoicesPage({ scheme }: { scheme: SchemeKey }) {
             <button className="btn sm primary" onClick={makeDrafts}>Create {chosen.length} draft invoice{chosen.length === 1 ? '' : 's'}</button>
           </BulkBar>
           <table>
-            <thead><tr>{canPick ? <th className="inv-pick"><input type="checkbox" aria-label="Select all invoices to raise" disabled={!pickable.length} checked={!!pickable.length && chosen.length === pickable.length} onChange={(e) => setPicked(e.target.checked ? pickable.map((i) => i.id) : [])} /></th> : null}<th>Invoice</th><th>Company</th><th>Item</th><th>Date</th><th style={{ textAlign: 'right' }}>Total</th><th>Status</th>{reminders ? <th>Reminder</th> : null}<th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr>{canPick ? <th className="inv-pick"><input type="checkbox" aria-label="Select all invoices to raise" disabled={!pickable.length} checked={!!pickable.length && chosen.length === pickable.length} onChange={(e) => setPicked(e.target.checked ? pickable.map((i) => i.id) : [])} /></th> : null}{sort.th('Invoice', (i) => i.no)}{sort.th('Company', (i) => billTo(partyOf(i), i.company).name)}{sort.th('Item', (i) => i.what)}{sort.th('Date', (i) => i.date)}{sort.th('Total', (i) => invoiceTotals(i, ops).total, { style: { textAlign: 'right' } })}{sort.th('Status', (i) => STAGES.indexOf(stageOf(i, ops)))}{reminders ? sort.th('Reminder', (i) => i.remindedOn ?? ops.invoiceReminders[i.id]) : null}<th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
-              {shown.map((i) => (
+              {sort.rows(shown).map((i) => (
                 <tr key={i.id} className={picked.includes(i.id) && canPick ? 'picked' : undefined}>
                   {canPick ? <td className="inv-pick">{stageOf(i, ops) === 'To raise' ? <input type="checkbox" aria-label={`Select the invoice for ${i.company}${vesselName(i) ? `, ${vesselName(i)}` : ''}`} checked={picked.includes(i.id)} onChange={() => togglePick(i.id)} /> : null}</td> : null}
                   <td className="mono small">{i.no}{ops.invoiceExtras[i.id]?.po ? <div className="muted">PO {ops.invoiceExtras[i.id]!.po}</div> : null}</td>

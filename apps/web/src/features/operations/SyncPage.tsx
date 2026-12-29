@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { useSort } from '@/components/useSort';
 import { EmptyState } from '@/components/EmptyState';
 import { Modal } from '@/components/Modal';
 import { PageHead } from '@/components/PageHead';
@@ -39,6 +40,7 @@ export function SyncPage({ scheme }: { scheme: SchemeKey }) {
   const { ops, save } = useOps();
   const queue = JSON.parse(useSyncExternalStore(remote ? watchQueue : watchNothing, remote ? readQueue : readEmpty, readEmpty)) as Queue;
   const mine = sd.audits.filter((a) => attends(a, user.name) && a.status !== 'Approved').sort((a, b) => a.date.localeCompare(b.date));
+  const sort = useSort<(typeof mine)[number]>();
   const auto = (date: string) => daysFrom(date) <= 14;
   /* With the service on, every audit on the list is copied to this device when the console opens with a connection. */
   const kept = (id: string, date: string) => remote || (ops.offline[id] ?? auto(date));
@@ -73,9 +75,9 @@ export function SyncPage({ scheme }: { scheme: SchemeKey }) {
           </div>
           <div className="tablewrap" style={{ marginTop: 16 }}>
             <table>
-              <thead><tr><th>{S.audit}</th><th>Date</th><th>Status</th><th>Answered</th>{remote ? <th>Waiting to be sent</th> : null}<th>On this device</th></tr></thead>
+              <thead><tr>{sort.th(S.audit, (a) => S.vessels.find((x) => x.id === a.vesselId)?.name)}{sort.th('Date', (a) => a.date)}{sort.th('Status', (a) => statusLabel(a.status))}{sort.th('Answered', (a) => Object.values(a.answers).filter((x) => x?.v).length)}{remote ? sort.th('Waiting to be sent', (a) => queue.groups[a.id] ?? 0) : null}{sort.th('On this device', (a) => (remote || kept(a.id, a.date) ? 0 : 1))}</tr></thead>
               <tbody>
-                {mine.map((a) => {
+                {sort.rows(mine).map((a) => {
                   const v = S.vessels.find((x) => x.id === a.vesselId);
                   const n = Object.values(a.answers).filter((x) => x?.v).length;
                   const on = kept(a.id, a.date);

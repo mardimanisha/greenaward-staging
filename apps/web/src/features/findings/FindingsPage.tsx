@@ -1,5 +1,6 @@
 'use client';
 
+import { useSort } from '@/components/useSort';
 import { InfoTip } from '@/components/InfoTip';
 import { useRouter } from '@/lib/nav-progress';
 import { Fragment, useMemo, useState, type MouseEvent } from 'react';
@@ -60,6 +61,7 @@ export function FindingsPage({ scheme }: { scheme: SchemeKey }) {
   const sevPool = base.filter((r) => state === 'all' || statusOf(r) === state);
   const statePool = base.filter((r) => sev === 'all' || r.severity === sev);
   const shown = sevPool.filter((r) => sev === 'all' || r.severity === sev).sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+  const sort = useSort<FindingRow>();
   /* Grouped by audit, newest audit first. */
   const groups = [...new Map(shown.map((r) => [r.audit.id, r.audit])).values()]
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -105,31 +107,31 @@ export function FindingsPage({ scheme }: { scheme: SchemeKey }) {
       </ListToolbar>
       <div className="tablewrap rl">
         <table className="ux-findings">
-          <thead><tr><th>Finding</th><th>Severity</th><th>Status</th><th>Action due</th><th>Owner</th>{canClose ? <th><span className="sr-only">Actions</span></th> : null}<th aria-label="Open" /></tr></thead>
+          <thead><tr>{sort.th('Finding', (r) => r.title)}{sort.th('Severity', (r) => ORDER[r.severity])}{sort.th('Status', (r) => STATUSES.indexOf(statusOf(r)))}{sort.th('Action due', (r) => (statusOf(r) === 'Closed' ? null : dueOf(r)))}{sort.th('Owner', (r) => r.vessel.company)}{canClose ? <th><span className="sr-only">Actions</span></th> : null}<th aria-label="Open" /></tr></thead>
           <tbody>
-            {groups.map(({ audit, items }) => {
-              const v = items[0].vessel;
-              const shut = folded.has(audit.id);
+            {/* Sorted by a column: one list over all audits, each finding naming its own. */}
+            {(sort.on ? [{ audit: null, items: sort.rows(shown) }] : groups).map(({ audit, items }) => {
+              const shut = !!audit && folded.has(audit.id);
               return (
-                <Fragment key={audit.id}>
-                  <tr className="ux-group">
+                <Fragment key={audit?.id ?? 'sorted'}>
+                  {audit ? <tr className="ux-group">
                     <td data-label="" colSpan={cols}>
                       <button type="button" aria-expanded={!shut} onClick={() => fold(audit.id)}>
                         <span className={`ux-caret${shut ? ' shut' : ''}`}><Icon n="caretD" s={14} /></span>
-                        <b>{audit.ref} · {v.name} · {atName(S, audit.auditType)} · {fmtDate(audit.date)}</b>
+                        <b>{audit.ref} · {items[0].vessel.name} · {atName(S, audit.auditType)} · {fmtDate(audit.date)}</b>
                         <span className="muted"> · {items.length} finding{items.length === 1 ? '' : 's'}</span>
                       </button>
                     </td>
-                  </tr>
+                  </tr> : null}
                   {shut ? null : items.map((r, i) => {
                     const n = notes(r);
                     const st = statusOf(r);
                     return (
-                      <tr key={r.stored?.id ?? `${r.qid ?? r.elKey}-${i}`} className="click" tabIndex={0} title={`Open this requirement on the ${S.audit.toLowerCase()} sheet`}
+                      <tr key={r.stored?.id ?? `${r.audit.id}-${r.qid ?? r.elKey}-${i}`} className="click" tabIndex={0} title={`Open this requirement on the ${S.audit.toLowerCase()} sheet`}
                         onClick={() => open(r)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) open(r); }}>
                         <td data-label="Finding" className="ux-ftitle">
                           <div style={{ fontWeight: 600 }} title={r.title}>{shortTitle(r.title)}</div>
-                          <div className="small muted"><span className="mono">{r.code}</span>{r.code ? ' · ' : ''}{r.kind}</div>
+                          <div className="small muted"><span className="mono">{r.code}</span>{r.code ? ' · ' : ''}{r.kind}{audit ? '' : ` · ${r.vessel.name} · ${r.audit.ref}`}</div>
                           {n ? (
                             <div className="small" style={{ marginTop: 6 }}>
                               {n.acceptedOn ? <span className="pill status good">Accepted {fmtDate(n.acceptedOn)} · {n.acceptedBy}</span> : <span className="pill status warn">Notes saved, not accepted</span>}

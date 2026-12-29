@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError } from '@gaf/auth';
 import { WASTE_CRITERIA, WASTE_STEPS, wasteListed, wasteStep, type SchemeKey, type WasteCriterion, type WasteRecord, type WasteStep } from '@gaf/checklist-schema';
+import { useSort } from '@/components/useSort';
 import { Kpi } from '@/components/charts';
 import { Icon } from '@/components/Icon';
 import { InfoTip } from '@/components/InfoTip';
@@ -55,6 +56,7 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
   const [q, setQ] = useState('');
   const rows = useMoreRows();
   const [starting, setStarting] = useState(false);
+  const workSort = useSort<WasteRecord>();
   const [openId, setOpenId] = useState<string | null>(null);
   // Links from an email (?id=) and from other pages (?imo=) open a ship once.
   const params = useSearchParams();
@@ -78,6 +80,7 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
   if (listSeen !== listKey) { setListSeen(listKey); rows.reset(); }
 
   const register = useMemo(() => wasteRegister(records ?? []).map((r) => ({ ...r, state: stateOf(r.validUntil) })), [records]);
+  const sort = useSort<(typeof register)[number]>();
 
   if (scheme !== 'sea') return <div className="card empty">The Ship Waste module is part of the seagoing scheme. <Link href={routes.shipWaste('sea')}>Open Seagoing</Link></div>;
   if (data === undefined || !records) return data === null
@@ -164,9 +167,9 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
         <div className="tablewrap">
           <table className="co-table ww-table ww-progress">
             <colgroup><col style={{ width: '17%' }} /><col style={{ width: '19%' }} /><col style={{ width: '24%' }} /><col style={{ width: '19%' }} /><col style={{ width: '13%' }} /><col style={{ width: 96 }} /></colgroup>
-            <thead><tr><th>Ship</th><th>Company</th><th>Progress</th><th>Owner</th><th>In this step</th><th><span className="sr-only">Open</span></th></tr></thead>
+            <thead><tr>{workSort.th('Ship', shipName)}{workSort.th('Company', (r) => r.company)}{workSort.th('Progress', (r) => (wasteStep(r) ? wasteStepNo(r) : null))}{workSort.th('Owner', (r) => { const s = wasteStep(r); return s ? (s === 'verify' && r.verifier) || STEP_INFO[s].who : null; })}{workSort.th('In this step', (r) => { const since = wasteStepSince(r); return since ? Math.max(0, -daysFrom(since)) : null; })}<th><span className="sr-only">Open</span></th></tr></thead>
             <tbody>
-              {work.map((r) => {
+              {workSort.rows(work).map((r) => {
                 const s = wasteStep(r);
                 const since = wasteStepSince(r);
                 const days = since ? Math.max(0, -daysFrom(since)) : null;
@@ -195,9 +198,9 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
           <div className="tablewrap">
             <table className="co-table ww-table">
               <colgroup><col style={{ width: '15%' }} /><col style={{ width: '8%' }} /><col style={{ width: '16%' }} /><col style={{ width: 118 }} /><col style={{ width: 118 }} /><col style={{ width: 138 }} /><col style={{ width: 160 }} /><col style={{ width: '9%' }} /><col style={{ width: 112 }} /></colgroup>
-              <thead><tr><th>Ship</th><th>IMO</th><th>Company</th><th>Issue date</th><th>Expiry date</th><th>Status</th><th>Criteria met</th><th>On the lists</th><th><span className="sr-only">Details</span></th></tr></thead>
+              <thead><tr>{sort.th('Ship', shipName)}{sort.th('IMO', (r) => r.imo)}{sort.th('Company', (r) => r.company)}{sort.th('Issue date', (r) => r.issued)}{sort.th('Expiry date', (r) => r.validUntil)}{sort.th('Status', (r) => ['valid', 'expiring', 'expired'].indexOf(r.state))}{sort.th('Criteria met', (r) => r.met.length)}{sort.th('On the lists', (r) => (listed.some((x) => x.id === r.id) ? 0 : 1))}<th><span className="sr-only">Details</span></th></tr></thead>
               <tbody>
-                {shown.slice(0, rows.shown).map((r) => (
+                {sort.rows(shown).slice(0, rows.shown).map((r) => (
                   <tr key={r.id}>
                     <td><div className="co-one co-name" title={shipName(r)}>{shipName(r)}</div></td>
                     <td className="mono small">{r.imo}</td>
@@ -246,13 +249,14 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
 
 /** How many of the ships with a valid report meet each criterion. */
 function CriteriaTable({ criteria, ships }: { criteria: WasteCriterion[]; ships: WasteRecord[] }) {
+  const sort = useSort<WasteCriterion>();
   return (
     <>
       <div className="tablewrap">
         <table className="ww-criteria">
-          <thead><tr><th>No.</th><th>Criterion</th><th>Ships that meet it <InfoTip label="About this count" align="end">Of the {ships.length} ships with a valid report.</InfoTip></th></tr></thead>
+          <thead><tr>{sort.th('No.', (c) => c.n)}{sort.th('Criterion', (c) => c.text)}{sort.th('Ships that meet it', (c) => ships.filter((r) => r.met.includes(c.n)).length, { extra: <InfoTip label="About this count" align="end">Of the {ships.length} ships with a valid report.</InfoTip> })}</tr></thead>
           <tbody>
-            {criteria.map((c) => {
+            {sort.rows(criteria).map((c) => {
               const n = ships.filter((r) => r.met.includes(c.n)).length;
               return (
                 <tr key={c.n}>

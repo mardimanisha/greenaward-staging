@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { severityLabel, type SchemeKey } from '@gaf/checklist-schema';
+import { useSort } from '@/components/useSort';
 import { LocalOnly } from '@/components/LocalOnly';
 import { PageHead } from '@/components/PageHead';
 import { InfoTip } from '@/components/InfoTip';
@@ -108,6 +109,7 @@ export function RemindersPage({ scheme }: { scheme: SchemeKey }) {
   ] as Row[]).filter((x) => (!kind || (x.r?.kind ?? x.key.split('|')[0]) === kind)
     && (!needle || [x.r?.what, x.r?.ship, x.r?.company, x.sent?.to, x.key].filter(Boolean).join(' ').toLowerCase().includes(needle)));
   const shown = rows.filter((x) => tab === 'all' || x.group === tab);
+  const sort = useSort<Row>();
   const filtered = !!needle || !!kind || tab !== 'now';
 
   const mark = (r: Reminder) => {
@@ -153,9 +155,9 @@ export function RemindersPage({ scheme }: { scheme: SchemeKey }) {
 
       <div className="tablewrap">
         <table>
-          <thead><tr><th>Reminder</th><th>Client</th><th>Why</th><th>{tab === 'sent' ? 'Sent' : tab === 'soon' ? 'Goes out' : 'When'}</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr>{sort.th('Reminder', (x) => x.r?.what ?? x.key)}{sort.th('Client', (x) => x.r?.company ?? x.sent?.to)}{sort.th('Why', (x) => x.r?.label)}{sort.th('When', (x) => x.sent?.on ?? (x.r ? addDays(TODAY, x.r.days) : null), { label: tab === 'sent' ? 'Sent' : tab === 'soon' ? 'Goes out' : 'When' })}<th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
-            {shown.map(({ key, r, sent: d }) => (
+            {sort.rows(shown).map(({ key, r, sent: d }) => (
               <tr key={key}>
                 <td>{r ? <><Link href={r.href} style={{ fontWeight: 600 }}>{r.what}</Link><div className="small muted">{r.ship}</div></> : <span className="small">{key.split('|').slice(0, 2).join(' ')}</span>}</td>
                 <td className="small">{r?.company ?? ''}<div className="muted">{d ? `To ${d.to}` : r ? emailOf(r.company) || 'No email address on the register' : ''}</div></td>

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ApiError } from '@gaf/auth';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { useSort } from '@/components/useSort';
 import { InfoTip, FieldTip } from '@/components/InfoTip';
 import { Drawer } from '@/components/Drawer';
 import { Modal } from '@/components/Modal';
@@ -72,6 +73,7 @@ export function ExtendDrawer({ scheme, cert, holder, onClose }: { scheme: Scheme
 export function ExtensionsTable({ scheme, list, billing, actions }: { scheme: SchemeKey; list: Extension[]; billing: boolean; actions?: (e: Extension) => React.ReactNode }) {
   const { S } = useWorkspace(scheme);
   const name = (e: Extension) => (e.cert.vesselId ? S.vessels.find((v) => v.id === e.cert.vesselId)?.name : undefined) ?? 'Office certificate';
+  const sort = useSort<Extension>();
   const exportCsv = () => downloadCsv(`gaf-${scheme}-extensions-${TODAY}.csv`, [
     ['Certificate', S.unit, 'Company', 'Original expiry date', 'Extended from', 'Extended to', 'Days', 'Decided on', 'Recorded on', 'Reason', ...(billing ? ['Finance', 'Invoice', 'Finance date', 'Finance note'] : [])],
     ...list.map((e) => [e.cert.no, name(e), e.cert.company, e.cert.expires, e.from, e.to, days(e), e.decidedOn ?? '', e.recordedOn, e.reason, ...(billing ? [e.status, e.invoice ?? '', e.billedOn ?? '', e.billingNote ?? ''] : [])]),
@@ -84,9 +86,9 @@ export function ExtensionsTable({ scheme, list, billing, actions }: { scheme: Sc
       </div>
       <div className="tablewrap" style={{ border: 0, borderRadius: 0 }}>
         <table>
-          <thead><tr><th>Certificate</th><th>{S.unit} / company</th><th>Expiry date before</th><th>Extended to</th><th>Decided on</th><th>Reason</th>{billing ? <th>Finance</th> : null}{actions ? <th><span className="sr-only">Actions</span></th> : null}</tr></thead>
+          <thead><tr>{sort.th('Certificate', (e) => e.cert.no)}{sort.th(`${S.unit} / company`, name)}{sort.th('Expiry date before', (e) => e.from)}{sort.th('Extended to', (e) => e.to)}{sort.th('Decided on', (e) => e.decidedOn)}{sort.th('Reason', (e) => e.reason)}{billing ? sort.th('Finance', (e) => e.status) : null}{actions ? <th><span className="sr-only">Actions</span></th> : null}</tr></thead>
           <tbody>
-            {list.map((e) => (
+            {sort.rows(list).map((e) => (
               <tr key={e.id}>
                 <td className="mono nowrap">{e.cert.no}{e.cert.revoked ? <div className="small muted">withdrawn</div> : null}</td>
                 <td><div>{name(e)}</div><div className="small muted">{e.cert.company}</div></td>

@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { Audit, SchemeKey } from '@gaf/checklist-schema';
+import { useSort } from '@/components/useSort';
 import { PageHead } from '@/components/PageHead';
 import { ListToolbar, SearchField, Segments } from '@/components/ListToolbar';
 import { can, visibleAudits } from '@/lib/access';
@@ -50,6 +51,8 @@ export function ReportsPage({ scheme }: { scheme: SchemeKey }) {
   };
   const count = (s: Show) => (s === 'all' ? audits.length : audits.filter((a) => groupOf(a) === s).length);
   const rows = audits.filter((a) => show === 'all' || groupOf(a) === show);
+  const sort = useSort<Audit>();
+  const ORDER = ['locked', 'draft', 'final', 'send', 'sent'];
   const noun = (n: number) => `${n} ${S.audit.toLowerCase()}${n === 1 ? '' : 's'}`;
 
   return (
@@ -63,9 +66,9 @@ export function ReportsPage({ scheme }: { scheme: SchemeKey }) {
       </ListToolbar>
       <div className="tablewrap">
         <table className="ux-reports">
-          <thead><tr><th>{S.audit}</th><th>Status</th>{kinds.map((k) => <th key={k}>{HEAD[k]}</th>)}</tr></thead>
+          <thead><tr>{sort.th(S.audit, (a) => S.vessels.find((x) => x.id === a.vesselId)?.name)}{sort.th('Status', (a) => statusLabel(a.status))}{kinds.map((k) => <Fragment key={k}>{sort.th(HEAD[k], (a) => { const d = docState(a, k, stateOf(a)[DOC_STATE_KEY[k]]); return `${ORDER.indexOf(d.key)} ${d.date ?? ''}`; })}</Fragment>)}</tr></thead>
           <tbody>
-            {rows.map((a) => {
+            {sort.rows(rows).map((a) => {
               const v = S.vessels.find((x) => x.id === a.vesselId);
               const st = stateOf(a);
               const left = leftOf(a);

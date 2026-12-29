@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { apiDownload, ApiError } from '@gaf/auth';
 import { INLAND_LEVELS, levelText, platinumText, type PlatinumLabel, type SchemeKey } from '@gaf/checklist-schema';
+import { useSort } from '@/components/useSort';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Drawer } from '@/components/Drawer';
 import { InfoTip } from '@/components/InfoTip';
@@ -95,7 +96,8 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
   /* The search finds a ship's name or number, the certificate number and the company. */
   const hit = (c: Certificate) => !needle || [vesselName(c), S.vessels.find((v) => v.id === c.vesselId)?.ref, c.no, c.company].some((x) => x?.toLowerCase().includes(needle));
   const listed = (tab === 'expiring' ? expiring : certs).filter(hit);
-  const shown = listed.slice(0, rows.shown);
+  const sort = useSort<Certificate>();
+  const amSort = useSort<(typeof am)[number]>();
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const sea = scheme === 'sea';
   const ghgOpen = sea ? certs.filter((c) => c.kind === 'Ship' && !c.revoked && ['To assess', 'Eligible, in progress'].includes(ghgStepOf(c, ops))).length : 0;
@@ -225,9 +227,9 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
         : tab === 'extensions' ? <ExtensionsTable scheme={scheme} list={exts} billing={can(user, 'invoices.view')} /> : tab !== 'amendments' ? (
         <div className="tablewrap rl cert-list">
           <table>
-            <thead><tr><th>Certificate</th><th>{S.unit} / company</th>{sea ? null : <><th>Level</th><th>Platinum label</th></>}<th>Expiry date</th>{sea ? <th>GHG label</th> : null}{sea ? <th title="Intermediate survey: it can replace annual surveys 1 and 2.">Intermediate</th> : null}<th>Status</th>{issue || remote || ghgEdit ? <th><span className="sr-only">Actions</span></th> : null}</tr></thead>
+            <thead><tr>{sort.th('Certificate', (c) => c.no)}{sort.th(`${S.unit} / company`, vesselName)}{sea ? null : <>{sort.th('Level', (c) => (c.interim ? 'Interim' : c.level))}{sort.th('Platinum label', (c) => platinumText(c.platinum))}</>}{sort.th('Expiry date', (c) => c.extendedTo ?? c.expires)}{sea ? sort.th('GHG label', (c) => c.ghg) : null}{sea ? sort.th('Intermediate', (c) => (c.kind === 'Office' ? null : c.intermediate ? 'Eligible' : 'Not eligible'), { title: 'Intermediate survey: it can replace annual surveys 1 and 2.' }) : null}{sort.th('Status', (c) => certStatusLabel(certStatus(c)))}{issue || remote || ghgEdit ? <th><span className="sr-only">Actions</span></th> : null}</tr></thead>
             <tbody>
-              {shown.map((c) => {
+              {sort.rows(listed).slice(0, rows.shown).map((c) => {
                 const st = certStatus(c);
                 const end = c.extendedTo ?? c.expires;
                 const d = dispatch(c);
@@ -262,7 +264,7 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
                   </tr>
                 );
               })}
-              {!shown.length ? <tr><td colSpan={11} className="empty">{needle ? `No certificates match “${q.trim()}”.` : certs.length ? 'No certificates in this view.' : 'No certificates yet.'}</td></tr> : null}
+              {!listed.length ? <tr><td colSpan={11} className="empty">{needle ? `No certificates match “${q.trim()}”.` : certs.length ? 'No certificates in this view.' : 'No certificates yet.'}</td></tr> : null}
             </tbody>
           </table>
           <MoreRows total={listed.length} shown={rows.shown} onMore={rows.more} label="certificates" />
@@ -279,9 +281,9 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
           </div>
           <div className="tablewrap" style={{ border: 0, borderRadius: 0 }}>
             <table>
-              <thead><tr><th>Date</th><th>Certificate</th><th>{S.unit} / company</th><th>Change</th></tr></thead>
+              <thead><tr>{amSort.th('Date', (r) => r.date)}{amSort.th('Certificate', (r) => r.cert.no)}{amSort.th(`${S.unit} / company`, (r) => vesselName(r.cert))}{amSort.th('Change', (r) => r.change)}</tr></thead>
               <tbody>
-                {am.map((r, i) => <tr key={i}><td className="num small">{fmtDate(r.date)}</td><td className="mono">{r.cert.no}</td><td>{vesselName(r.cert)}</td><td><span className="tag">{r.change}</span></td></tr>)}
+                {amSort.rows(am).map((r, i) => <tr key={i}><td className="num small">{fmtDate(r.date)}</td><td className="mono">{r.cert.no}</td><td>{vesselName(r.cert)}</td><td><span className="tag">{r.change}</span></td></tr>)}
                 {!am.length ? <tr><td colSpan={4} className="empty">No changes this month.</td></tr> : null}
               </tbody>
             </table>

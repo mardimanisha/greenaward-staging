@@ -1,6 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
+import { useSort } from '@/components/useSort';
 import { useRouter } from '@/lib/nav-progress';
 import { useMemo, useState } from 'react';
 import { ApiError } from '@gaf/auth';
@@ -149,6 +150,7 @@ export function ApplicationsPage({ scheme }: { scheme: SchemeKey }) {
       : `Accepting an application adds the ${S.unit.toLowerCase()} to the ${S.units} register, ready for its first ${S.audit.toLowerCase()}. ${scheme === 'inland' ? 'Vessels apply again every 3 years: such a renewal uses the vessel’s own record and leads to its next inspection.' : `If the ${S.idLabel} number is already there, the application uses that record: nothing is added twice.`}`)
     : 'Approving a company confirms that Green Award has checked the organisation. It does not register any ships.';
 
+  const sort = useSort<Application>();
   /* Each filter's counts follow the search, the tab and the other filter. */
   const statusPool = sd.applications.filter(inView(tab)).filter(matches);
   const filtered = !!q || status !== 'open';
@@ -172,13 +174,13 @@ export function ApplicationsPage({ scheme }: { scheme: SchemeKey }) {
         <table>
           <thead>
             <tr>
-              <th>Reference</th>
-              {ship ? <><th>{S.unit}</th><th>Company</th></> : <><th>Company</th><th>Organisation type</th><th>Country</th></>}
-              <th>Received</th><th>Waiting</th><th>Status</th><th aria-label="Actions" />
+              {sort.th('Reference', (a) => a.ref)}
+              {ship ? <>{sort.th(S.unit, (a) => a.ship?.name)}{sort.th('Company', (a) => a.company)}</> : <>{sort.th('Company', (a) => a.company)}{sort.th('Organisation type', (a) => a.organisation?.type)}{sort.th('Country', (a) => a.organisation?.country)}</>}
+              {sort.th('Received', (a) => a.received)}{sort.th('Waiting', (a) => (isOpen(a) ? waitingDays(a) : null))}{sort.th('Status', (a) => applicationStatusLabel(a.status))}<th aria-label="Actions" />
             </tr>
           </thead>
           <tbody>
-            {rows.map((a) => {
+            {sort.rows(rows).map((a) => {
               const days = isOpen(a) ? waitingDays(a) : null;
               const fl = flag(a);
               return (

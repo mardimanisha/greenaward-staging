@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Fragment, useMemo, useState } from 'react';
 import { applies, elKey, secKey, type Element, type Question, type SchemeKey, type Section } from '@gaf/checklist-schema';
+import { useSort } from '@/components/useSort';
 import { Icon } from '@/components/Icon';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { InfoTip } from '@/components/InfoTip';
@@ -77,6 +78,7 @@ export function QuestionBankPage({ scheme }: { scheme: SchemeKey }) {
     (shipType === 'all' || applies(x, [shipType])) &&
     (state === 'all' || !!x.inactive === (state === 'inactive')) &&
     (!q || `${x.code} ${x.text} ${x.interpretation ?? ''} ${(x.tags ?? []).join(' ')}`.toLowerCase().includes(q.toLowerCase())));
+  const sort = useSort<Question>();
   const secCount = new Map<string, number>(), elCount = new Map<string, number>();
   for (const x of rows) { if (sea) secCount.set(secKey(x), (secCount.get(secKey(x)) ?? 0) + 1); elCount.set(elKey(x), (elCount.get(elKey(x)) ?? 0) + 1); }
   const allTags = [...new Set(sd.questions.flatMap((x) => x.tags ?? []))].sort();
@@ -136,16 +138,16 @@ export function QuestionBankPage({ scheme }: { scheme: SchemeKey }) {
       </ListToolbar>
       <div className="tablewrap">
         <table className="qb-table">
-          <thead><tr><th>Code</th><th>Requirement</th><th>Part</th><th>{S.unit} types</th><th>Points</th>{sea ? <th>Interview</th> : null}<th>Used in</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr>{sort.th('Code', (x) => x.code)}{sort.th('Requirement', (x) => x.text)}{sort.th('Part', (x) => (sea ? S.parts.find((p) => p.id === x.type)?.name : 'Additional'))}{sort.th(`${S.unit} types`, (x) => (x.ship === 'all' ? 'All types' : x.ship.map((t) => typeName(S, t)).join(', ')))}{sort.th('Points', (x) => (x.type === 'ranking' ? x.points : null))}{sea ? sort.th('Interview', (x) => (x.interview?.length ? x.interview : ix.el.get(elKey(x))?.roles ?? []).join(', ')) : null}{sort.th('Used in', (x) => usedIn.get(x.id) ?? 0)}<th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
-            {rows.slice(0, limit).map((x, i, shownRows) => {
+            {sort.rows(rows).slice(0, limit).map((x, i, shownRows) => {
               const el = ix.el.get(elKey(x));
               const used = usedIn.get(x.id) ?? 0;
               const section = sea ? ix.sec.get(secKey(x)) : null;
               const prev = shownRows[i - 1];
-              /* Group headings: a section (seagoing) when it changes, then the element. */
-              const newSec = sea && (!prev || secKey(prev) !== secKey(x));
-              const newEl = newSec || !prev || elKey(prev) !== elKey(x);
+              /* Group headings: a section (seagoing) when it changes, then the element. Not when sorted by a column. */
+              const newSec = !sort.on && sea && (!prev || secKey(prev) !== secKey(x));
+              const newEl = !sort.on && (newSec || !prev || elKey(prev) !== elKey(x));
               const roles = x.interview?.length ? x.interview : el?.roles ?? [];
               const cols = sea ? 8 : 7;
               return (

@@ -4,14 +4,14 @@
  * dashboard card and the Due and overdue page.
  */
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { can, canOpen, seesAudit } from './access';
 import { fmtDate, relDays, TODAY } from './format';
 import { addDays, daysFrom, type DueRow } from './operations';
+import { routes } from './routes';
 
-export type DueWhen = 'all' | 'overdue' | 'window' | 'this-month' | 'next-month' | '3m' | '6m' | '12m';
+export type DueWhen = 'overdue' | 'this-month' | 'next-month' | '3m' | '6m' | '12m';
 export const DUE_WHEN: { id: DueWhen; label: string }[] = [
-  { id: 'all', label: 'Overdue and next 12 months' },
   { id: 'overdue', label: 'Overdue' },
-  { id: 'window', label: 'Window open now' },
   { id: 'this-month', label: 'Due this month' },
   { id: 'next-month', label: 'Due next month' },
   { id: '3m', label: 'Due in the next 3 months' },
@@ -45,12 +45,10 @@ const monthOf = (n: number) => {
   return d.toISOString().slice(0, 7);
 };
 
-/** Whether a row falls in the chosen time frame. Overdue rows only show under "Any time", "Overdue" and "Window open now". */
+/** Whether a row falls in the chosen time frame. Overdue rows only show under "Overdue" or with nothing chosen. */
 export function inWhen(r: DueRow, when: DueWhen): boolean {
   switch (when) {
-    case 'all': return true;
     case 'overdue': return r.overdue;
-    case 'window': return r.windowFrom <= TODAY && TODAY <= r.windowTo;
     case 'this-month': return !r.overdue && r.due.slice(0, 7) === monthOf(0);
     case 'next-month': return r.due.slice(0, 7) === monthOf(1);
     case '3m': return !r.overdue && r.due <= addDays(TODAY, 91);
@@ -80,4 +78,15 @@ export function dueStatus(r: DueRow): { label: string; tone: string } {
   if (r.due < TODAY) return { label: `Window closes ${relDays(r.windowTo)}`, tone: daysFrom(r.windowTo) <= 15 ? 'bad' : 'warn' };
   if (st === 'Proposed') return { label: `${r.proposals.length} date${r.proposals.length > 1 ? 's' : ''} proposed`, tone: DUE_TONE.Proposed };
   return { label: 'Due', tone: daysFrom(r.due) <= 30 ? 'warn' : 'neutral' };
+}
+
+/**
+ * What a row opens: the planned survey or inspection, otherwise the ship's own page. Who has no access to that page plans
+ * the ship from here, or finds it in the register. Nobody is sent to a page that is closed to them.
+ */
+export function dueTarget(scheme: SchemeKey, user: Parameters<typeof canOpen>[0] & Parameters<typeof seesAudit>[0], r: DueRow): string | undefined {
+  if (r.planned && seesAudit(user, r.planned)) return routes.brief(scheme, r.planned.id);
+  if (canOpen(user, 'vessel')) return routes.vesselReport(scheme, r.vessel.id, 'history');
+  if (!r.planned && can(user, 'audits.plan')) return routes.newAudit(scheme, r.vessel.id);
+  return canOpen(user, 'ships') ? routes.ships(scheme, r.vessel.name) : undefined;
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useSort } from '@/components/useSort';
 import { InfoTip } from '@/components/InfoTip';
 import { LocalOnly } from '@/components/LocalOnly';
 import { COUNTRIES, PORTS, countriesWith } from '@/lib/ports';
@@ -50,6 +51,7 @@ export function PlacesCard({ toast }: { toast: (m: string, tone?: 'error') => vo
     toast(`Removed the country ${c} and its added ports.`);
   };
 
+  const sort = useSort<(typeof all)[number]>();
   return (
     <section className="card" id="places" style={{ padding: 18, display: 'grid', gap: 12 }} aria-label="Ports and countries">
       <div>
@@ -69,9 +71,9 @@ export function PlacesCard({ toast }: { toast: (m: string, tone?: 'error') => vo
       <input className="input" aria-label="Search ports" placeholder="Search ports or countries" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
       <div className="tablewrap" style={{ maxHeight: 320, overflow: 'auto' }}>
         <table>
-          <thead><tr><th>Country</th><th>Port</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr>{sort.th('Country', (p) => names[p.cc] ?? p.cc)}{sort.th('Port', (p) => p.name)}<th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
-            {all.map((p) => (
+            {sort.rows(all).map((p) => (
               <tr key={`${p.cc}-${p.name}`}>
                 <td className="small">{names[p.cc] ?? p.cc} <span className="mono muted">{p.cc}</span></td>
                 <td>{p.name}{p.added ? <span className="pill brand" style={{ marginLeft: 6 }}>Added</span> : null}</td>

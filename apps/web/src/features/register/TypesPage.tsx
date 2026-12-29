@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { Scope, SchemeKey } from '@gaf/checklist-schema';
+import { useSort } from '@/components/useSort';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Icon } from '@/components/Icon';
 import { Modal } from '@/components/Modal';
@@ -85,6 +86,7 @@ export function TypesPage({ scheme }: { scheme: SchemeKey }) {
     toast(`Removed ${name}${remote ? ', until you reload the page' : ''}.`);
   };
 
+  const sort = useSort<(typeof S.shipTypes)[number]>();
   return (
     <>
       <PageHead icon="info" title={sea ? 'Ship and audit types' : 'Vessel and inspection types'}
@@ -98,9 +100,9 @@ export function TypesPage({ scheme }: { scheme: SchemeKey }) {
           </div>
           <div className="tablewrap rl">
             <table>
-              <thead><tr><th>{S.unit} type</th><th>{S.units} on register</th><th>Checklist</th>{admin ? <th><span className="sr-only">Actions</span></th> : null}</tr></thead>
+              <thead><tr>{sort.th(`${S.unit} type`, (t) => t.name)}{sort.th(`${S.units} on register`, (t) => S.vessels.filter((v) => v.type === t.id).length)}{sort.th('Checklist', (t) => covered(t.id))}{admin ? <th><span className="sr-only">Actions</span></th> : null}</tr></thead>
               <tbody>
-                {S.shipTypes.map((t) => {
+                {sort.rows(S.shipTypes).map((t) => {
                   const n = covered(t.id), all = S.auditTypes.length, used = shipTypeInUse(t.id);
                   return (
                     <tr key={t.id}>

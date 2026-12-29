@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { SEVERITIES, severityLabel, INLAND_LEVELS, PLATINUM_LABELS, type SchemeKey } from '@gaf/checklist-schema';
 import { scoreAudit } from '@gaf/scoring-engine';
+import { useSort } from '@/components/useSort';
 import { Kpi } from '@/components/charts';
 import { InfoTip } from '@/components/InfoTip';
 import { PageHead } from '@/components/PageHead';
@@ -74,6 +75,8 @@ export function StatisticsPage({ scheme }: { scheme: SchemeKey }) {
     return [...groups.entries()].map(([company, xs]) => ({ company, ships: xs, avg: Math.round(xs.reduce((n, x) => n + x.pct, 0) / xs.length) })).sort((a, b) => b.avg - a.avg);
   }, [scored]);
 
+  const sort = useSort<(typeof scored)[number]>();
+  const coSort = useSort<(typeof byCompany)[number]>();
   const csvOf = (rows: (string | number)[][], name: string) => {
     const csv = rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
@@ -103,9 +106,9 @@ export function StatisticsPage({ scheme }: { scheme: SchemeKey }) {
           <div className="card-h"><h2 className="ph-title">Benchmarking <InfoTip label="About benchmarking">{S.unit}-level report: the score of each certified {S.unit.toLowerCase()} against the fleet average ({fleet.enough ? `${fleetAvg}%` : 'not enough data yet'}). Only completed {S.audits.toLowerCase()} count, those where the certificate has been issued. Open a {S.unit.toLowerCase()} for its benchmark and history, to export or share with the client by email.</InfoTip></h2></div>
           <div className="tablewrap" style={{ border: 0 }}>
             <table>
-              <thead><tr><th>{S.unit}</th><th>{S.audit}</th><th>Result</th><th>Score</th><th style={{ width: '35%' }}>Against fleet</th></tr></thead>
+              <thead><tr>{sort.th(S.unit, (x) => x.v.name)}{sort.th(S.audit, (x) => x.a.date)}{sort.th('Result', (x) => x.r!.result)}{sort.th('Score', (x) => x.pct)}<th style={{ width: '35%' }}>Against fleet</th></tr></thead>
               <tbody>
-                {scored.map((x) => (
+                {sort.rows(scored).map((x) => (
                   <tr key={x.a.id}>
                     <td><Link href={routes.vesselReport(scheme, x.v.id)} style={{ fontWeight: 600 }}>{x.v.name}</Link><div className="small muted">{typeName(S, x.v.type)} · <Link href={routes.vesselReport(scheme, x.v.id, 'history')}>History</Link></div></td>
                     <td className="small">{x.a.ref} · {atName(S, x.a.auditType)}<div className="small muted">{fmtDate(x.a.date)}</div></td>
@@ -123,9 +126,9 @@ export function StatisticsPage({ scheme }: { scheme: SchemeKey }) {
           <div className="card-h"><h2 className="ph-title">Company benchmarking <InfoTip label="About company benchmarking">Company-level report: the average latest score of each company&apos;s certified {S.units.toLowerCase()}, against the fleet average ({fleet.enough ? `${fleetAvg}%` : 'not enough data yet'}). Completed {S.audits.toLowerCase()} only.</InfoTip></h2></div>
           <div className="tablewrap" style={{ border: 0 }}>
             <table>
-              <thead><tr><th>Company</th><th>Certified {S.units.toLowerCase()}</th><th>Average score</th><th style={{ width: '35%' }}>Against fleet</th></tr></thead>
+              <thead><tr>{coSort.th('Company', (c) => c.company)}{coSort.th(`Certified ${S.units.toLowerCase()}`, (c) => c.ships.length)}{coSort.th('Average score', (c) => c.avg)}<th style={{ width: '35%' }}>Against fleet</th></tr></thead>
               <tbody>
-                {byCompany.map((c) => (
+                {coSort.rows(byCompany).map((c) => (
                   <tr key={c.company}>
                     <td style={{ fontWeight: 600 }}>{c.company}</td>
                     <td className="small">{c.ships.map((x) => <div key={x.v.id}><Link href={routes.vesselReport(scheme, x.v.id)}>{x.v.name}</Link> <span className="muted">{x.pct}%</span></div>)}</td>

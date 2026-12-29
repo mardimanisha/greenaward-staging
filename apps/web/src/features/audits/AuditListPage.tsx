@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useSort } from '@/components/useSort';
 import { useRouter } from '@/lib/nav-progress';
 import { useState } from 'react';
 import type { AuditStatus, SchemeKey } from '@gaf/checklist-schema';
@@ -66,6 +67,8 @@ function AuditList({ scheme }: { scheme: SchemeKey }) {
     .filter((a) => !kind || kindOf(vesselOf(a.vesselId)?.type ?? '') === kind)
     .filter((a) => { const v = vesselOf(a.vesselId); const s = q.trim().toLowerCase(); return !s || `${v?.name} ${a.ref} ${v?.company} ${a.person} ${(a.team ?? []).join(' ')}`.toLowerCase().includes(s); });
   const rows = base.filter((a) => status === 'all' || a.status === status);
+  const sort = useSort<(typeof rows)[number]>();
+  const scoreOf = (a: (typeof rows)[number]) => scoreAudit(scheme, ix, sd.checklists.find((c) => c.id === a.checklistId), a, vesselOf(a.vesselId)!);
   const filtered = !!(q || type || kind || status !== 'all' || group) || !!month;
   const cols = showScore ? 9 : 8;
   const noun = S.audits.toLowerCase();
@@ -97,9 +100,9 @@ function AuditList({ scheme }: { scheme: SchemeKey }) {
       </ListToolbar>
       <div className="tablewrap rl">
         <table className="ux-audits">
-          <thead><tr><th>Reference</th><th>{S.unit}</th><th>{S.audit} type</th><th>{scheme === 'sea' ? 'Auditor or surveyor' : S.person}</th><th>Date</th><th>Progress</th>{showScore ? <th>Result</th> : null}<th>Status</th><th aria-label="Open" /></tr></thead>
+          <thead><tr>{sort.th('Reference', (a) => a.ref)}{sort.th(S.unit, (a) => vesselOf(a.vesselId)?.name)}{sort.th(`${S.audit} type`, (a) => atName(S, a.auditType))}{sort.th(scheme === 'sea' ? 'Auditor or surveyor' : S.person, (a) => a.person)}{sort.th('Date', (a) => a.date)}{sort.th('Progress', (a) => { const r = scoreOf(a); return r.total ? r.answered / r.total : 0; })}{showScore ? sort.th('Result', (a) => { const r = scoreOf(a); return r.answered ? shortResult(r.result) : null; }) : null}{sort.th('Status', (a) => STATUSES.indexOf(a.status))}<th aria-label="Open" /></tr></thead>
           <tbody>
-            {rows.map((a) => {
+            {sort.rows(rows).map((a) => {
               const v = vesselOf(a.vesselId)!;
               const cl = sd.checklists.find((c) => c.id === a.checklistId);
               const r = scoreAudit(scheme, ix, cl, a, v);

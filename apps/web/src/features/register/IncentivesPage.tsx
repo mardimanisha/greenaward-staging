@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { useSort } from '@/components/useSort';
 import { Drawer } from '@/components/Drawer';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
@@ -56,6 +57,7 @@ export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
     ...rows.map((p) => [p.name, p.kind, p.country ?? '', p.incentive, p.levels ?? '', p.website ?? '', p.contact ?? '', p.email ?? '', p.onWebsite ? 'yes' : 'no', p.amendments ? 'yes' : 'no', p.active ? 'yes' : 'no', p.validUntil ?? '', p.note ?? '', p.updatedOn, p.updatedBy]),
   ]);
 
+  const sort = useSort<IncentiveProvider>();
   const shows: [Show, string][] = [['all', 'All'], ['active', 'Active'], ['website', 'On the website'], ['amendments', 'Get the amendment list'], ['inactive', 'No longer active']];
 
   return (
@@ -74,9 +76,9 @@ export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
         </EmptyState>
       ) : <div className="tablewrap rl">
         <table>
-          <thead><tr><th>Provider</th><th>Incentive</th><th>Website and amendments</th><th>Updated</th>{edit ? <th><span className="sr-only">Edit</span></th> : null}</tr></thead>
+          <thead><tr>{sort.th('Provider', (p) => p.name)}{sort.th('Incentive', (p) => p.incentive)}{sort.th('Website and amendments', (p) => Number(p.onWebsite) + Number(p.amendments))}{sort.th('Updated', (p) => p.updatedOn)}{edit ? <th><span className="sr-only">Edit</span></th> : null}</tr></thead>
           <tbody>
-            {rows.map((p) => (
+            {sort.rows(rows).map((p) => (
               <tr key={p.id}>
                 <td data-label="Provider"><b>{p.name}</b><div className="small muted">{p.kind}{p.country ? ` · ${p.country}` : ''}{p.schemes.length > 1 ? ' · Seagoing and Inland' : ''}</div>{!p.active ? <span className="pill status neutral">No longer active</span> : null}</td>
                 <td data-label="Incentive" className="small" style={{ maxWidth: 420, whiteSpace: 'pre-wrap' }}>{p.incentive}{p.levels ? <div className="muted">For: {p.levels}</div> : null}{p.validUntil ? <div className="muted">Valid until {fmtDate(p.validUntil)}</div> : null}</td>
