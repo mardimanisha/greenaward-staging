@@ -309,7 +309,7 @@ a.mine-row>svg{flex:none;color:var(--brand-ink)}
 .q-ico{border-radius:50%;border-color:var(--field-line)}
 .qh ins,.sheet-saved{color:var(--good)}
 .score .kv .num{white-space:normal}
-.score .tot-ring .kv,.score .tot-ring~.kv,.score .left-box .kv{padding-left:2px;padding-right:2px}
+.score .tot-ring .kv,.score .tot-ring~.kv{padding-left:2px;padding-right:2px}
 @container sheet (min-width:480px){
   .q-row>.answers .ans{min-height:36px;min-width:54px;font-size:13.5px}
   .q-row>.answers .ans:first-child{border-radius:10px 0 0 10px}

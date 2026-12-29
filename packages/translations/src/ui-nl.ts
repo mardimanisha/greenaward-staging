@@ -120,6 +120,8 @@ export const NL: Record<UiKey, string> = {
   'sheet.savedAt': 'Opgeslagen {time}',
   'sheet.savedOffline': 'Opgeslagen · werkt offline',
   'sheet.submitWhen': 'Beschikbaar als alle {n} beantwoord zijn',
+  'sheet.submitWhy': 'Wanneer u kunt indienen',
+  'sheet.details': 'Details',
   'sheet.progress': '{done} / {n} · nog {left}',
   'sheet.allAnswered': 'Alle {n} beantwoord',
   'sheet.nextOpen': 'Volgende open',

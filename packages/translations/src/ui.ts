@@ -129,6 +129,8 @@ export const UI = {
   'sheet.savedAt': { en: 'Saved {time}', de: 'Gespeichert {time}', fr: 'Enregistré {time}' },
   'sheet.savedOffline': { en: 'Saved · works offline', de: 'Gespeichert · funktioniert offline', fr: 'Enregistré · fonctionne hors ligne' },
   'sheet.submitWhen': { en: 'Available when all {n} are answered', de: 'Verfügbar, wenn alle {n} beantwortet sind', fr: 'Disponible quand les {n} ont une réponse' },
+  'sheet.submitWhy': { en: 'When you can submit', de: 'Wann Sie einreichen können', fr: 'Quand vous pouvez soumettre' },
+  'sheet.details': { en: 'Details', de: 'Details', fr: 'Détails' },
   'sheet.progress': { en: '{done} / {n} · {left} left', de: '{done} / {n} · noch {left}', fr: '{done} / {n} · reste {left}' },
   'sheet.allAnswered': { en: 'All {n} answered', de: 'Alle {n} beantwortet', fr: 'Les {n} ont une réponse' },
   'sheet.nextOpen': { en: 'Next open', de: 'Nächste offene', fr: 'Suivante ouverte' },

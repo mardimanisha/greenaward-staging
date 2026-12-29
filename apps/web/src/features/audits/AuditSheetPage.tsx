@@ -7,7 +7,7 @@ import { severityLabel, elKey, secKey, type Answer, type AuditStatus, type Engin
 import { inlandPoints, scoreAudit, type ElementScore } from '@gaf/scoring-engine';
 import { useWorkspace } from '@/lib/platform';
 import { approveAudit, returnAudit, saveAnswer, loadFindings, saveEngines, setFinding, startAudit, submitAudit, outbox, setSimulatedOffline, type ApiAudit } from '@/lib/api-data';
-import { fmtDate, NEGATIVE, statusHelp, statusLabel, statusTone } from '@/lib/format';
+import { fmtDate, NEGATIVE, statusLabel, statusTone } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { attends, can, canFill, seesAudit } from '@/lib/access';
 import { FindingNotes } from '@/features/findings/FindingNotes';
@@ -26,6 +26,7 @@ import { auditPrintJob, placeOf, usePrintJob } from './ChecklistPrint';
 import { ScorePanel, ScoringHelp } from './ScorePanel';
 import { useT } from '@/lib/i18n';
 import { RowMenu } from '@/components/RowMenu';
+import { InfoTip } from '@/components/InfoTip';
 import { Icon } from '@/components/Icon';
 import { useAuditDocuments } from '@/lib/audit-documents';
 import { AuditTabs, DocumentRows, MenuButton, SHEET_TABS, type AuditTab } from './AuditTabs';
@@ -125,6 +126,26 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
     ro.observe(el);
     window.addEventListener('resize', measure);
     return () => { ro.disconnect(); window.removeEventListener('resize', measure); root.removeProperty('--sheet-top'); root.removeProperty('--sheet-tb'); };
+  }, []);
+  /* The section list and the score scroll on their own: as tall as the room below them, so their last line can always be
+     reached, also before the page has scrolled and they sit lower on the screen. */
+  useEffect(() => {
+    let frame = 0;
+    const root = document.documentElement.style;
+    const fit = () => {
+      frame = 0;
+      const grid = document.querySelector<HTMLElement>('.audit-grid');
+      if (!grid) return;
+      const stuck = (parseFloat(root.getPropertyValue('--sheet-top')) || 64) + 12;
+      root.setProperty('--side-h', `${Math.round(window.innerHeight - Math.max(stuck, grid.getBoundingClientRect().top) - 12)}px`);
+    };
+    const later = () => { frame ||= requestAnimationFrame(fit); };
+    later();
+    const ro = new ResizeObserver(later);
+    ro.observe(document.body);
+    window.addEventListener('scroll', later, { passive: true });
+    window.addEventListener('resize', later);
+    return () => { cancelAnimationFrame(frame); ro.disconnect(); window.removeEventListener('scroll', later); window.removeEventListener('resize', later); root.removeProperty('--side-h'); };
   }, []);
   useEffect(() => { if (confirm) confirmRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [confirm]);
   usePageTitle(audit ? `${audit.ref} ${S.vessels.find((v) => v.id === audit.vesselId)?.name ?? ''}`.trim() : S.audit);
@@ -350,24 +371,22 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
     if (p.id === 'basic') {
       const f = r.basic.failed;
       return { ...base, pill: f ? { text: `${f} not met`, tone: 'bad' } : done === n ? { text: '✓ All met', tone: 'good' } : { text: `${n - done} open`, tone: 'neutral' },
-        sub: 'Statutory, every one must be met', right: { text: `${r.basic.met} / ${n}` }, bar: { pct: pc(r.basic.met, n), tone: f ? 'bad' : 'good' } };
+        sub: `${r.basic.met} / ${n} met`, bar: { pct: pc(r.basic.met, n), tone: f ? 'bad' : 'good' } };
     }
     if (p.id === 'ranking' && scheme === 'sea' && showScore) {
       const short = Math.max(0, r.min - r.score);
       return { ...base, pill: r.below.length ? { text: `${r.below.length} below minimum`, tone: 'bad' } : !short && done === n ? { text: '✓ Minimum met', tone: 'good' } : { text: `${n - done} open`, tone: 'neutral' },
-        sub: `${r.score} / ${r.max} pts · min ${r.min}`, right: short ? { text: `${short} short`, tone: 'bad' } : { text: '✓ min met', tone: 'good' },
+        sub: `${r.score} / ${r.max} points`,
         bar: { pct: pc(r.score, r.max), tone: r.below.length ? 'bad' : short ? 'brand' : 'good', min: pc(r.min, r.max) } };
     }
     if (p.id === 'visual') {
-      return { ...base, pill: r.visual.nok ? { text: `${r.visual.nok} not satisfactory`, tone: 'warn' } : { text: 'Not scored', tone: 'neutral' },
-        sub: 'Inspection guidance', right: { text: `${done} / ${n} answered` }, bar: { pct: pc(done, n), tone: 'brand' } };
+      return { ...base, pill: r.visual.nok ? { text: `${r.visual.nok} not satisfactory`, tone: 'warn' } : undefined,
+        sub: `${done} / ${n} answered`, bar: { pct: pc(done, n), tone: 'brand' } };
     }
     return { ...base, sub: p.id === 'engine' ? (audit.engines.length ? `${audit.engines.length} engine${audit.engines.length === 1 ? '' : 's'} entered` : 'No engine entered yet') : `${n - done} open`,
       right: { text: `${done} / ${n}` }, bar: { pct: pc(done, n), tone: done === n ? 'good' : 'brand' } };
   });
   const listEmpty = view === 'open' ? 'Nothing is open: every requirement has an answer.' : 'Nothing needs attention: no findings raised, no negative answers and no points lost yet.';
-  const listBanner = view === 'open' ? <><b>Open:</b> {openQs.length} requirement{openQs.length === 1 ? '' : 's'} without an answer, across all parts.</>
-    : <><b>Needs attention:</b> {attentionQs.length} requirement{attentionQs.length === 1 ? '' : 's'} with a finding, a negative answer or lost points, across all parts.</>;
   const reviewMode = locked || !filler;
   const backLabel = (can(user, 'audits.viewAll') ? S.audits : `my ${S.audits}`).toLowerCase();
   const printIcon = <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M4 6V2h8v4M4 12H2.5V6.5h11V12H12M4.5 9.5h7V14h-7z" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>;
@@ -396,6 +415,13 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
   /* Findings on this audit: requirements with a finding, and (seagoing) ranking elements below their minimum. */
   const findingQs = r.qs.filter((q) => audit.answers[q.id]?.finding);
   const findingCount = findingQs.length + r.below.length;
+  /* Everything about the audit itself, behind the (i) next to its name. */
+  const details: [string, string][] = [
+    ['Reference', audit.ref], [`${S.unit} type`, typeName(S, vessel.type)], ['Company', vessel.company],
+    [who, `${audit.person}${audit.team?.length ? ` with ${audit.team.join(', ')}` : ''}`], ['Date', fmtDate(audit.date)],
+    ...(scheme === 'inland' ? [['Location', place || 'Not set'] as [string, string]] : []),
+    ['Status', statusLabel(audit.status)], ...(cl ? [['Checklist', `${cl.name} v${cl.version}`] as [string, string]] : []),
+  ];
   const saved = filler ? (
     <span role="status" className={`sheet-saved${online ? '' : ' bad'}`}>
       {online ? <><Icon n="check" s={14} />{savedAt ? t('sheet.savedAt', { time: savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : t(remote ? 'sheet.saved' : 'sheet.savedOffline')}</> : t('sheet.offlineQueued', { n: queue })}
@@ -442,7 +468,6 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
             </div>
           );
         })}
-        {!readOnly && !compact && scheme === 'sea' ? <p className="sheet-keys small muted">{t('sheet.keys')}</p> : null}
       </div>
     );
 
@@ -509,32 +534,38 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
   return (
     <>
       {pdf.node(S, ix)}
+      {/* Role preview only: the drawn phone and a simulated lost connection, for demonstrations. Live, the sheet itself works on a phone and notices a lost connection. */}
+      {!remote ? (
+        <div className="preview-tools small">
+          <span className="muted">View as</span>
+          <div className="seg device-toggle" role="group" aria-label="Device">
+            {(['laptop', 'app'] as const).map((k) => <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{k === 'laptop' ? t('sheet.laptop') : t('sheet.app')}</button>)}
+          </div>
+          {filler ? <button className="btn sm" onClick={toggleOnline} aria-pressed={!online}>{online ? t('sheet.goOffline') : t('sheet.reconnect')}</button> : null}
+        </div>
+      ) : null}
       <div className="sheet-top" ref={topRef}>
           <div className="sheet-title">
             <Link className="btn icon sheet-back" href={routes.audits(scheme)} aria-label={t('sheet.back', { list: backLabel })} title={t('sheet.back', { list: backLabel })}>‹</Link>
             <div className="sheet-id">
               <Link className="sheet-back-text small" href={routes.audits(scheme)}>‹ {backLabel.charAt(0).toUpperCase() + backLabel.slice(1)}</Link>
-              <h1><span className="sheet-ship">{vessel.name}</span><span className="sheet-type"> · {atName(S, audit.auditType)}</span> <span className="mono small muted sheet-ref">{audit.ref}</span></h1>
+              <h1><span className="sheet-ship">{vessel.name}</span><span className="sheet-type"> · {atName(S, audit.auditType)}</span> <InfoTip label={t('sheet.details')}>
+                <span className="tip-kv">
+                  {details.map(([k, v]) => <span key={k}><span>{k}</span><b>{v}</b></span>)}
+                </span>
+              </InfoTip></h1>
               <div className="sheet-sub small muted">{atName(S, audit.auditType)} · <span className="mono">{audit.ref}</span></div>
-              <div className="audit-meta small" title={cl ? `Checklist ${cl.name} v${cl.version}, fixed for this ${S.audit.toLowerCase()}` : undefined}>
-                <span className="am-detail">{typeName(S, vessel.type)}</span><span className="am-detail">{vessel.company}</span><span className="am-detail">{who} <b>{audit.person}</b>{audit.team?.length ? <> with <b>{audit.team.join(', ')}</b></> : null}</span><span className="am-detail">{fmtDate(audit.date)}</span>{scheme === 'inland' ? <span className="am-detail">Location <b>{place || 'not set'}</b></span> : null}
-                {audit.status !== 'In progress' ? <span className="meta-state" title={statusHelp(audit.status)}><span className={`tone-dot ${statusTone(audit.status)}`} aria-hidden="true" />{statusLabel(audit.status)}</span> : null}
-                {filler ? <span role="status" className={`am-detail${online ? '' : ' bad'}`}>{online ? `Saved${savedAt ? ` ${savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}` : t('sheet.offlineQueued', { n: queue })}</span> : null}
-              </div>
             </div>
             <div className="sheet-actions">
               {!readOnly ? (
                 <div className="sheet-fill">
-                  <span className="sheet-progress" aria-hidden="true"><i style={{ width: `${r.total ? (r.answered / r.total) * 100 : 0}%` }} /></span>
-                  <span className="submit-left small" role="status">{complete ? <b className="ok">✓ {t('sheet.allAnswered', { n: r.total })}</b> : t('sheet.progress', { done: r.answered, n: r.total, left: unanswered })}</span>
-                  {!complete ? <button className="btn primary" onClick={goNextOpen}>{unanswered <= 5 && firstOpen ? t('sheet.goTo', { code: firstOpen.code }) : t('sheet.nextOpen')} →</button> : null}
                   <span className="submit-wrap">
-                    <button className={`btn ${complete ? 'primary' : 'submit-locked'}`} aria-disabled={!complete} title={submitHint} aria-describedby={complete ? undefined : 'submit-why'}
+                    <button className={`btn ${complete ? 'primary' : 'submit-locked'}`} aria-disabled={!complete} aria-describedby={complete ? undefined : 'submit-why'}
                       onClick={() => { if (complete) setConfirm(true); }}>
                       {!complete ? <Icon n="lock" s={14} /> : null}
                       {t('sheet.submit')}
                     </button>
-                    {!complete ? <span id="submit-why" className="submit-why small">{t('sheet.submitWhen', { n: r.total })}</span> : null}
+                    {!complete ? <><InfoTip label={t('sheet.submitWhy')} align="end">{t('sheet.submitWhen', { n: r.total })}</InfoTip><span id="submit-why" className="sr-only">{t('sheet.submitWhen', { n: r.total })}</span></> : null}
                   </span>
                 </div>
               ) : null}
@@ -627,13 +658,6 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
         {focus && ((focusQuestion && focusAnswer?.finding) || focusElement) ? (
           <FindingNotes key={`${audit.id}|${focus.q ?? focus.el}`} auditId={audit.id} q={focus.q} el={focus.el} by={user.name} editable={filler || can(user, 'audits.review')} />
         ) : null}
-        {attention ? (
-          <div className="status-banner brand" role="status">
-            <span className="sb-ico" aria-hidden="true"><i>{listed.length}</i></span>
-            <span className="sb-msg">{listBanner}</span>
-            <button className="btn sm" onClick={() => setAttention(false)}>Show all requirements</button>
-          </div>
-        ) : null}
         {confirm && mode === 'laptop' && tab === 'checklist' ? confirmBar : null}
         {mode === 'laptop' && !attention && tab === 'checklist' ? (
           <PartCards cards={partCards} current={part} onPick={(id) => choosePart(id as PartId)} />
@@ -646,6 +670,12 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
             <PartNav parts={navParts} part={part} current={curSec ?? undefined} onPick={pickFromNav} />
           )}
           <div ref={contentRef} className="sheet-content" id="part-panel" role={attention ? undefined : 'tabpanel'} aria-labelledby={attention ? undefined : `part-${part}`}>
+            {!readOnly ? (
+              <div className="q-progress small" role="status">
+                <span className="sheet-progress" aria-hidden="true"><i style={{ width: `${r.total ? (r.answered / r.total) * 100 : 0}%` }} /></span>
+                <span>{complete ? <b className="ok">✓ {t('sheet.allAnswered', { n: r.total })}</b> : t('sheet.progress', { done: r.answered, n: r.total, left: unanswered })}</span>
+              </div>
+            ) : null}
             {body(false)}
             {/* Tablets and phones: the section list is hidden, so this bar stays at the bottom of the screen to move between sections and show the score. */}
             <div className="sheet-bar" role="navigation" aria-label="Sections and score">
@@ -676,7 +706,7 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
               ) : <span className="sheet-bar-score num muted" aria-label="Answered">{r.answered}/{r.total} answered</span>}
             </div>
           </div>
-          {showScore ? <div ref={scoreRef} className="score-wrap"><ScorePanel S={S} r={r} ix={ix} onJump={jump} answers={audit.answers} mode={reviewMode ? 'review' : 'fill'} onNextOpen={!readOnly && !complete ? goNextOpen : undefined} onLocate={locate} current={!attention && part === 'ranking' ? curSec ?? undefined : undefined} /></div> : null}
+          {showScore ? <div ref={scoreRef} className="score-wrap"><ScorePanel S={S} r={r} ix={ix} onJump={jump} answers={audit.answers} mode={reviewMode ? 'review' : 'fill'} onLocate={locate} current={!attention && part === 'ranking' ? curSec ?? undefined : undefined} /></div> : null}
         </div>
       ) : (
         <div className="phone-stage">
@@ -714,23 +744,12 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
               : <button className="btn" onClick={goNextOpen} title={submitHint}>Next open{firstOpen ? `: ${firstOpen.code}` : ''} · {unanswered} left</button>) : null}</div>
           </div></div>
           <div className="phone-note">
-            <h2>Same {S.audit.toLowerCase()}, same checklist, on the phone</h2>
-            {showScore ? <ScorePanel S={S} r={r} ix={ix} onJump={jump} answers={audit.answers} mode={reviewMode ? 'review' : 'fill'} onNextOpen={!readOnly && !complete ? goNextOpen : undefined} onLocate={locate} /> : null}
+            {showScore ? <ScorePanel S={S} r={r} ix={ix} onJump={jump} answers={audit.answers} mode={reviewMode ? 'review' : 'fill'} onLocate={locate} /> : null}
           </div>
         </div>
       )}
       {/* Travel costs: the surveyor or inspector enters them; Finance and the certification team see them on the invoice. */}
       {filler || can(user, 'invoices.manage') || can(user, 'invoices.view') ? <TravelCosts auditId={audit.id} by={user.name} editable={attends(audit, user.name) || can(user, 'invoices.manage')} /> : null}
-      {/* Role preview only: the drawn phone and a simulated lost connection, for demonstrations. Live, the sheet itself works on a phone and notices a lost connection. */}
-      {!remote ? (
-        <div className="preview-tools small">
-          <span className="muted">View as</span>
-          <div className="seg device-toggle" role="group" aria-label="Device">
-            {(['laptop', 'app'] as const).map((k) => <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{k === 'laptop' ? t('sheet.laptop') : t('sheet.app')}</button>)}
-          </div>
-          {filler ? <button className="btn sm" onClick={toggleOnline} aria-pressed={!online}>{online ? t('sheet.goOffline') : t('sheet.reconnect')}</button> : null}
-        </div>
-      ) : null}
       {approving ? (
         <ConfirmDialog title={`Approve ${audit.ref}?`} confirm="Approve and email client" onClose={() => setApproving(false)} onConfirm={approve}>
           <p>Result: <b>{r.result}</b></p>

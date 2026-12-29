@@ -33,7 +33,7 @@ export function TravelCosts({ auditId, by, editable }: { auditId: string; by: st
         <div style={{ display: 'grid', gridTemplateColumns: '140px minmax(0, 1fr) auto', gap: 8, alignItems: 'end' }}>
           <div className="field"><label htmlFor="tc-amt">Amount (€)</label><input className="input num" id="tc-amt" inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setMsg(null); }} /></div>
           <div className="field"><label htmlFor="tc-note">What for (optional)</label><input className="input" id="tc-note" placeholder="e.g. Flight Rotterdam–Gdansk and hotel" value={note} onChange={(e) => setNote(e.target.value)} /></div>
-          <button className="btn primary" onClick={submit}>{t ? 'Update' : 'Save travel costs'}</button>
+          <button className="btn primary" onClick={submit}>Save</button>
         </div>
       ) : onInvoice ? <p className="small muted">Already on the invoice draft: ask Finance to change it there.</p> : !t ? <p className="small muted">No travel costs entered.</p> : null}
       {msg ? <p className="small" role="status">{msg}</p> : null}
