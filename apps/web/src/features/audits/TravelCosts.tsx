@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import { useState } from 'react';
 import { LocalOnly } from '@/components/LocalOnly';
 import { InfoTip } from '@/components/InfoTip';
@@ -31,7 +32,7 @@ export function TravelCosts({ auditId, by, editable }: { auditId: string; by: st
       {t ? <p className="small">Entered: <b>{money(t.amount)}</b>{t.note ? ` · ${t.note}` : ''} · {fmtDate(t.on)} by {t.by}{onInvoice ? ' · on the invoice draft' : ''}</p> : null}
       {editable && !onInvoice ? (
         <div style={{ display: 'grid', gridTemplateColumns: '140px minmax(0, 1fr) auto', gap: 8, alignItems: 'end' }}>
-          <div className="field"><label htmlFor="tc-amt">Amount (€)</label><input className="input num" id="tc-amt" inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setMsg(null); }} /></div>
+          <div className="field"><label htmlFor="tc-amt">Amount (€)<Req /></label><input className="input num" id="tc-amt" aria-required="true" inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setMsg(null); }} /></div>
           <div className="field"><label htmlFor="tc-note">What for (optional)</label><input className="input" id="tc-note" placeholder="e.g. Flight Rotterdam–Gdansk and hotel" value={note} onChange={(e) => setNote(e.target.value)} /></div>
           <button className="btn primary" onClick={submit}>Save</button>
         </div>

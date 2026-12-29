@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { Req } from '@/components/Req';
 import { FieldTip } from '@/components/InfoTip';
 import { formatAddress, parseAddress, type AddressParts } from '@/lib/address';
 import { companyState, type Company, type CompanyInput } from '@/lib/api-data';
 import type { ShipType } from '@/lib/schemes';
-import { AddressFields, EMAIL, EmailList, emailsIn } from './Fields';
+import { AddressFields, EMAIL, EmailList, VAT, VAT_HELP, emailsIn } from './Fields';
 
 const TEXT = ['country', 'phone', 'website', 'vat', 'registration', 'imoNumber'] as const;
 type TextKey = (typeof TEXT)[number];
@@ -35,7 +36,7 @@ export function CompanyForm({ company, shipTypes, fleetTypes = [], unit, units, 
   const [address, setAddress] = useState(start);
   /* Checked here so a mistyped address is corrected before invoices or certificates go to it. */
   const [tried, setTried] = useState(false);
-  const badVat = !!text.vat.trim() && !/^[A-Za-z0-9][A-Za-z0-9 .\-/]{3,19}$/.test(text.vat.trim());
+  const badVat = !!text.vat.trim() && !VAT.test(text.vat.trim());
   const badEmail = (l: string[]) => l.findIndex((e) => e.trim() && !EMAIL.test(e.trim()));
   const noun = unit.toLowerCase();
 
@@ -56,7 +57,7 @@ export function CompanyForm({ company, shipTypes, fleetTypes = [], unit, units, 
   const field = (k: TextKey, label: string) => (
     <div className="field"><label htmlFor={`co-${k}`}>{label}</label>
       <input className="input" id={`co-${k}`} value={text[k]} aria-invalid={k === 'vat' && tried && badVat} onChange={(e) => setText({ ...text, [k]: e.target.value })} />
-      {k === 'vat' && tried && badVat ? <span className="pill bad" role="alert" style={{ justifySelf: 'start' }}>Enter the VAT number with letters and digits only, like NL123456789B01.</span> : null}</div>
+      {k === 'vat' && tried && badVat ? <span className="pill bad" role="alert" style={{ justifySelf: 'start' }}>{VAT_HELP}</span> : null}</div>
   );
   const setAt = (k: AddressKey) => (v: AddressParts) => setAddress((a) => ({ ...a, [k]: v }));
   const typeName = (id: string) => shipTypes.find((t) => t.id === id)?.name ?? id;
@@ -66,7 +67,7 @@ export function CompanyForm({ company, shipTypes, fleetTypes = [], unit, units, 
       <fieldset className="rg-set">
         <legend>Company</legend>
         <div className="rg-two">
-          <div className="field"><label htmlFor="co-name">Name (required)</label><input className="input" id="co-name" required value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div className="field"><label htmlFor="co-name">Name<Req /></label><input className="input" id="co-name" required value={name} onChange={(e) => setName(e.target.value)} /></div>
           {full ? <div className="field"><label htmlFor="co-state">Status</label>
             <select className="input" id="co-state" value={state} onChange={(e) => setState(e.target.value as typeof state)}><option value="active">Active</option><option value="inactive">Inactive</option></select>
             <FieldTip>Inactive: no longer takes part in Green Award.</FieldTip></div> : null}

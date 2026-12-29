@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -180,7 +181,7 @@ export function PlanningPage({ scheme }: { scheme: SchemeKey }) {
           <div className="card pad" style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
             <h2 className="ph-title">Add leave or training <InfoTip label="About leave and training">The planner only offers people who are free on the chosen date.<LocalOnly /></InfoTip></h2>
             {planner && everyone ? <div className="field"><label htmlFor="lv-p">{S.person}</label><select id="lv-p" className="input" value={lv.person} onChange={(e) => setLv({ ...lv, person: e.target.value })}>{S.people.map((p) => <option key={p}>{p}</option>)}</select></div> : null}
-            <div className="field"><label htmlFor="lv-f">From</label><input id="lv-f" type="date" className="input" value={lv.from} onChange={(e) => setLv({ ...lv, from: e.target.value })} /></div>
+            <div className="field"><label htmlFor="lv-f">From<Req /></label><input id="lv-f" aria-required="true" type="date" className="input" value={lv.from} onChange={(e) => setLv({ ...lv, from: e.target.value })} /></div>
             <div className="field"><label htmlFor="lv-t">To</label><input id="lv-t" type="date" className="input" value={lv.to} min={lv.from} onChange={(e) => setLv({ ...lv, to: e.target.value })} /></div>
             <div className="field"><label htmlFor="lv-r">Reason</label><select id="lv-r" className="input" value={lv.reason} onChange={(e) => setLv({ ...lv, reason: e.target.value })}><option>Leave</option><option>Training</option><option>Other work</option></select></div>
             <button className="btn primary" disabled={!lv.from} onClick={addLeave}>Add</button>

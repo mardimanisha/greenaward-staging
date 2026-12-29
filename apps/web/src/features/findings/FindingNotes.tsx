@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import { useState } from 'react';
 import { LocalOnly } from '@/components/LocalOnly';
 import { InfoTip } from '@/components/InfoTip';
@@ -46,8 +47,8 @@ export function FindingNotes({ auditId, q, el, by, editable }: { auditId: string
       <div className="grid2" style={{ gap: 10 }}>
         {FIELDS.map(([k, label, hint, needed]) => (
           <div key={k} className="field">
-            <label htmlFor={`fn-${k}`}>{label}{needed ? ' (required to accept)' : ''}</label>
-            <textarea id={`fn-${k}`} className="input" rows={2} disabled={!editable} placeholder={hint} value={(n[k] as string | undefined) ?? ''} onChange={(e) => set(k, e.target.value)} />
+            <label htmlFor={`fn-${k}`}>{label}{needed ? <Req /> : null}</label>
+            <textarea id={`fn-${k}`} aria-required={needed} className="input" rows={2} disabled={!editable} placeholder={hint} value={(n[k] as string | undefined) ?? ''} onChange={(e) => set(k, e.target.value)} />
           </div>
         ))}
         <div className="field">

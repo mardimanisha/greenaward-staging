@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from '@/lib/nav-progress';
 import { useMemo, useState } from 'react';
@@ -172,7 +173,7 @@ export function BuilderPage({ scheme }: { scheme: SchemeKey }) {
 
       {step === 0 ? (
         <div className="card bd-step">
-          <div className="field" style={{ maxWidth: 460 }}><label htmlFor="bn">Name</label><input className="input" id="bn" placeholder={sea ? 'e.g. Chemical tanker · Ship survey' : 'e.g. Inland navigation · Push boats'} value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div className="field" style={{ maxWidth: 460 }}><label htmlFor="bn">Name<Req /></label><input className="input" id="bn" aria-required="true" placeholder={sea ? 'e.g. Chemical tanker · Ship survey' : 'e.g. Inland navigation · Push boats'} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div className="field">
             <span className="flabel bd-label" id="b-ats">{S.audit} type
               <InfoTip label={`About the ${S.audit.toLowerCase()} type`}>

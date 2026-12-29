@@ -16,6 +16,8 @@ import { useOps } from '@/lib/ops-store';
 import { useWorkspace } from '@/lib/platform';
 import { routes } from '@/lib/routes';
 import { atName, typeName } from '@/lib/schemes';
+import { formAnswers } from '@/lib/ship-form';
+import { countryName } from '@/lib/countries';
 import { SHIP_GROUPS, shipFieldText } from '@/lib/ship-details';
 import type { RegisterVessel } from '@/lib/api-data';
 import { DocumentViewer, type OpenDocument } from './DocumentViewer';
@@ -60,7 +62,7 @@ export function ShipDocuments({ scheme, vessel, onClose }: { scheme: SchemeKey; 
   const invSort = useSort<(typeof invs)[number]>();
   return (
     <Drawer label={`Documents of ${vessel.name}`} style={{ width: 'min(860px, 100vw)', maxWidth: '100vw' }} onClose={onClose}>
-      <h2 className="ph-title">{vessel.name} <InfoTip label="About the documents">Documents are emailed to the client from the Green Award address. The dates show when each was sent.</InfoTip></h2>
+      <div className="drawer-head stay"><h2 className="ph-title">{vessel.name} <InfoTip label="About the documents">Documents are emailed to the client from the Green Award address. The dates show when each was sent.</InfoTip></h2><button type="button" className="btn sm" aria-label={`Close ${vessel.name}`} onClick={onClose}>Close</button></div>
       <p className="small muted">{S.idLabel} {vessel.ref} · {vessel.company} · {audits.length} {(audits.length === 1 ? S.audit : S.audits).toLowerCase()}, {docCount} document{docCount === 1 ? '' : 's'} done{certs.length ? `, ${certs.length} certificate${certs.length === 1 ? '' : 's'}` : ''}{invs.length ? `, ${invs.length} invoice${invs.length === 1 ? '' : 's'}` : ''}</p>
       {(() => {
         const rv = vessel as RegisterVessel;
@@ -68,9 +70,10 @@ export function ShipDocuments({ scheme, vessel, onClose }: { scheme: SchemeKey; 
         const groups: { title: string; rows: [string, string][] }[] = [
           { title: 'Register', rows: [
             ['Name', vessel.name], [vessel.type === 'terminal' ? 'Site ID' : S.idLabel, vessel.ref], ['Type', typeName(S, vessel.type)], ['Company', vessel.company], ['Owner', rv.owner || '–'],
-            ['Flag', vessel.flag || '–'], ['Year built', rv.built ? String(rv.built) : '–'], ...(scheme === 'inland' ? [['Home port', rv.homePort || '–'] as [string, string]] : []),
+            [scheme === 'sea' ? 'Flag' : 'Country', countryName(vessel.flag) || '–'], ['Year built', rv.built ? String(rv.built) : '–'], ...(scheme === 'inland' ? [['Home port', rv.homePort || '–'] as [string, string]] : []),
           ] },
           ...SHIP_GROUPS[scheme].filter((g) => !g.title.startsWith('Other') || g.fields.some((f) => more[f.key])).map((g) => ({ title: g.title, rows: g.fields.map((f) => [f.label, shipFieldText(f, more[f.key])] as [string, string]) })),
+          ...formAnswers(scheme, more, fmtDate),
         ];
         return (
           <section className="card" aria-label={`${S.unit} data`} style={{ padding: 12, margin: '8px 0 12px' }}>

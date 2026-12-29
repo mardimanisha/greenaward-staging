@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import { useState } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
 import { LocalOnly } from '@/components/LocalOnly';
@@ -175,8 +176,8 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
         {open && r.prepare ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.3fr) minmax(0,1fr) 110px auto', gap: 8, alignItems: 'end', marginTop: 8 }}>
             <div className="field"><label htmlFor="il-pick">Tariff</label><select className="input" id="il-pick" value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Other (type it)</option>{extras.map((e) => <option key={e.key} value={e.key}>{e.name} · {money(e.amount)}</option>)}</select></div>
-            <div className="field"><label htmlFor="il-text">Description</label><input className="input" id="il-text" placeholder="e.g. Travel costs" value={lineText} onChange={(e) => setLineText(e.target.value)} /></div>
-            <div className="field"><label htmlFor="il-amt">Amount (€)</label><input className="input num" id="il-amt" inputMode="decimal" value={lineAmount} onChange={(e) => setLineAmount(e.target.value)} /></div>
+            <div className="field"><label htmlFor="il-text">Description<Req /></label><input className="input" id="il-text" aria-required="true" placeholder="e.g. Travel costs" value={lineText} onChange={(e) => setLineText(e.target.value)} /></div>
+            <div className="field"><label htmlFor="il-amt">Amount (€)<Req /></label><input className="input num" id="il-amt" aria-required="true" inputMode="decimal" value={lineAmount} onChange={(e) => setLineAmount(e.target.value)} /></div>
             <button className="btn sm" onClick={addLine}>Add line</button>
           </div>
         ) : null}
@@ -205,7 +206,7 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
       {credit ? (
         <section className="card" style={{ padding: 12, marginBottom: 12, display: 'grid', gap: 8 }}>
           <h3 style={{ margin: 0 }}>Credit note for {i.no}</h3>
-          <div className="field"><label htmlFor="cn-reason">Reason</label><input className="input" id="cn-reason" value={credit.reason} onChange={(e) => setCredit({ ...credit, reason: e.target.value })} placeholder="e.g. Wrong company invoiced" /></div>
+          <div className="field"><label htmlFor="cn-reason">Reason<Req /></label><input className="input" id="cn-reason" aria-required="true" value={credit.reason} onChange={(e) => setCredit({ ...credit, reason: e.target.value })} placeholder="e.g. Wrong company invoiced" /></div>
           <div className="field" style={{ maxWidth: 240 }}><label htmlFor="cn-amt">Amount without VAT (€)</label><input className="input num" id="cn-amt" inputMode="decimal" placeholder={`${t.net} (all of it)`} value={credit.amount} onChange={(e) => setCredit({ ...credit, amount: e.target.value })} /></div>
           <div className="chips"><button className="btn primary sm" onClick={makeCredit}>Make credit note</button><button className="btn sm cancel" onClick={() => setCredit(null)}>Cancel</button></div>
         </section>

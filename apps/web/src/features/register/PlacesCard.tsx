@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import { useMemo, useState } from 'react';
 import { useSort } from '@/components/useSort';
 import { InfoTip } from '@/components/InfoTip';
@@ -58,8 +59,8 @@ export function PlacesCard({ toast }: { toast: (m: string, tone?: 'error') => vo
         <h2 className="ph-title">Ports and countries <InfoTip label="About ports and countries">Offered in the Country and Port boxes when planning. Add a port or country that is missing; ports you added can be removed again.<LocalOnly /></InfoTip></h2>
       </div>
       <form style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }} onSubmit={(e) => { e.preventDefault(); add(); }} aria-label="Add a port or country">
-        <div className="field"><label htmlFor="pl-cc">Country code</label><input id="pl-cc" className="input mono" maxLength={2} style={{ width: 90, textTransform: 'uppercase' }} placeholder="NL" value={cc} onChange={(e) => setCc(e.target.value.replace(/[^A-Za-z]/g, ''))} /></div>
-        <div className="field"><label htmlFor="pl-country">Country name{known ? '' : ' (new country)'}</label><input id="pl-country" className="input" placeholder={known ? names[code] : 'e.g. Estonia'} value={country} disabled={known && !!COUNTRIES[code]} onChange={(e) => setCountry(e.target.value)} /></div>
+        <div className="field"><label htmlFor="pl-cc">Country code<Req /></label><input id="pl-cc" aria-required="true" className="input mono" maxLength={2} style={{ width: 90, textTransform: 'uppercase' }} placeholder="NL" value={cc} onChange={(e) => setCc(e.target.value.replace(/[^A-Za-z]/g, ''))} /></div>
+        <div className="field"><label htmlFor="pl-country">Country name{known ? '' : <> (new country)<Req /></>}</label><input id="pl-country" className="input" placeholder={known ? names[code] : 'e.g. Estonia'} value={country} disabled={known && !!COUNTRIES[code]} onChange={(e) => setCountry(e.target.value)} /></div>
         <div className="field"><label htmlFor="pl-port">Port (optional)</label><input id="pl-port" className="input" placeholder="e.g. Tallinn" value={port} onChange={(e) => setPort(e.target.value)} /></div>
         <button type="submit" className="btn primary">Add</button>
       </form>

@@ -121,7 +121,7 @@ export function DuePage({ scheme }: { scheme: SchemeKey }) {
       <div className="tablewrap">
         <table className="ux-due">
           <thead><tr>
-            {sort.th(S.unit, (r) => r.vessel.name)}
+            {sort.th(S.unit, (r) => r.vessel.ref, { steps: [`Lowest ${S.idLabel} number`, `Highest ${S.idLabel} number`] })}
             {sort.th('Planning', (r) => r.planned?.date)}
             {sort.th('Port', (r) => r.port)}
             {sort.th(`${what} type`, (r) => r.kind)}

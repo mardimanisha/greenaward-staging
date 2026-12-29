@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { LocalOnly } from '@/components/LocalOnly';
@@ -238,7 +239,7 @@ export function NewAuditPage({ scheme }: { scheme: SchemeKey }) {
             <h2>Plan</h2>
             {/* One field under the other, with the same space between each. */}
             <div style={{ display: 'grid', gap: 14 }}>
-            <div className="field"><label htmlFor="dt">Date</label><input className="input" type="date" id="dt" min={today} value={date} onChange={(e) => setDate(e.target.value)} />
+            <div className="field"><label htmlFor="dt">Date<Req /></label><input className="input" type="date" id="dt" aria-required="true" min={today} value={date} onChange={(e) => setDate(e.target.value)} />
               {past ? <span className="hint" role="alert" style={{ color: 'var(--warn)' }}>This date is in the past. Choose today or a later date.</span> : res.startsLater ? <span className="hint" role="alert" style={{ color: 'var(--warn)' }}>This checklist starts on {fmtDate(res.startsLater)}. Choose that date or later.</span> : null}</div>
             {at !== 'office' && dueRow ? (
               <div className="field">
@@ -248,8 +249,8 @@ export function NewAuditPage({ scheme }: { scheme: SchemeKey }) {
               </div>
             ) : null}
             <div className="field">
-              <label htmlFor="per">{who}</label>
-              <select className="input" id="per" value={person} disabled={!date || !free.length} onChange={(e) => setPicked(e.target.value)}>
+              <label htmlFor="per">{who}<Req /></label>
+              <select className="input" id="per" aria-required="true" value={person} disabled={!date || !free.length} onChange={(e) => setPicked(e.target.value)}>
                 {!date ? <option value="">Choose a date first</option> : !free.length ? <option value="">No {who.toLowerCase()} available</option> : free.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
               </select>
             </div>

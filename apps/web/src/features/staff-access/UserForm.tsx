@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import { useState, type FormEvent } from 'react';
 import { emailError, staffTwoStep } from '@gaf/auth';
 import type { SchemeKey } from '@gaf/checklist-schema';
@@ -51,11 +52,11 @@ export function UserForm({ initial, defaultScheme, existing, jobTitle, onClose, 
             {initial.status === 'Declined' ? ' The request was declined earlier; you can still approve it.' : ''} Adjust the roles or schemes if needed, then approve. They can sign in straight away.
           </p>
         ) : null}
-        <div className="field"><label htmlFor="u-name">Full name (required)</label><input className="input" id="u-name" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div className="field"><label htmlFor="u-email">Work email{initial ? '' : ' (required)'}</label><input className="input" id="u-email" type="email" autoComplete="off" value={email} disabled={!!initial} onChange={(e) => setEmail(e.target.value)} /></div>
+        <div className="field"><label htmlFor="u-name">Full name<Req /></label><input className="input" id="u-name" aria-required="true" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <div className="field"><label htmlFor="u-email">Work email{initial ? null : <Req />}</label><input className="input" id="u-email" type="email" autoComplete="off" value={email} disabled={!!initial} onChange={(e) => setEmail(e.target.value)} /></div>
         <div className="field"><label htmlFor="u-job">Job title</label><input className="input" id="u-job" autoComplete="off" maxLength={80} placeholder="For example Certification Officer" value={job} onChange={(e) => setJob(e.target.value)} /><FieldTip>For information only: the roles below decide what the person can do.</FieldTip></div>
         <fieldset className="af-group">
-          <legend>Roles <InfoTip label="About roles">The platform has one administrator. The role {ROLES[0].name} cannot be given to other staff.</InfoTip></legend>
+          <legend>Roles<Req /> <InfoTip label="About roles">The platform has one administrator. The role {ROLES[0].name} cannot be given to other staff.</InfoTip></legend>
           <div style={{ display: 'grid', gap: 8 }}>
             {/* Hidden roles only show for someone who already has one, so saving does not silently remove it. */}
             {(initial && isAdminAccount(initial.email) ? VISIBLE_ROLES : ROLES.filter((r) => ASSIGNABLE_ROLES.includes(r) || initial?.roles.includes(r.id))).map((r) => (
@@ -67,7 +68,7 @@ export function UserForm({ initial, defaultScheme, existing, jobTitle, onClose, 
           </div>
         </fieldset>
         <fieldset className="af-group">
-          <legend>Schemes</legend>
+          <legend>Schemes<Req /></legend>
           <div className="af-checks">
             {SCHEME_KEYS.map((k) => (
               <label key={k} className={`af-check${schemes.includes(k) ? ' on' : ''}`}>

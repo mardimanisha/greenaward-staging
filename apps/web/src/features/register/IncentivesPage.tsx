@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import { useMemo, useState } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
 import { useSort } from '@/components/useSort';
@@ -98,13 +99,13 @@ export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
 
       {form ? (
         <Drawer label={form.id ? `Edit ${form.name}` : 'Add incentive provider'} style={{ width: 'min(620px, 100vw)' }} onClose={() => setForm(null)}>
-          <h2>{form.id ? form.name : 'Add incentive provider'}</h2>
-          <div className="field"><label htmlFor="ip-name">Name</label><input className="input" id="ip-name" value={form.name} onChange={(e) => f('name', e.target.value)} /></div>
+          <div className="drawer-head stay"><h2>{form.id ? form.name : 'Add incentive provider'}</h2><button type="button" className="btn sm" aria-label="Close panel" onClick={() => setForm(null)}>Close</button></div>
+          <div className="field"><label htmlFor="ip-name">Name<Req /></label><input className="input" id="ip-name" aria-required="true" value={form.name} onChange={(e) => f('name', e.target.value)} /></div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div className="field"><label htmlFor="ip-kind">Kind</label><select className="input" id="ip-kind" value={form.kind} onChange={(e) => f('kind', e.target.value as IncentiveProvider['kind'])}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select></div>
             <div className="field"><label htmlFor="ip-country">Country</label><input className="input" id="ip-country" value={form.country ?? ''} onChange={(e) => f('country', e.target.value)} /></div>
           </div>
-          <div className="field"><label htmlFor="ip-text">Incentive (text for the website)</label><textarea className="input" id="ip-text" rows={4} value={form.incentive} onChange={(e) => f('incentive', e.target.value)} placeholder="e.g. 6% reduction on port dues for Green Award certified ships" /></div>
+          <div className="field"><label htmlFor="ip-text">Incentive (text for the website)<Req /></label><textarea className="input" id="ip-text" aria-required="true" rows={4} value={form.incentive} onChange={(e) => f('incentive', e.target.value)} placeholder="e.g. 6% reduction on port dues for Green Award certified ships" /></div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div className="field"><label htmlFor="ip-levels">Applies to</label><input className="input" id="ip-levels" value={form.levels ?? ''} onChange={(e) => f('levels', e.target.value)} placeholder="All certified ships" /></div>
             <div className="field"><label htmlFor="ip-until">Valid until (optional)</label><input className="input" type="date" id="ip-until" value={form.validUntil ?? ''} onChange={(e) => f('validUntil', e.target.value || undefined)} /></div>
@@ -115,7 +116,7 @@ export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
           </div>
           <div className="field"><label htmlFor="ip-email">Email for the amendment list</label><input className="input" type="email" id="ip-email" value={form.email ?? ''} onChange={(e) => f('email', e.target.value)} /></div>
           <fieldset className="field" style={{ border: 0, padding: 0 }}>
-            <legend className="small">Workspaces</legend>
+            <legend className="small">Workspaces<Req /></legend>
             {(['sea', 'inland'] as const).map((s) => (
               <label key={s} style={{ marginRight: 16 }}><input type="checkbox" checked={form.schemes.includes(s)} onChange={(e) => f('schemes', e.target.checked ? [...form.schemes, s] : form.schemes.filter((x) => x !== s))} /> {s === 'sea' ? 'Seagoing' : 'Inland'}</label>
             ))}

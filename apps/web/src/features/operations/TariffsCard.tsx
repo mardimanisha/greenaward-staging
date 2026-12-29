@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import { useEffect, useState } from 'react';
 import { ApiError } from '@gaf/auth';
 import type { SchemeKey } from '@gaf/checklist-schema';
@@ -105,10 +106,10 @@ function RuleForm({ scheme, rule, types, onSave, onClose }: { scheme: SchemeKey;
   return (
     <Modal title={rule.key ? `Edit ${rule.name}` : 'Add tariff'} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); submit(); }} style={{ display: 'grid', gap: 12 }}>
-        <div className="field"><label htmlFor="tr-name">Name</label><input className="input" id="tr-name" value={r.name} onChange={(e) => setR({ ...r, name: e.target.value })} placeholder={scheme === 'sea' ? 'e.g. Annual fee, ships from 50,000 GT' : 'e.g. Tanker vessel'} /></div>
+        <div className="field"><label htmlFor="tr-name">Name<Req /></label><input className="input" id="tr-name" aria-required="true" value={r.name} onChange={(e) => setR({ ...r, name: e.target.value })} placeholder={scheme === 'sea' ? 'e.g. Annual fee, ships from 50,000 GT' : 'e.g. Tanker vessel'} /></div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 12 }}>
           <div className="field"><label htmlFor="tr-kind">Fee for</label><select className="input" id="tr-kind" value={r.applies} onChange={(e) => setR({ ...r, applies: e.target.value as TariffRule['applies'] })}>{kinds.map((k) => <option key={k} value={k}>{APPLIES[k]}</option>)}</select></div>
-          <div className="field"><label htmlFor="tr-amt">Amount (€)</label><input className="input num" id="tr-amt" inputMode="decimal" value={raw} onChange={(e) => setRaw(e.target.value)} /></div>
+          <div className="field"><label htmlFor="tr-amt">Amount (€)<Req /></label><input className="input num" id="tr-amt" aria-required="true" inputMode="decimal" value={raw} onChange={(e) => setRaw(e.target.value)} /></div>
         </div>
         {r.applies !== 'extra' ? <>
           <fieldset className="field" style={{ border: 0, padding: 0 }}>

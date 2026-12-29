@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import { useState } from 'react';
 import { InfoTip } from '@/components/InfoTip';
 import { Modal } from '@/components/Modal';
@@ -55,11 +56,11 @@ export function RescheduleDialog({ S, audit, onClose, onSaved, remote = true, pe
   return (
     <Modal title="Change date, place or length" tip={onTheDay ? <>This {S.audit.toLowerCase()} is planned for today. It can still be moved to another day, place or {personFor(S, audit.auditType).toLowerCase()}.</> : undefined} onClose={onClose}>
       <div style={{ display: 'grid', gap: 12 }}>
-        <div className="field"><label htmlFor="rs-date">Date</label><input id="rs-date" type="date" min={realToday()} value={date} onChange={(e) => setDate(e.target.value)} />
+        <div className="field"><label htmlFor="rs-date">Date<Req /></label><input id="rs-date" aria-required="true" type="date" min={realToday()} value={date} onChange={(e) => setDate(e.target.value)} />
           {date && past ? <span className="hint" role="alert" style={{ color: 'var(--warn)' }}>This date is in the past. Choose today or a later date.</span> : null}</div>
         {people ? (
-          <div className="field"><label htmlFor="rs-person">{personFor(S, audit.auditType)}</label>
-            <select id="rs-person" className="input" value={person} onChange={(e) => setPerson(e.target.value)}>
+          <div className="field"><label htmlFor="rs-person">{personFor(S, audit.auditType)}<Req /></label>
+            <select id="rs-person" aria-required="true" className="input" value={person} onChange={(e) => setPerson(e.target.value)}>
               {[{ name: audit.person, available: true, reason: undefined as string | undefined }, ...options.filter((o) => o.name !== audit.person)].map((o) => (
                 <option key={o.name} value={o.name} disabled={!o.available && o.name !== audit.person}>{o.name}{o.name === audit.person ? ' (now)' : o.available ? '' : ` (${o.reason})`}</option>
               ))}

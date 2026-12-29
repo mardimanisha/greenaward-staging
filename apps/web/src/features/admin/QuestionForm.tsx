@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import { useState, type FormEvent } from 'react';
 import { elementCode as codeInSection, elKey, isElementNumber, nextLetterCode, nextRequirementCode, sectionNumberError, type Element, type Question, type RequirementType, type Scope, type Section } from '@gaf/checklist-schema';
 import { FieldTip, InfoTip } from '@/components/InfoTip';
@@ -68,7 +69,7 @@ function SubElementField({ id, value, onChange, options, newName, onNewName }: {
           <option value="__new">New element…</option>
         </select>
       </div>
-      {value === '__new' ? <div className="field"><label htmlFor={`${id}-new`}>Element name</label><input className="input" id={`${id}-new`} value={newName} onChange={(e) => onNewName(e.target.value)} placeholder="e.g. Alternative fuels" /></div> : null}
+      {value === '__new' ? <div className="field"><label htmlFor={`${id}-new`}>Element name<Req /></label><input className="input" id={`${id}-new`} aria-required="true" value={newName} onChange={(e) => onNewName(e.target.value)} placeholder="e.g. Alternative fuels" /></div> : null}
     </>
   );
 }
@@ -212,8 +213,8 @@ export function QuestionForm({ ws, editing, onClose, onSave }: {
             </div>
             {sectionCode === '__new' ? (
               <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: 8 }}>
-                <div className="field"><label htmlFor="fnsc">Code</label><input className="input" id="fnsc" value={newSecCode} onChange={(e) => setNewSecCode(e.target.value)} placeholder={!sea ? 'e.g. B80' : type === 'basic' ? 'e.g. 600' : type === 'visual' ? 'e.g. 8600' : 'e.g. 1900'} aria-invalid={!!secError} /></div>
-                <div className="field"><label htmlFor="fnsn">Section name</label>{sea && type !== 'visual' ? <FieldTip>{type === 'basic' ? 'Basic sections use a number up to 999.' : 'Ranking sections use a number from 1000.'}</FieldTip> : null}<input className="input" id="fnsn" value={newSecName} onChange={(e) => setNewSecName(e.target.value)} /></div>
+                <div className="field"><label htmlFor="fnsc">Code<Req /></label><input className="input" id="fnsc" aria-required="true" value={newSecCode} onChange={(e) => setNewSecCode(e.target.value)} placeholder={!sea ? 'e.g. B80' : type === 'basic' ? 'e.g. 600' : type === 'visual' ? 'e.g. 8600' : 'e.g. 1900'} aria-invalid={!!secError} /></div>
+                <div className="field"><label htmlFor="fnsn">Section name<Req /></label>{sea && type !== 'visual' ? <FieldTip>{type === 'basic' ? 'Basic sections use a number up to 999.' : 'Ranking sections use a number from 1000.'}</FieldTip> : null}<input className="input" id="fnsn" aria-required="true" value={newSecName} onChange={(e) => setNewSecName(e.target.value)} /></div>
                 {sea && type !== 'visual' && secError ? <span className="pill bad" role="alert" style={{ gridColumn: '1 / -1', justifySelf: 'start', whiteSpace: 'normal' }}>{secError}</span> : null}
               </div>
             ) : null}
@@ -227,8 +228,8 @@ export function QuestionForm({ ws, editing, onClose, onSave }: {
                 </div>
                 {elementCode === '__new' ? (
                   <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: 8 }}>
-                    <div className="field"><label htmlFor="fnc">Number</label><FieldTip>The number counts inside this section only: other sections can use the same one.</FieldTip><input className="input" id="fnc" value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="e.g. 2" /></div>
-                    <div className="field"><label htmlFor="fnn">Element name</label><input className="input" id="fnn" value={newName} onChange={(e) => setNewName(e.target.value)} /></div>
+                    <div className="field"><label htmlFor="fnc">Number<Req /></label><FieldTip>The number counts inside this section only: other sections can use the same one.</FieldTip><input className="input" id="fnc" aria-required="true" value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="e.g. 2" /></div>
+                    <div className="field"><label htmlFor="fnn">Element name<Req /></label><input className="input" id="fnn" aria-required="true" value={newName} onChange={(e) => setNewName(e.target.value)} /></div>
                   </div>
                 ) : null}
               </>
@@ -239,7 +240,7 @@ export function QuestionForm({ ws, editing, onClose, onSave }: {
           <div className="notice small" aria-live="polite">{codeNow ? <>Code: <b className="mono">{codeNow}</b> </> : 'Code '}<InfoTip label="About the code">{sea ? 'Section, then element, then requirement: 600.2.1 is section 600, element 2, requirement 1. Elements from GAF’s own checklists keep their code, such as 1200.' : 'The section and its next free letter.'}</InfoTip></div>
         ) : null}
         {editing && !sea ? <SubElementField id="fsub" value={subEl} onChange={setSubEl} options={subElements} newName={newSubEl} onNewName={setNewSubEl} /> : null}
-        <div className="field"><label htmlFor="ft">Requirement (required)</label><textarea className="input" id="ft" value={text} onChange={(e) => setText(e.target.value)} /></div>
+        <div className="field"><label htmlFor="ft">Requirement<Req /></label><textarea className="input" id="ft" aria-required="true" value={text} onChange={(e) => setText(e.target.value)} /></div>
         <div className="field"><label htmlFor="fint">Question interpretation</label><textarea className="input" id="fint" value={interpretation} onChange={(e) => setInterpretation(e.target.value)} aria-describedby="fint-h" />
           <FieldTip id="fint-h">What the {qScope === 'office' ? 'auditor' : S.person.toLowerCase()} has to check, or how to read the question. Shown under it on the {S.audit.toLowerCase()} sheet.</FieldTip></div>
         {!sea || type === 'ranking' ? <div className="field"><label htmlFor="fpt">Points</label><input className="input num" style={{ maxWidth: 120 }} type="number" min={0} id="fpt" value={points} onChange={(e) => setPoints(e.target.value)} /></div> : null}

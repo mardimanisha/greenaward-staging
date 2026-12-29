@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import Link from 'next/link';
 import { useState } from 'react';
 import { apiDownload } from '@gaf/auth';
@@ -168,8 +169,8 @@ function NextStep({ ship, step, criteria, user, surveyors, onAct }: {
       {form === 'return' || form === 'close' ? (
         <form className="ww-form" onSubmit={(e) => { e.preventDefault(); if (!note.trim()) setError(form === 'return' ? 'Say what has to be corrected.' : 'Give the reason for closing.'); else void run({ kind: form, note: note.trim() }, form === 'return' ? 'sent back to the surveyor.' : 'closed without a report.'); }}>
           <div className="field">
-            <label htmlFor="ww-note">{form === 'return' ? 'What has to be corrected?' : 'Reason for closing'}</label>
-            <textarea className="input" id="ww-note" autoFocus maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
+            <label htmlFor="ww-note">{form === 'return' ? 'What has to be corrected?' : 'Reason for closing'}<Req /></label>
+            <textarea className="input" id="ww-note" aria-required="true" autoFocus maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
             {form === 'close' && ship.applicationRef ? <FieldTip>The application is declined and the client gets this reason by email.</FieldTip> : null}
           </div>
           <div className="ww-actions">
@@ -219,7 +220,7 @@ function PlanForm({ ship, surveyors, busy, onSave, onBack }: { ship: WasteRecord
   return (
     <form className="ww-form" onSubmit={(e) => { e.preventDefault(); onSave({ kind: 'plan', visitOn, port: port.trim(), verifierId, verifier: surveyors.find((s) => s.userId === verifierId)?.name ?? '' }); }}>
       <div className="ww-fields">
-        <div className="field"><label htmlFor="ww-visit">Date of the visit</label><input className="input" type="date" id="ww-visit" required min={visitOn === ship.visitOn ? undefined : realToday()} value={visitOn} onChange={(e) => setVisitOn(e.target.value)} /></div>
+        <div className="field"><label htmlFor="ww-visit">Date of the visit<Req /></label><input className="input" type="date" id="ww-visit" aria-required="true" required min={visitOn === ship.visitOn ? undefined : realToday()} value={visitOn} onChange={(e) => setVisitOn(e.target.value)} /></div>
         <div className="field"><label htmlFor="ww-port">Port</label><input className="input" id="ww-port" maxLength={120} value={port} onChange={(e) => setPort(e.target.value)} /></div>
         <div className="field"><label htmlFor="ww-surveyor">Surveyor</label>
           <select className="input" id="ww-surveyor" value={verifierId} onChange={(e) => setVerifierId(e.target.value)}>
@@ -256,7 +257,7 @@ function ResultForm({ ship, criteria, busy, onSave, onBack }: { ship: WasteRecor
   };
   return (
     <form className="ww-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <div className="field"><label htmlFor="ww-done">Date of the verification</label><input className="input" type="date" id="ww-done" required max={TODAY} value={verifiedOn} onChange={(e) => setVerifiedOn(e.target.value)} /></div>
+      <div className="field"><label htmlFor="ww-done">Date of the verification<Req /></label><input className="input" type="date" id="ww-done" aria-required="true" required max={TODAY} value={verifiedOn} onChange={(e) => setVerifiedOn(e.target.value)} /></div>
       {criteria.map((c) => (
         <fieldset key={c.n} className="ww-q">
           <legend><b>{c.n}.</b> {c.text}{c.mandatory ? <span className="muted"> (mandatory)</span> : null}</legend>

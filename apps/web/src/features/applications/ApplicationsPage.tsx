@@ -175,7 +175,7 @@ export function ApplicationsPage({ scheme }: { scheme: SchemeKey }) {
           <thead>
             <tr>
               {sort.th('Reference', (a) => a.ref)}
-              {ship ? <>{sort.th(S.unit, (a) => a.ship?.name)}{sort.th('Company', (a) => a.company)}</> : <>{sort.th('Company', (a) => a.company)}{sort.th('Organisation type', (a) => a.organisation?.type)}{sort.th('Country', (a) => a.organisation?.country)}</>}
+              {ship ? <>{sort.th(S.unit, (a) => a.ship?.number.replace(/^\D+/, ''), { steps: [`Lowest ${S.idLabel} number`, `Highest ${S.idLabel} number`] })}{sort.th('Company', (a) => a.company)}</> : <>{sort.th('Company', (a) => a.company)}{sort.th('Organisation type', (a) => a.organisation?.type)}{sort.th('Country', (a) => a.organisation?.country)}</>}
               {sort.th('Received', (a) => a.received)}{sort.th('Waiting', (a) => (isOpen(a) ? waitingDays(a) : null))}{sort.th('Status', (a) => applicationStatusLabel(a.status))}<th aria-label="Actions" />
             </tr>
           </thead>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import { useState } from 'react';
 import { useSort } from '@/components/useSort';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -88,9 +89,9 @@ export function VesselContacts({ title, contacts, fallback, canEdit, busy, embed
       {editing !== null ? (
         <div style={{ display: 'grid', gap: 10 }}>
           <div className="rg-two">
-            <div className="field"><label htmlFor="vc-name">Name (required)</label><input className="input" id="vc-name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></div>
+            <div className="field"><label htmlFor="vc-name">Name<Req /></label><input className="input" id="vc-name" aria-required="true" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></div>
             <div className="field"><label htmlFor="vc-role">Role</label><input className="input" id="vc-role" placeholder="Master, Technical superintendent…" value={v.role} onChange={(e) => setV({ ...v, role: e.target.value })} /></div>
-            <div className="field"><label htmlFor="vc-email">Email{emailOptional ? '' : ' (required)'}</label><input className="input" id="vc-email" type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></div>
+            <div className="field"><label htmlFor="vc-email">Email{emailOptional ? null : <Req />}</label><input className="input" id="vc-email" aria-required={!emailOptional} type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></div>
             <div className="field"><label htmlFor="vc-phone">Phone</label><input className="input" id="vc-phone" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>

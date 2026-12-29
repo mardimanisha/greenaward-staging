@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -44,8 +45,8 @@ const expiryTone = (end: string) => { const d = daysFrom(end); return d < 0 ? 'b
 function LevelFields({ id, name, value, disabled, onChange }: { id: string; name: string; value: LevelPick; disabled?: boolean; onChange: (v: LevelPick) => void }) {
   return (
     <>
-      <div className="field"><label htmlFor={`${id}-level`}>Level</label>
-        <select id={`${id}-level`} className="input" aria-label={`Level for ${name}`} value={value.level} disabled={disabled} onChange={(e) => onChange({ ...value, level: e.target.value })}>
+      <div className="field"><label htmlFor={`${id}-level`}>Level<Req /></label>
+        <select id={`${id}-level`} aria-required="true" className="input" aria-label={`Level for ${name}`} value={value.level} disabled={disabled} onChange={(e) => onChange({ ...value, level: e.target.value })}>
           <option value="">Choose the level…</option>{INLAND_LEVELS.map((l) => <option key={l}>{l}</option>)}
         </select></div>
       <div className="field"><label htmlFor={`${id}-platinum`}>Platinum label</label>
@@ -293,7 +294,7 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
 
       {review ? (
         <Drawer label="Review certificate" style={{ width: 'min(1040px, 100vw)', maxWidth: '100vw' }} onClose={() => setReview(null)}>
-            <h2>Review certificate</h2>
+            <div className="drawer-head stay"><h2>Review certificate</h2><button type="button" className="btn sm" aria-label="Close panel" onClick={() => setReview(null)}>Close</button></div>
             <p className="small muted">{review.no} · {vesselName(review)}</p>
             <div className="cert-review">
               <div className="cert-side">
@@ -341,7 +342,7 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
 
       {relabel ? (
         <Drawer label="Change level or Platinum label" onClose={() => setRelabel(null)}>
-            <h2 className="ph-title">Change level or Platinum label <InfoTip label="About changing the level">Both are shown on the certificate, so saving makes version {relabel.c.version + 1}. Review it and send it to the client again.</InfoTip></h2>
+            <div className="drawer-head stay"><h2 className="ph-title">Change level or Platinum label <InfoTip label="About changing the level">Both are shown on the certificate, so saving makes version {relabel.c.version + 1}. Review it and send it to the client again.</InfoTip></h2><button type="button" className="btn sm" aria-label="Close panel" onClick={() => setRelabel(null)}>Close</button></div>
             <p className="small muted">{relabel.c.no} · {vesselName(relabel.c)}</p>
             <LevelFields id="rl" name={vesselName(relabel.c)} value={relabel.pick} disabled={busy} onChange={(pick) => setRelabel({ ...relabel, pick })} />
             {error ? <div className="notice small" role="alert">{error}</div> : null}
@@ -351,11 +352,11 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
 
       {act ? (
         <Drawer label={MODE_TEXT[act.mode].title} onClose={() => setAct(null)}>
-            <h2>{MODE_TEXT[act.mode].title}</h2>
+            <div className="drawer-head stay"><h2>{MODE_TEXT[act.mode].title}</h2><button type="button" className="btn sm" aria-label="Close panel" onClick={() => setAct(null)}>Close</button></div>
             <p className="small muted">{act.c.no} · {vesselName(act.c)}</p>
             <p>The certificate is no longer valid from the date below. The main contacts of {vesselName(act.c)} get an email with the date and the reason. This cannot be undone here.</p>
-            <div className="field"><label htmlFor="ce-d">{MODE_TEXT[act.mode].label}</label><input id="ce-d" type="date" className="input" value={act.date} onChange={(e) => setAct({ ...act, date: e.target.value })} /></div>
-            <div className="field"><label htmlFor="ce-n">Reason</label><input id="ce-n" className="input" value={act.note} onChange={(e) => setAct({ ...act, note: e.target.value })} /></div>
+            <div className="field"><label htmlFor="ce-d">{MODE_TEXT[act.mode].label}<Req /></label><input id="ce-d" aria-required="true" type="date" className="input" value={act.date} onChange={(e) => setAct({ ...act, date: e.target.value })} /></div>
+            <div className="field"><label htmlFor="ce-n">Reason<Req /></label><input id="ce-n" aria-required="true" className="input" value={act.note} onChange={(e) => setAct({ ...act, note: e.target.value })} /></div>
             {error ? <div className="notice small" role="alert">{error}</div> : null}
             <div className="chips"><button className={act.mode === 'revoke' ? 'btn danger' : 'btn primary'} disabled={!act.date || !act.note.trim() || busy} onClick={() => setConfirmWithdraw(true)}>{MODE_TEXT[act.mode].button}</button><button className="btn cancel" onClick={() => setAct(null)}>Cancel</button></div>
         </Drawer>

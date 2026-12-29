@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import Link from 'next/link';
 import { useState } from 'react';
 import { apiDownload } from '@gaf/auth';
@@ -159,8 +160,8 @@ export function ApplicationDrawer({ S, app, check, fee, invoice, canDecide, canP
 
         {asking ? (
           <div className="field">
-            <label htmlFor="ap-note">{asking === 'Rejected' ? 'Reason for rejecting' : 'What is needed from the applicant?'}</label>
-            <textarea className="input" id="ap-note" autoFocus aria-describedby="ap-note-h" value={note} onChange={(e) => setNote(e.target.value)} />
+            <label htmlFor="ap-note">{asking === 'Rejected' ? 'Reason for rejecting' : 'What is needed from the applicant?'}<Req /></label>
+            <textarea className="input" id="ap-note" aria-required="true" autoFocus aria-describedby="ap-note-h" value={note} onChange={(e) => setNote(e.target.value)} />
             <FieldTip id="ap-note-h">{app.email ? `${app.contact || 'The client'} gets this text by email (${app.email}).` : 'The client gets this text by email.'}</FieldTip>
           </div>
         ) : null}

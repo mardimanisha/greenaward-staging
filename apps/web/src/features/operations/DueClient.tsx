@@ -1,5 +1,6 @@
 'use client';
 
+import { Req } from '@/components/Req';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
@@ -65,7 +66,7 @@ export function CommentsDialog({ scheme, vesselId, edit, onClose }: { scheme: Sc
       ))}
       {!list.length ? <p className="muted" style={{ margin: 0 }}>No comments yet.</p> : null}
       {edit ? <>
-        <div className="field"><label htmlFor="due-note">New comment</label><textarea className="input" id="due-note" rows={3} placeholder="e.g. Skipper prefers a morning; vessel is in the yard until 10 January" value={text} onChange={(e) => setText(e.target.value)} /></div>
+        <div className="field"><label htmlFor="due-note">New comment<Req /></label><textarea className="input" id="due-note" aria-required="true" rows={3} placeholder="e.g. Skipper prefers a morning; vessel is in the yard until 10 January" value={text} onChange={(e) => setText(e.target.value)} /></div>
       </> : null}
     </Modal>
   );
