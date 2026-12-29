@@ -2,12 +2,11 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { ApiError } from '@gaf/auth';
 import { WASTE_CRITERIA, WASTE_STEPS, wasteListed, wasteStep, type SchemeKey, type WasteCriterion, type WasteRecord, type WasteStep } from '@gaf/checklist-schema';
 import { useSort } from '@/components/useSort';
 import { Kpi } from '@/components/charts';
-import { Icon } from '@/components/Icon';
 import { InfoTip } from '@/components/InfoTip';
 import { FilterChip, ListToolbar, SearchField, Segments } from '@/components/ListToolbar';
 import { StatusSteps } from '@/components/Stepper';
@@ -15,17 +14,17 @@ import { Loader } from '@/components/Loader';
 import { PageHead } from '@/components/PageHead';
 import { Person } from '@/components/Person';
 import { MoreRows, useMoreRows } from '@/features/register/Pager';
-import { loadShipWaste, sendWaste, startShipWaste } from '@/lib/api-data';
+import { loadShipWaste, sendWaste } from '@/lib/api-data';
 import { decide } from '@/lib/applications';
 import { fmtDate, TODAY } from '@/lib/format';
-import { certificates, daysFrom } from '@/lib/operations';
+import { daysFrom } from '@/lib/operations';
 import { useWorkspace } from '@/lib/platform';
 import { routes } from '@/lib/routes';
-import { applyWaste, canDecideWaste, canTake, inProgress, isOpenWaste, newWaste, rotterdamRows, stakeholderRows, STEP_INFO, wasteRegister, wasteStepNo, wasteStepSince, type WasteAction } from '@/lib/ship-waste';
+import { applyWaste, canTake, inProgress, isOpenWaste, rotterdamRows, stakeholderRows, STEP_INFO, wasteRegister, wasteStepNo, wasteStepSince, type WasteAction } from '@/lib/ship-waste';
 import { SAMPLE_WASTE } from '@/lib/ship-waste-sample';
 import { downloadCsv } from '@/lib/vessel-report';
 import { useOps } from '@/lib/ops-store';
-import { Dots, shipName, StartDialog, stateOf, SOON_DAYS, ValidityBadge, WasteDrawer, type Validity } from './WasteDrawer';
+import { Dots, shipName, stateOf, SOON_DAYS, ValidityBadge, WasteDrawer, type Validity } from './WasteDrawer';
 
 interface WasteData { criteria: WasteCriterion[]; ships: WasteRecord[] }
 const FILTERS: [Validity, string][] = [['valid', 'Valid'], ['expiring', `Expiring within ${SOON_DAYS} days`], ['expired', 'Expired']];
@@ -55,7 +54,6 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
   const [filter, setFilter] = useState<'all' | Validity>('all');
   const [q, setQ] = useState('');
   const rows = useMoreRows();
-  const [starting, setStarting] = useState(false);
   const workSort = useSort<WasteRecord>();
   const [openId, setOpenId] = useState<string | null>(null);
   // Links from an email (?id=) and from other pages (?imo=) open a ship once.
@@ -116,31 +114,14 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
     }
   };
 
-  const certified = certificates(S).filter((c) => c.vesselId && c.kind === 'Ship' && !c.revoked && (c.extendedTo ?? c.expires) >= TODAY).flatMap((c) => S.vessels.filter((v) => v.id === c.vesselId));
-  const startable = [...new Map(certified.map((v) => [v.id, v])).values()].filter((v) => !records.some((r) => r.imo === v.ref && isOpenWaste(r))).sort((a, b) => a.name.localeCompare(b.name));
-  const start = async (vesselId: string): Promise<string | null> => {
-    const v = startable.find((x) => x.id === vesselId);
-    if (!v) return 'Choose a ship.';
-    try {
-      const r = remote ? await startShipWaste(v.id) : newWaste({ id: `sw-${v.id}-${records.length}`, imo: v.ref, name: v.name, type: v.type, company: v.company, vesselId: v.id, certificate: 'valid' }, TODAY);
-      put(r);
-      setStarting(false);
-      setTab('progress');
-      setOpenId(r.id);
-      toast(`${v.name}: verification started.`);
-      return null;
-    } catch (e) {
-      return e instanceof ApiError ? e.message : 'The verification could not be started. Try again.';
-    }
-  };
-
+  /** The whole row opens the ship; a link or button inside it keeps doing its own thing. */
+  const openRow = (e: MouseEvent, r: WasteRecord) => { if (!(e.target as HTMLElement).closest('a,button')) setOpenId(r.id); };
+  const shipLink = (r: WasteRecord) => <div className="co-one"><button type="button" className="ux-rowlink" title={shipName(r)} aria-label={`Open ${shipName(r)}`} onClick={() => setOpenId(r.id)}>{shipName(r)}</button></div>;
   const company = (r: WasteRecord) => (r.company ? <div className="co-one" title={r.company}>{r.companyId ? <Link href={routes.companies(scheme, r.companyId)}>{r.company}</Link> : r.company}</div> : <span className="muted">–</span>);
 
   return (
     <>
-      <PageHead icon="leaf" title="Ship waste module" sub="Ships verified on board against the ten ship waste criteria of Regulation (EU) 2022/91, from the accepted application to the published report.">
-        {canDecideWaste(user) ? <button type="button" className="btn primary" onClick={() => setStarting(true)}>Start verification</button> : null}
-      </PageHead>
+      <PageHead icon="leaf" title="Ship waste module" sub="Ships verified on board against the ten ship waste criteria of Regulation (EU) 2022/91, from the accepted application to the published report." />
       <div className="kpis">
         <Kpi label="In progress" icon="clipboard" value={open.length} />
         <Kpi label="Valid" icon="award" tone="good" value={count('valid')} of={`of ${register.length} in the register`} />
@@ -166,8 +147,8 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
       {tabNow === 'progress' ? (
         <div className="tablewrap">
           <table className="co-table ww-table ww-progress">
-            <colgroup><col style={{ width: '17%' }} /><col style={{ width: '19%' }} /><col style={{ width: '24%' }} /><col style={{ width: '19%' }} /><col style={{ width: '13%' }} /><col style={{ width: 96 }} /></colgroup>
-            <thead><tr>{workSort.th('Ship', shipName)}{workSort.th('Company', (r) => r.company)}{workSort.th('Progress', (r) => (wasteStep(r) ? wasteStepNo(r) : null))}{workSort.th('Owner', (r) => { const s = wasteStep(r); return s ? (s === 'verify' && r.verifier) || STEP_INFO[s].who : null; })}{workSort.th('In this step', (r) => { const since = wasteStepSince(r); return since ? Math.max(0, -daysFrom(since)) : null; })}<th><span className="sr-only">Open</span></th></tr></thead>
+            <colgroup><col style={{ width: '17%' }} /><col style={{ width: '19%' }} /><col style={{ width: '24%' }} /><col style={{ width: '19%' }} /><col style={{ width: '13%' }} /></colgroup>
+            <thead><tr>{workSort.th('Ship', (r) => r.imo, { steps: ['Lowest IMO number', 'Highest IMO number'] })}{workSort.th('Company', (r) => r.company)}{workSort.th('Progress', (r) => (wasteStep(r) ? wasteStepNo(r) : null))}{workSort.th('Owner', (r) => { const s = wasteStep(r); return s ? (s === 'verify' && r.verifier) || STEP_INFO[s].who : null; })}{workSort.th('In this step', (r) => { const since = wasteStepSince(r); return since ? Math.max(0, -daysFrom(since)) : null; })}</tr></thead>
             <tbody>
               {workSort.rows(work).map((r) => {
                 const s = wasteStep(r);
@@ -175,19 +156,18 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
                 const days = since ? Math.max(0, -daysFrom(since)) : null;
                 const person = s === 'verify' ? r.verifier : null;
                 return (
-                  <tr key={r.id}>
-                    <td data-label="Ship"><div className="co-one co-name" title={shipName(r)}>{shipName(r)}</div><div className="mono small muted">IMO {r.imo}</div></td>
+                  <tr key={r.id} className="ux-click" onClick={(e) => openRow(e, r)}>
+                    <td data-label="Ship">{shipLink(r)}<div className="mono small muted">IMO {r.imo}</div></td>
                     <td data-label="Company">{company(r)}</td>
                     <td data-label="Progress">{s ? <StatusSteps step={wasteStepNo(r)} total={WASTE_STEPS.length} label={STEP_INFO[s].label} /> : <span className="pill neutral">Closed</span>}{r.returnNote ? <div className="small muted">Sent back</div> : null}</td>
                     <td data-label="Owner" className="small">{!s ? '–' : person ? <Person name={person} /> : (
                       <span className="muted">{STEP_INFO[s].who}{s === 'verify' && canTake(user, r, s) ? <> · <button type="button" className="lt-clear" aria-label={`Assign a surveyor to ${shipName(r)}`} onClick={() => setOpenId(r.id)}>Assign</button></> : null}</span>
                     )}{s === 'verify' ? <div className="muted">{r.visitOn ? `Visit ${fmtDate(r.visitOn)}` : 'Visit not planned'}</div> : null}</td>
                     <td data-label="In this step" className="small">{days !== null ? <><span className={`pill ${dayTone(days)}`}>{days} day{days === 1 ? '' : 's'}</span><div className="muted">since {fmtDate(since!)}</div></> : <span className="muted">–</span>}</td>
-                    <td className="act"><button className="btn sm" onClick={() => setOpenId(r.id)} aria-label={`Open ${shipName(r)}`}>Open <Icon n="caretR" s={14} /></button></td>
                   </tr>
                 );
               })}
-              {!work.length ? <tr><td colSpan={6} className="empty" style={{ height: 80, textAlign: 'center' }}>{step === 'open' && !q ? 'Nothing in progress. An accepted Ship Waste module application appears here.' : 'No ships match.'}</td></tr> : null}
+              {!work.length ? <tr><td colSpan={5} className="empty" style={{ height: 80, textAlign: 'center' }}>{step === 'open' && !q ? 'Nothing in progress. An accepted Ship Waste module application appears here.' : 'No ships match.'}</td></tr> : null}
             </tbody>
           </table>
         </div>
@@ -197,12 +177,12 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
         <>
           <div className="tablewrap">
             <table className="co-table ww-table">
-              <colgroup><col style={{ width: '15%' }} /><col style={{ width: '8%' }} /><col style={{ width: '16%' }} /><col style={{ width: 118 }} /><col style={{ width: 118 }} /><col style={{ width: 138 }} /><col style={{ width: 160 }} /><col style={{ width: '9%' }} /><col style={{ width: 112 }} /></colgroup>
-              <thead><tr>{sort.th('Ship', shipName)}{sort.th('IMO', (r) => r.imo)}{sort.th('Company', (r) => r.company)}{sort.th('Issue date', (r) => r.issued)}{sort.th('Expiry date', (r) => r.validUntil)}{sort.th('Status', (r) => ['valid', 'expiring', 'expired'].indexOf(r.state), { steps: ['Valid', 'Expired'] })}{sort.th('Criteria met', (r) => r.met.length)}{sort.th('On the lists', (r) => (listed.some((x) => x.id === r.id) ? 0 : 1), { steps: ['Listed', 'Not listed'] })}<th><span className="sr-only">Details</span></th></tr></thead>
+              <colgroup><col style={{ width: '15%' }} /><col style={{ width: '8%' }} /><col style={{ width: '16%' }} /><col style={{ width: 118 }} /><col style={{ width: 118 }} /><col style={{ width: 138 }} /><col style={{ width: 160 }} /><col style={{ width: '9%' }} /></colgroup>
+              <thead><tr>{sort.th('Ship', shipName)}{sort.th('IMO', (r) => r.imo)}{sort.th('Company', (r) => r.company)}{sort.th('Issue date', (r) => r.issued)}{sort.th('Expiry date', (r) => r.validUntil)}{sort.th('Status', (r) => ['valid', 'expiring', 'expired'].indexOf(r.state), { steps: ['Valid', 'Expired'] })}{sort.th('Criteria met', (r) => r.met.length)}{sort.th('On the lists', (r) => (listed.some((x) => x.id === r.id) ? 0 : 1), { steps: ['Listed', 'Not listed'] })}</tr></thead>
               <tbody>
                 {sort.rows(shown).slice(0, rows.shown).map((r) => (
-                  <tr key={r.id}>
-                    <td><div className="co-one co-name" title={shipName(r)}>{shipName(r)}</div></td>
+                  <tr key={r.id} className="ux-click" onClick={(e) => openRow(e, r)}>
+                    <td>{shipLink(r)}</td>
                     <td className="mono small">{r.imo}</td>
                     <td>{company(r)}</td>
                     <td className="small">{fmtDate(r.issued)}</td>
@@ -210,10 +190,9 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
                     <td><ValidityBadge state={r.state} /></td>
                     <td><Dots ship={r} total={data.criteria} /></td>
                     <td className="small">{listed.some((x) => x.id === r.id) ? 'Yes' : r.clientAgrees === false ? 'No, client refused' : r.started && r.clientAgrees === null ? 'Waiting for client' : 'No'}</td>
-                    <td className="act"><button className="btn sm" onClick={() => setOpenId(r.id)} aria-label={`Criteria of ${shipName(r)}`}>Details <Icon n="caretR" s={14} /></button></td>
                   </tr>
                 ))}
-                {!shown.length ? <tr><td colSpan={9} className="empty" style={{ height: 80, textAlign: 'center' }}>No ships match.</td></tr> : null}
+                {!shown.length ? <tr><td colSpan={8} className="empty" style={{ height: 80, textAlign: 'center' }}>No ships match.</td></tr> : null}
               </tbody>
             </table>
           </div>
@@ -242,7 +221,6 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
         <WasteDrawer key={`${current.id}|${wasteStep(current)}`} scheme={scheme} ship={current} earlier={records.filter((r) => r.imo === current.imo && r.id !== current.id && r.issued)} criteria={data.criteria} user={user} remote={remote}
           surveyors={remote ? auditors : S.people.map((name) => ({ userId: name, name }))} onAct={(a, done) => act(current, a, done)} onClose={() => setOpenId(null)} />
       ) : null}
-      {starting ? <StartDialog ships={startable} onStart={start} onClose={() => setStarting(false)} /> : null}
     </>
   );
 }

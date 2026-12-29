@@ -4,11 +4,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { apiDownload } from '@gaf/auth';
 import { mandatoryMet, wasteStep, type SchemeKey, type WasteCriterion, type WasteRecord, type WasteStep } from '@gaf/checklist-schema';
-import type { Vessel } from '@gaf/checklist-schema';
 import { InfoTip, FieldTip } from '@/components/InfoTip';
 import { Drawer } from '@/components/Drawer';
 import { Icon } from '@/components/Icon';
-import { Modal } from '@/components/Modal';
 import { can } from '@/lib/access';
 import { fmtDate, realToday, TODAY } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -276,34 +274,5 @@ function ResultForm({ ship, criteria, busy, onSave, onBack }: { ship: WasteRecor
         <button type="button" className="btn" disabled={busy} onClick={onBack}>Back</button>
       </div>
     </form>
-  );
-}
-
-/** Starts a verification for a ship that has a Green Award certificate. Other ships apply first. */
-export function StartDialog({ ships, onStart, onClose }: { ships: Vessel[]; onStart: (vesselId: string) => Promise<string | null>; onClose: () => void }) {
-  const [id, setId] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const go = async () => {
-    setBusy(true);
-    const problem = await onStart(id);
-    if (problem) { setError(problem); setBusy(false); }
-  };
-  return (
-    <Modal title="Start verification" tip={<>For ships with a valid Green Award certificate. Other ships need a Ship Waste module application, which you accept on the Applications page.</>} onClose={onClose}>
-      <form className="ww-form" onSubmit={(e) => { e.preventDefault(); void go(); }}>
-        <div className="field"><label htmlFor="ww-ship">Ship</label>
-          <select className="input" id="ww-ship" required value={id} onChange={(e) => setId(e.target.value)}>
-            <option value="">Choose a ship</option>
-            {ships.map((v) => <option key={v.id} value={v.id}>{v.name} (IMO {v.ref}), {v.company}</option>)}
-          </select>
-        </div>
-        {error ? <div className="notice small" role="alert">{error}</div> : null}
-        <div className="ww-actions">
-          <button className="btn primary" disabled={busy || !id}>Start verification</button>
-          <button type="button" className="btn cancel" onClick={onClose}>Cancel</button>
-        </div>
-      </form>
-    </Modal>
   );
 }

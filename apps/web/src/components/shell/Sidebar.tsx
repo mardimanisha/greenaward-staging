@@ -128,9 +128,6 @@ export function Sidebar({ scheme, active, open, collapsed, onClose, onToggleColl
           </div>
         ))}
       </nav>
-      <div className="side-foot">
-        <a className="pub" href={S.site} target="_blank" rel="noopener noreferrer" title="Public site"><span>Public site</span><Icon n="external" s={15} /></a>
-      </div>
     </aside>
   );
 }

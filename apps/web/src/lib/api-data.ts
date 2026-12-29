@@ -364,8 +364,6 @@ export const updateVessel = (id: string, body: Partial<VesselInput>) => api<ApiV
 /** An API from before the verification steps leaves `na` out. */
 export const loadShipWaste = () => api<{ criteria: WasteCriterion[]; ships: (Omit<WasteRecord, 'na'> & { na?: number[] })[] }>('/sea/ship-waste')
   .then((j) => ({ ...j, ships: j.ships.map((s): WasteRecord => ({ ...s, na: s.na ?? [] })) }));
-/** Starts a verification for a certified ship. Other ships come in through their application. */
-export const startShipWaste = (vesselId: string) => api<WasteRecord>('/sea/ship-waste', { method: 'POST', body: { vesselId } });
 /** Saves one step of a verification. The API sends the emails that belong to it. */
 export const sendWaste = (id: string, { kind, ...rest }: WasteAction) => {
   // The surveyor goes by id; an empty field is left out.

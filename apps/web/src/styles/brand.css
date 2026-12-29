@@ -69,7 +69,6 @@ h3{font-size:16px}
 .side .badge{color:#C3DAEE;font-size:11px;height:19px}
 .side .badge.warn{background:#FFF0D2;color:#5A3A00;border-radius:99px;font-weight:600}
 .side .badge.bad{background:var(--red);color:#FFFFFF;border-radius:99px;font-weight:600}
-.side-foot{padding-top:6px}
 
 /* ---------- top bar ---------- */
 .preview-bar{background:var(--note);border-bottom:1px solid var(--note-line);color:var(--ink);font-size:12px;padding-top:5px;padding-bottom:5px}

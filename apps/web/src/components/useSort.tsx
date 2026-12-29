@@ -45,7 +45,7 @@ function SortButton({ name, label, by, words, onPick }: { name: string; label: R
   }, [open]);
   const toggle = () => {
     const r = btn.current?.getBoundingClientRect();
-    setMenu(menu || !r ? null : { words: words(), pos: { top: r.bottom + 4, left: Math.max(8, Math.min(r.left, window.innerWidth - 228)) } });
+    setMenu(menu || !r ? null : { words: words(), pos: { ...(window.innerHeight - r.bottom < 170 && r.top > 170 ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }), left: Math.max(8, Math.min(r.left, window.innerWidth - 228)) } });
   };
   const move = (e: React.KeyboardEvent) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;

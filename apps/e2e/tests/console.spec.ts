@@ -196,18 +196,12 @@ test('a ship waste verification goes from the surveyor to the published list', a
   expect(csv).not.toContain('Fjord Carrier'); // expired
 });
 
-test('a certified ship can start a ship waste verification, and it can be closed', async ({ page }) => {
+test('a ship waste verification can be closed without a report', async ({ page }) => {
   await preview(page, 'cert-officer');
   await page.goto('/sea/ship-waste/');
-  await page.getByRole('button', { name: 'Start verification' }).click();
-  await page.getByLabel('Ship', { exact: true }).selectOption({ index: 1 });
-  await page.getByRole('dialog').getByRole('button', { name: 'Start verification' }).click();
+  await expect(page.getByRole('button', { name: 'Start verification' })).toHaveCount(0);
+  await page.getByRole('row').filter({ hasText: 'Nordic Tern' }).getByText('Step 1 of 6').click();
   const drawer = page.getByRole('dialog');
-  await drawer.getByRole('button', { name: 'Plan visit' }).click();
-  await drawer.getByLabel('Date of the visit').fill('2026-12-10');
-  await drawer.getByLabel('Surveyor').selectOption('Rahul Menon');
-  await drawer.getByRole('button', { name: 'Save and email' }).click();
-  await expect(drawer.getByRole('button', { name: 'Change visit' })).toBeVisible();
   await drawer.getByRole('button', { name: 'Close without report' }).click();
   await drawer.getByLabel('Reason for closing').fill('Ship sold.');
   await drawer.getByRole('button', { name: 'Close verification' }).click();
