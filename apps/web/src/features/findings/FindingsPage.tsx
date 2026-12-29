@@ -62,6 +62,7 @@ export function FindingsPage({ scheme }: { scheme: SchemeKey }) {
   const statePool = base.filter((r) => sev === 'all' || r.severity === sev);
   const shown = sevPool.filter((r) => sev === 'all' || r.severity === sev).sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
   const sort = useSort<FindingRow>();
+  const listOf = (items: FindingRow[]): { audit: FindingRow['audit'] | null; items: FindingRow[] }[] => (sort.on ? [{ audit: null, items }] : groups);
   /* Grouped by audit, newest audit first. */
   const groups = [...new Map(shown.map((r) => [r.audit.id, r.audit])).values()]
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -107,10 +108,10 @@ export function FindingsPage({ scheme }: { scheme: SchemeKey }) {
       </ListToolbar>
       <div className="tablewrap rl">
         <table className="ux-findings">
-          <thead><tr>{sort.th('Finding', (r) => r.title)}{sort.th('Severity', (r) => ORDER[r.severity])}{sort.th('Status', (r) => STATUSES.indexOf(statusOf(r)))}{sort.th('Action due', (r) => (statusOf(r) === 'Closed' ? null : dueOf(r)))}{sort.th('Owner', (r) => r.vessel.company)}{canClose ? <th><span className="sr-only">Actions</span></th> : null}<th aria-label="Open" /></tr></thead>
+          <thead><tr>{sort.th('Finding', (r) => r.title)}{sort.th('Severity', (r) => ORDER[r.severity], { steps: ['Critical', 'Improvement note'] })}{sort.th('Status', (r) => STATUSES.indexOf(statusOf(r)), { steps: STATUSES })}{sort.th('Action due', (r) => (statusOf(r) === 'Closed' ? null : dueOf(r)))}{sort.th('Owner', (r) => r.vessel.company)}{canClose ? <th><span className="sr-only">Actions</span></th> : null}<th aria-label="Open" /></tr></thead>
           <tbody>
             {/* Sorted by a column: one list over all audits, each finding naming its own. */}
-            {(sort.on ? [{ audit: null, items: sort.rows(shown) }] : groups).map(({ audit, items }) => {
+            {listOf(sort.rows(shown)).map(({ audit, items }) => {
               const shut = !!audit && folded.has(audit.id);
               return (
                 <Fragment key={audit?.id ?? 'sorted'}>

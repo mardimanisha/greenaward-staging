@@ -96,7 +96,7 @@ export function CompaniesTable({ companies, lookup, unit, vessels = [], typesOf,
             <col style={{ width: '24%' }} /><col style={{ width: 112 }} />{certified ? <col style={{ width: 172 }} /> : null}
             <col style={{ width: '10%' }} /><col style={{ width: '18%' }} /><col style={{ width: '15%' }} /><col style={{ width: 84 }} /><col style={{ width: onEdit ? 112 : 56 }} />
           </colgroup>
-          <thead><tr>{sort.th('Company', (c) => c.name)}{sort.th('Status', (c) => companyState(c))}{certified ? sort.th(certified.office ? 'Office certificate' : 'Certified', (c) => (certified.office ? certRank(certified.office(c)) : fleetOf(c).filter((v) => certified.ship(v).yes).length)) : null}{sort.th('Country', (c) => c.country)}{sort.th('Contact', (c) => (c.contacts?.find((x) => x.main) ?? c.contacts?.[0])?.name)}{sort.th('Owner', (c) => ownersOf(fleetOf(c))[0])}{sort.th(unit, (c) => fleetOf(c).length, { className: 'num' })}<th className="act pin"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr>{sort.th('Company', (c) => c.name)}{sort.th('Status', (c) => companyState(c))}{certified ? sort.th(certified.office ? 'Office certificate' : 'Certified', (c) => (certified.office ? certRank(certified.office(c)) : fleetOf(c).filter((v) => certified.ship(v).yes).length), certified.office ? { steps: ['Certified', 'Not certified'] } : {}) : null}{sort.th('Country', (c) => c.country)}{sort.th('Contact', (c) => (c.contacts?.find((x) => x.main) ?? c.contacts?.[0])?.name)}{sort.th('Owner', (c) => ownersOf(fleetOf(c))[0])}{sort.th(unit, (c) => fleetOf(c).length, { className: 'num' })}<th className="act pin"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {sort.rows(companies).slice(0, count).map((c) => {
               const main = c.contacts?.find((x) => x.main) ?? c.contacts?.[0];
@@ -201,7 +201,7 @@ function CompanyDrawer({ company: c, types, typeName, certified, unit, fleet, on
           {fleet.length ? (
             <div className="tablewrap">
               <table>
-                <thead><tr>{sort.th(unit.replace(/s$/, ''), (v) => v.name)}{certified ? sort.th('Certified', (v) => certRank(certified.ship(v))) : null}{sort.th('Owner', (v) => v.owner)}{sort.th('Contact', (v) => (v.contacts?.find((x) => x.main) ?? v.contacts?.[0])?.name)}{shipContacts ? <th><span className="sr-only">Actions</span></th> : null}</tr></thead>
+                <thead><tr>{sort.th(unit.replace(/s$/, ''), (v) => v.name)}{certified ? sort.th('Certified', (v) => certRank(certified.ship(v)), { steps: ['Certified', 'Not certified'] }) : null}{sort.th('Owner', (v) => v.owner)}{sort.th('Contact', (v) => (v.contacts?.find((x) => x.main) ?? v.contacts?.[0])?.name)}{shipContacts ? <th><span className="sr-only">Actions</span></th> : null}</tr></thead>
                 <tbody>
                   {sort.rows(fleet).map((v) => {
                     const k = v.contacts?.find((x) => x.main) ?? v.contacts?.[0];

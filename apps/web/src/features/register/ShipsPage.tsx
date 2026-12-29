@@ -270,7 +270,7 @@ export function ShipsPage({ scheme }: { scheme: SchemeKey }) {
       </ListToolbar>
       <div className="tablewrap rl">
         <table className="ux-ships">
-          <thead><tr>{sort.th(S.unit, (v) => v.name)}{sort.th('Company', (v) => companyOf(v)?.name ?? v.company)}{seesCerts ? sort.th('Certificate', (v) => certRank(cert.ship(v))) : null}{sort.th('Contacts', (v) => contactsOf(v).length)}<th className="pin"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr>{sort.th(S.unit, (v) => v.name)}{sort.th('Company', (v) => companyOf(v)?.name ?? v.company)}{seesCerts ? sort.th('Certificate', (v) => certRank(cert.ship(v)), { steps: ['Certified', 'Not certified'] }) : null}{sort.th('Contacts', (v) => contactsOf(v).length)}<th className="pin"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {sort.rows(matches).slice(0, count).map((v) => {
               const rv = v as RegisterVessel;

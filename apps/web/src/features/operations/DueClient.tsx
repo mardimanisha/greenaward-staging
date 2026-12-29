@@ -14,7 +14,7 @@ import { useWorkspace } from '@/lib/platform';
 import { routes } from '@/lib/routes';
 
 /** Inland: whether the client was reminded and applied again or confirmed, which is needed before the inspection is planned. */
-export function ClientCell({ r, scheme, edit }: { r: DueRow; scheme: SchemeKey; edit: boolean }) {
+export function ClientState({ r, scheme, edit }: { r: DueRow; scheme: SchemeKey; edit: boolean }) {
   const { sd, user, toast } = useWorkspace(scheme);
   const { ops, save } = useOps();
   const c = confirmOf(r, sd.applications, ops);
@@ -23,7 +23,7 @@ export function ClientCell({ r, scheme, edit }: { r: DueRow; scheme: SchemeKey; 
   const put = (patch: ClientConfirm, text: string) => { save((o) => ({ ...o, clientConfirm: { ...o.clientConfirm, [key]: { ...o.clientConfirm?.[key], ...patch } } })); toast(text); };
   const undo = () => save((o) => { const all = { ...o.clientConfirm }; if (own?.confirmedOn) all[key] = { askedOn: own.askedOn, askedBy: own.askedBy }; else delete all[key]; return { ...o, clientConfirm: all }; });
   return (
-    <td>
+    <div>
       <span className={`pill status ${CONFIRM_TONE[c.state]}`}>{c.state}</span>
       {c.state !== 'Not asked yet' ? (
         <div className="small muted">
@@ -37,9 +37,11 @@ export function ClientCell({ r, scheme, edit }: { r: DueRow; scheme: SchemeKey; 
           {own?.askedOn || own?.confirmedOn ? <button className="btn sm ghost" aria-label={`Undo for ${r.vessel.name}`} onClick={undo}>Undo</button> : null}
         </div>
       ) : null}
-    </td>
+    </div>
   );
 }
+
+export const ClientCell = (p: Parameters<typeof ClientState>[0]) => <td><ClientState {...p} /></td>;
 
 /** Internal comments of inspectors and certification about the next inspection of one ship. */
 export function CommentsDialog({ scheme, vesselId, edit, onClose }: { scheme: SchemeKey; vesselId: string; edit: boolean; onClose: () => void }) {

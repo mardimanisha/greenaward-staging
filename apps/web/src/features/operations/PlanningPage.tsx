@@ -97,7 +97,7 @@ export function PlanningPage({ scheme }: { scheme: SchemeKey }) {
       {tab === 'due' ? (
         <div className="tablewrap">
           <table>
-            <thead><tr>{dueSort.th(S.unit, (r) => r.vessel.name)}{dueSort.th('Port', (r) => r.port)}{dueSort.th('Type', (r) => r.kind)}{dueSort.th('Due', (r) => r.due)}{dueSort.th('Certificate issued', (r) => r.last)}{dueSort.th('Status', (r) => `${DUE_STATES[scheme].indexOf(dueState(r))} ${dueStatus(r).label}`)}{dueSort.th('Planning', (r) => r.planned?.date)}</tr></thead>
+            <thead><tr>{dueSort.th(S.unit, (r) => r.vessel.name)}{dueSort.th('Port', (r) => r.port)}{dueSort.th('Type', (r) => r.kind)}{dueSort.th('Due', (r) => r.due)}{dueSort.th('Certificate issued', (r) => r.last)}{dueSort.th('Status', (r) => `${DUE_STATES[scheme].indexOf(dueState(r))} ${dueStatus(r).label}`, { steps: DUE_STATES[scheme] })}{dueSort.th('Planning', (r) => r.planned?.date)}</tr></thead>
             <tbody>
               {dueSort.rows(due).map((r) => {
                 const mine = r.proposals.find((p) => p.by === user.name);

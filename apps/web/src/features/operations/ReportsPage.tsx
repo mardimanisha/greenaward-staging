@@ -66,7 +66,7 @@ export function ReportsPage({ scheme }: { scheme: SchemeKey }) {
       </ListToolbar>
       <div className="tablewrap">
         <table className="ux-reports">
-          <thead><tr>{sort.th(S.audit, (a) => S.vessels.find((x) => x.id === a.vesselId)?.name)}{sort.th('Status', (a) => statusLabel(a.status))}{kinds.map((k) => <Fragment key={k}>{sort.th(HEAD[k], (a) => { const d = docState(a, k, stateOf(a)[DOC_STATE_KEY[k]]); return `${ORDER.indexOf(d.key)} ${d.date ?? ''}`; })}</Fragment>)}</tr></thead>
+          <thead><tr>{sort.th(S.audit, (a) => S.vessels.find((x) => x.id === a.vesselId)?.name)}{sort.th('Status', (a) => statusLabel(a.status))}{kinds.map((k) => <Fragment key={k}>{sort.th(HEAD[k], (a) => { const d = docState(a, k, stateOf(a)[DOC_STATE_KEY[k]]); return `${ORDER.indexOf(d.key)} ${d.date ?? ''}`; }, { steps: ['Not started', 'Sent'] })}</Fragment>)}</tr></thead>
           <tbody>
             {sort.rows(rows).map((a) => {
               const v = S.vessels.find((x) => x.id === a.vesselId);

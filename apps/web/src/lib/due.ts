@@ -81,12 +81,12 @@ export function dueStatus(r: DueRow): { label: string; tone: string } {
 }
 
 /**
- * What a row opens: the planned survey or inspection, otherwise the ship's own page. Who has no access to that page plans
+ * What a row opens: the planned survey or inspection, otherwise the ship's own page, which starts with the next step to take. Who has no access to that page plans
  * the ship from here, or finds it in the register. Nobody is sent to a page that is closed to them.
  */
 export function dueTarget(scheme: SchemeKey, user: Parameters<typeof canOpen>[0] & Parameters<typeof seesAudit>[0], r: DueRow): string | undefined {
   if (r.planned && seesAudit(user, r.planned)) return routes.brief(scheme, r.planned.id);
-  if (canOpen(user, 'vessel')) return routes.vesselReport(scheme, r.vessel.id, 'history');
+  if (canOpen(user, 'vessel')) return `${routes.vesselReport(scheme, r.vessel.id, 'history')}&from=due`;
   if (!r.planned && can(user, 'audits.plan')) return routes.newAudit(scheme, r.vessel.id);
   return canOpen(user, 'ships') ? routes.ships(scheme, r.vessel.name) : undefined;
 }

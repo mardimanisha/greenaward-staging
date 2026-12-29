@@ -88,7 +88,7 @@ export function GhgFollowUp({ scheme, certs, edit, busy, vesselName, onLabel }: 
       </ListToolbar>
       <div className="tablewrap">
         <table>
-          <thead><tr>{sort.th(S.unit, vesselName)}{sort.th('Certificate', (c) => c.no)}{sort.th('Certified on', (c) => c.issued)}{sort.th('GHG label', (c) => c.ghg)}{sort.th('Follow-up', (c) => GHG_STEPS.indexOf(ghgStepOf(c, ops)))}{sort.th('Note', (c) => ops.ghgFollow[c.id]?.note)}</tr></thead>
+          <thead><tr>{sort.th(S.unit, vesselName)}{sort.th('Certificate', (c) => c.no)}{sort.th('Certified on', (c) => c.issued)}{sort.th('GHG label', (c) => c.ghg)}{sort.th('Follow-up', (c) => GHG_STEPS.indexOf(ghgStepOf(c, ops)), { steps: GHG_STEPS })}{sort.th('Note', (c) => ops.ghgFollow[c.id]?.note)}</tr></thead>
           <tbody>
             {sort.rows(shown).map((c) => {
               const f = ops.ghgFollow[c.id];

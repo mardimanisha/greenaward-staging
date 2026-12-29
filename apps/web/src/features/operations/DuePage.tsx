@@ -40,12 +40,11 @@ export function DuePage({ scheme }: { scheme: SchemeKey }) {
   const pick = <T extends string>(v: string | null, ok: readonly T[], d: T) => (v && (ok as readonly string[]).includes(v) ? v as T : d);
   const inland = scheme === 'inland';
   const states = DUE_STATES[scheme];
-  /* Opened from the menu the page starts with what is due; a link from the dashboard brings its own filters. */
-  const linked = ['when', 'type', 'state'].some((k) => params.get(k));
+  /* The page starts with every status; a link from the dashboard brings its own filters. */
   const [f, setF] = useState<DueFilter>(() => ({
     when: (params.get('when') ?? '').split(',').filter((w): w is DueWhen => DUE_WHEN.some((x) => x.id === w)),
     type: pick(params.get('type'), ['all', ...types.map((t) => t.code)], 'all'),
-    state: pick(params.get('state'), ['all', ...states], (linked ? 'all' : 'Due') as 'all' | DueState),
+    state: pick(params.get('state'), ['all', ...states], 'all' as 'all' | DueState),
   }));
   const [q, setQ] = useState('');
   /* Inland: the kind of vessel, and whether the client confirmed the next inspection. */
@@ -129,8 +128,8 @@ export function DuePage({ scheme }: { scheme: SchemeKey }) {
             {sort.th('Due', (r) => r.due)}
             {sort.th(`${what} window`, (r) => r.windowTo, { extra: <WindowHelp scheme={scheme} /> })}
             {sort.th('Certificate issued', (r) => r.last)}
-            {sort.th('Status', (r) => `${states.indexOf(dueState(r))} ${dueStatus(r).label}`)}
-            {inland ? <>{sort.th('Client confirmation', (r) => CONFIRM_STATES.indexOf(client(r).state), { title: 'The client applies again or confirms before the inspection is planned' })}{sort.th('Internal comments', (r) => comments(r).length)}</> : null}
+            {sort.th('Status', (r) => `${states.indexOf(dueState(r))} ${dueStatus(r).label}`, { steps: states })}
+            {inland ? <>{sort.th('Client confirmation', (r) => CONFIRM_STATES.indexOf(client(r).state), { steps: CONFIRM_STATES, title: 'The client applies again or confirms before the inspection is planned' })}{sort.th('Internal comments', (r) => comments(r).length)}</> : null}
           </tr></thead>
           <tbody>
             {sort.rows(shown).slice(0, rows.shown).map((r) => {

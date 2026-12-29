@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { apiDownload } from '@gaf/auth';
 import { severityLabel, type SchemeKey } from '@gaf/checklist-schema';
+import { NextStep } from './NextStep';
 import { useSort } from '@/components/useSort';
 import { PageHead } from '@/components/PageHead';
 import { ShareDialog } from '@/components/ShareDialog';
@@ -65,7 +66,8 @@ export function VesselReportPage({ scheme }: { scheme: SchemeKey }) {
     return () => { live = false; };
   }, [remote, id, results]);
 
-  const back = results ? { href: routes.statistics(scheme), label: 'reporting' } : { href: routes.certificates(scheme), label: 'certificates' };
+  /* Opened from Due and overdue: back to that list. */
+  const back = qs.get('from') === 'due' ? { href: routes.due(scheme), label: 'due and overdue' } : results ? { href: routes.statistics(scheme), label: 'reporting' } : { href: routes.certificates(scheme), label: 'certificates' };
   const data = remote ? (server?.id === id ? server : null) : local;
   if (!can(user, 'results.view') && !can(user, 'audits.viewAll') && !can(user, 'certificates.view')) return <div className="card empty">Your role does not include {S.unit.toLowerCase()} reports. <Link href={routes.dashboard(scheme)}>Go to the dashboard</Link></div>;
   if (remote && !data) return <div className="card empty" role="status">Loading the report…</div>;
@@ -111,6 +113,7 @@ export function VesselReportPage({ scheme }: { scheme: SchemeKey }) {
         <button className="btn" onClick={() => window.print()}>Print or save as PDF</button>
         <button className="btn primary" onClick={() => (remote ? setSharing(true) : toast('The preview has no client contacts to email. Sharing works after you sign in.'))}>Share with client</button>
       </PageHead>
+      <NextStep scheme={scheme} vesselId={id} />
       <div className="toolbar">
         <div className="seg" role="tablist" aria-label="Report">
           {tabs.map((t) => (

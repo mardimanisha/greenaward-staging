@@ -198,7 +198,7 @@ export function ShipWastePage({ scheme }: { scheme: SchemeKey }) {
           <div className="tablewrap">
             <table className="co-table ww-table">
               <colgroup><col style={{ width: '15%' }} /><col style={{ width: '8%' }} /><col style={{ width: '16%' }} /><col style={{ width: 118 }} /><col style={{ width: 118 }} /><col style={{ width: 138 }} /><col style={{ width: 160 }} /><col style={{ width: '9%' }} /><col style={{ width: 112 }} /></colgroup>
-              <thead><tr>{sort.th('Ship', shipName)}{sort.th('IMO', (r) => r.imo)}{sort.th('Company', (r) => r.company)}{sort.th('Issue date', (r) => r.issued)}{sort.th('Expiry date', (r) => r.validUntil)}{sort.th('Status', (r) => ['valid', 'expiring', 'expired'].indexOf(r.state))}{sort.th('Criteria met', (r) => r.met.length)}{sort.th('On the lists', (r) => (listed.some((x) => x.id === r.id) ? 0 : 1))}<th><span className="sr-only">Details</span></th></tr></thead>
+              <thead><tr>{sort.th('Ship', shipName)}{sort.th('IMO', (r) => r.imo)}{sort.th('Company', (r) => r.company)}{sort.th('Issue date', (r) => r.issued)}{sort.th('Expiry date', (r) => r.validUntil)}{sort.th('Status', (r) => ['valid', 'expiring', 'expired'].indexOf(r.state), { steps: ['Valid', 'Expired'] })}{sort.th('Criteria met', (r) => r.met.length)}{sort.th('On the lists', (r) => (listed.some((x) => x.id === r.id) ? 0 : 1), { steps: ['Listed', 'Not listed'] })}<th><span className="sr-only">Details</span></th></tr></thead>
               <tbody>
                 {sort.rows(shown).slice(0, rows.shown).map((r) => (
                   <tr key={r.id}>

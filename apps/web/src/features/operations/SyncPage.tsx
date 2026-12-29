@@ -75,7 +75,7 @@ export function SyncPage({ scheme }: { scheme: SchemeKey }) {
           </div>
           <div className="tablewrap" style={{ marginTop: 16 }}>
             <table>
-              <thead><tr>{sort.th(S.audit, (a) => S.vessels.find((x) => x.id === a.vesselId)?.name)}{sort.th('Date', (a) => a.date)}{sort.th('Status', (a) => statusLabel(a.status))}{sort.th('Answered', (a) => Object.values(a.answers).filter((x) => x?.v).length)}{remote ? sort.th('Waiting to be sent', (a) => queue.groups[a.id] ?? 0) : null}{sort.th('On this device', (a) => (remote || kept(a.id, a.date) ? 0 : 1))}</tr></thead>
+              <thead><tr>{sort.th(S.audit, (a) => S.vessels.find((x) => x.id === a.vesselId)?.name)}{sort.th('Date', (a) => a.date)}{sort.th('Status', (a) => statusLabel(a.status))}{sort.th('Answered', (a) => Object.values(a.answers).filter((x) => x?.v).length)}{remote ? sort.th('Waiting to be sent', (a) => queue.groups[a.id] ?? 0) : null}{sort.th('On this device', (a) => (remote || kept(a.id, a.date) ? 0 : 1), { steps: ['Saved here', 'Not saved here'] })}</tr></thead>
               <tbody>
                 {sort.rows(mine).map((a) => {
                   const v = S.vessels.find((x) => x.id === a.vesselId);

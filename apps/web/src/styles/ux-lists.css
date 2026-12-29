@@ -82,3 +82,19 @@ tr.click:hover td.ux-chev{color:var(--brand-ink)}
   .tablewrap.rl .th-sort{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);white-space:nowrap}
   .tablewrap.rl :is(.th-sort.asc,.th-sort.desc){border-color:var(--brand)}
 }
+.th-name{display:grid;justify-items:start}
+.th-name small{font-size:11px;font-weight:500;white-space:nowrap;text-transform:none}
+.sort-item{display:flex;align-items:center;gap:8px;width:100%;cursor:pointer}
+.sort-item.on{color:var(--brand-ink);font-weight:600}
+.sort-tick{width:14px;height:14px;flex:none;display:inline-grid;place-items:center}
+
+/* ---------- Next step on a ship that is due (NextStep) ---------- */
+.next-step{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding:16px 18px;margin-bottom:16px;border-left:4px solid var(--brand)}
+.next-step h2{margin:0 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.next-step p{margin:0;font-size:14px}
+.next-step p+p{margin-top:4px}
+.ns-main{flex:1 1 300px;min-width:0}
+.ns-window{flex:0 1 220px}
+.ns-act{display:flex;flex-wrap:wrap;gap:8px}
+/* Due and overdue: a long status takes two lines, so the column is not cut off on a small laptop. */
+@media (min-width:641px) and (max-width:1500px){.ux-due td .pill.status{white-space:normal;max-width:120px;text-align:left}}

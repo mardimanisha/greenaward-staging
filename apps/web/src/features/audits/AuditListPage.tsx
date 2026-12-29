@@ -100,7 +100,7 @@ function AuditList({ scheme }: { scheme: SchemeKey }) {
       </ListToolbar>
       <div className="tablewrap rl">
         <table className="ux-audits">
-          <thead><tr>{sort.th('Reference', (a) => a.ref)}{sort.th(S.unit, (a) => vesselOf(a.vesselId)?.name)}{sort.th(`${S.audit} type`, (a) => atName(S, a.auditType))}{sort.th(scheme === 'sea' ? 'Auditor or surveyor' : S.person, (a) => a.person)}{sort.th('Date', (a) => a.date)}{sort.th('Progress', (a) => { const r = scoreOf(a); return r.total ? r.answered / r.total : 0; })}{showScore ? sort.th('Result', (a) => { const r = scoreOf(a); return r.answered ? shortResult(r.result) : null; }) : null}{sort.th('Status', (a) => STATUSES.indexOf(a.status))}<th aria-label="Open" /></tr></thead>
+          <thead><tr>{sort.th('Reference', (a) => a.ref)}{sort.th(S.unit, (a) => vesselOf(a.vesselId)?.name)}{sort.th(`${S.audit} type`, (a) => atName(S, a.auditType))}{sort.th(scheme === 'sea' ? 'Auditor or surveyor' : S.person, (a) => a.person)}{sort.th('Date', (a) => a.date)}{sort.th('Progress', (a) => { const r = scoreOf(a); return r.total ? r.answered / r.total : 0; })}{showScore ? sort.th('Result', (a) => { const r = scoreOf(a); return r.answered ? shortResult(r.result) : null; }) : null}{sort.th('Status', (a) => STATUSES.indexOf(a.status), { steps: STATUSES.map(statusLabel) })}<th aria-label="Open" /></tr></thead>
           <tbody>
             {sort.rows(rows).map((a) => {
               const v = vesselOf(a.vesselId)!;
