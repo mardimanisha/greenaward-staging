@@ -102,6 +102,8 @@ export function useSort<T>() {
   return {
     /** Whether a column is chosen: the list is then not in its own order. */
     on: !!by,
+    /** The name of the chosen column. */
+    col: by?.col ?? null,
     th: (col: string, get: Get<T>, { extra, label, steps, ...rest }: ThOptions = {}) => {
       cols.set(col, get);
       const mine = by?.col === col ? by : null;

@@ -32,6 +32,9 @@ function shortTitle(text: string) {
   return first.length > 90 ? `${first.slice(0, 88).trimEnd()}…` : first;
 }
 
+/** The year and number of an audit reference before its kind, so SUR-2026-0103 comes before OFF-2026-0104. */
+const numberOf = (ref: string) => ref.replace(/^([A-Za-z]+)-(.+)$/, '$2 $1');
+
 export function FindingsPage({ scheme }: { scheme: SchemeKey }) {
   const { S, sd, ix, user, update, toast, remote } = useWorkspace(scheme);
   const router = useRouter();
@@ -62,11 +65,13 @@ export function FindingsPage({ scheme }: { scheme: SchemeKey }) {
   const statePool = base.filter((r) => sev === 'all' || r.severity === sev);
   const shown = sevPool.filter((r) => sev === 'all' || r.severity === sev).sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
   const sort = useSort<FindingRow>();
-  const listOf = (items: FindingRow[]): { audit: FindingRow['audit'] | null; items: FindingRow[] }[] => (sort.on ? [{ audit: null, items }] : groups);
-  /* Grouped by audit, newest audit first. */
-  const groups = [...new Map(shown.map((r) => [r.audit.id, r.audit])).values()]
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .map((a) => ({ audit: a, items: shown.filter((r) => r.audit.id === a.id) }));
+  /* Grouped by audit: newest audit first, or by audit number when sorted by Finding. Any other column gives one list. */
+  const listOf = (items: FindingRow[]): { audit: FindingRow['audit'] | null; items: FindingRow[] }[] => {
+    if (sort.on && sort.col !== 'Finding') return [{ audit: null, items }];
+    const audits = [...new Map(items.map((r) => [r.audit.id, r.audit])).values()];
+    if (!sort.on) audits.sort((a, b) => b.date.localeCompare(a.date));
+    return audits.map((a) => ({ audit: a, items: items.filter((r) => r.audit.id === a.id) }));
+  };
   const filtered = !!(shipId || auditId || needle || sev !== 'all' || state !== 'all');
   const clear = () => { setShipId(''); setAuditId(''); setQ(''); setSev('all'); setState('all'); };
   const canClose = remote && can(user, 'audits.review');
@@ -108,9 +113,9 @@ export function FindingsPage({ scheme }: { scheme: SchemeKey }) {
       </ListToolbar>
       <div className="tablewrap rl">
         <table className="ux-findings">
-          <thead><tr>{sort.th('Finding', (r) => r.title)}{sort.th('Severity', (r) => ORDER[r.severity], { steps: ['Critical', 'Improvement note'] })}{sort.th('Status', (r) => STATUSES.indexOf(statusOf(r)), { steps: STATUSES })}{sort.th('Action due', (r) => (statusOf(r) === 'Closed' ? null : dueOf(r)))}{sort.th('Owner', (r) => r.vessel.company)}{canClose ? <th><span className="sr-only">Actions</span></th> : null}<th aria-label="Open" /></tr></thead>
+          <thead><tr>{sort.th('Finding', (r) => numberOf(r.audit.ref), { steps: [`Lowest ${S.audit.toLowerCase()} number`, `Highest ${S.audit.toLowerCase()} number`] })}{sort.th('Severity', (r) => ORDER[r.severity], { steps: ['Critical', 'Improvement note'] })}{sort.th('Status', (r) => STATUSES.indexOf(statusOf(r)), { steps: STATUSES })}{sort.th('Action due', (r) => (statusOf(r) === 'Closed' ? null : dueOf(r)))}{sort.th('Owner', (r) => r.vessel.company)}{canClose ? <th><span className="sr-only">Actions</span></th> : null}<th aria-label="Open" /></tr></thead>
           <tbody>
-            {/* Sorted by a column: one list over all audits, each finding naming its own. */}
+            {/* Sorted by a column other than Finding: one list over all audits, each finding naming its own. */}
             {listOf(sort.rows(shown)).map(({ audit, items }) => {
               const shut = !!audit && folded.has(audit.id);
               return (
