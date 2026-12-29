@@ -65,7 +65,7 @@ test('simulating no connection keeps answers on the device', async ({ page }) =>
   await preview(page, 'surveyor', 'inland');
   await inlandSheet(page);
   await page.getByRole('button', { name: /simulate going offline/i }).click();
-  await expect(page.getByRole('status').filter({ hasText: /offline/i }).first()).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: /you are offline/i })).toBeVisible();
   await page.getByRole('button', { name: /reconnect|go online|back online/i }).first().click();
   await expect(page.getByRole('status').filter({ hasText: /online/i }).first()).toBeVisible();
 });

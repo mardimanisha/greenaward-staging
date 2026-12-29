@@ -4,7 +4,7 @@
 .sheet-title{position:relative;align-items:flex-start}
 .sheet-back-text,.sheet-sub,.sheet-more{display:none}
 .sheet-actions{align-items:flex-start}
-.sheet-fill{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.sheet-fill{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .submit-wrap{display:inline-flex;align-items:center;gap:6px}
 .submit-wrap .btn{display:inline-flex;align-items:center;gap:6px}
 .sheet-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
@@ -13,8 +13,6 @@
 .sheet-tabs .on{color:var(--brand-ink);border-bottom-color:var(--brand);font-weight:650}
 .sheet-tab-n{font-size:12px;color:var(--muted);font-weight:500}
 .sheet-tools .st-right{margin-left:auto}
-.sheet-saved{display:inline-flex;align-items:center;gap:5px;color:var(--good);font-size:13px;white-space:nowrap}
-.sheet-saved.bad{color:var(--warn);font-weight:600}
 .menubtn{position:relative}
 .menubtn>.btn{display:inline-flex;align-items:center;gap:6px}
 /* Under its button, lined up with the button's right edge. */
@@ -117,8 +115,7 @@
   .sheet-actions:empty{display:none}
   .sheet-tools{gap:8px}
   .sheet-tools .st-group:first-child{flex:1 1 100%;flex-wrap:nowrap;align-items:center}
-  .sheet-tools .st-right{margin-left:0;order:-1}
-  .sheet-tools .st-right .btn,.sheet-tools .st-right .menubtn{display:none}
+  .sheet-tools .st-right{display:none}
   .attention-seg{display:flex;flex:1;min-width:0}
   .attention-seg button{flex:1;min-height:40px}
   .attention-seg .seg-open{display:none}

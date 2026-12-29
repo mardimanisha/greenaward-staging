@@ -307,7 +307,7 @@ a.mine-row>svg{flex:none;color:var(--brand-ink)}
 .ans{font-weight:600;border-color:var(--field-line)}
 .ans.on.no{background:var(--red);border-color:var(--red)}
 .q-ico{border-radius:50%;border-color:var(--field-line)}
-.qh ins,.sheet-saved{color:var(--good)}
+.qh ins{color:var(--good)}
 .score .kv .num{white-space:normal}
 .score .tot-ring .kv,.score .tot-ring~.kv{padding-left:2px;padding-right:2px}
 @container sheet (min-width:480px){

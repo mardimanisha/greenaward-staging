@@ -101,8 +101,6 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
   /* Complete elements fold to one line, except those opened by hand or answered in this visit (UX spec E3). */
   const [openEls, setOpenEls] = useState<Record<string, boolean>>({});
   const [touchedEls, setTouchedEls] = useState<Set<string>>(() => new Set());
-  /* When this person last changed an answer, for "Saved 10:42" in the toolbar. */
-  const [savedAt, setSavedAt] = useState<Date | null>(null);
   const docs = useAuditDocuments(scheme);
   const contentRef = useRef<HTMLDivElement>(null);
   const scoreRef = useRef<HTMLDivElement>(null);
@@ -198,7 +196,6 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
       toast(`${patch.asked ? 'Who was asked' : 'An improvement note'} cannot be saved yet.`, 'error');
       return;
     }
-    setSavedAt(new Date());
     const tq = ix.q.get(qid);
     if (tq && !touchedEls.has(elKey(tq))) setTouchedEls((x) => new Set(x).add(elKey(tq)));
     const next = { ...(audit.answers[qid] ?? {}), ...patch };
@@ -422,11 +419,6 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
     ...(scheme === 'inland' ? [['Location', place || 'Not set'] as [string, string]] : []),
     ['Status', statusLabel(audit.status)], ...(cl ? [['Checklist', `${cl.name} v${cl.version}`] as [string, string]] : []),
   ];
-  const saved = filler ? (
-    <span role="status" className={`sheet-saved${online ? '' : ' bad'}`}>
-      {online ? <><Icon n="check" s={14} />{savedAt ? t('sheet.savedAt', { time: savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : t(remote ? 'sheet.saved' : 'sheet.savedOffline')}</> : t('sheet.offlineQueued', { n: queue })}
-    </span>
-  ) : null;
 
   const attentionList = (compact: boolean) => (
     <div className="qlist">
@@ -557,18 +549,6 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
               <div className="sheet-sub small muted">{atName(S, audit.auditType)} · <span className="mono">{audit.ref}</span></div>
             </div>
             <div className="sheet-actions">
-              {!readOnly ? (
-                <div className="sheet-fill">
-                  <span className="submit-wrap">
-                    <button className={`btn ${complete ? 'primary' : 'submit-locked'}`} aria-disabled={!complete} aria-describedby={complete ? undefined : 'submit-why'}
-                      onClick={() => { if (complete) setConfirm(true); }}>
-                      {!complete ? <Icon n="lock" s={14} /> : null}
-                      {t('sheet.submit')}
-                    </button>
-                    {!complete ? <><InfoTip label={t('sheet.submitWhy')} align="end">{t('sheet.submitWhen', { n: r.total })}</InfoTip><span id="submit-why" className="sr-only">{t('sheet.submitWhen', { n: r.total })}</span></> : null}
-                  </span>
-                </div>
-              ) : null}
               {audit.status === 'Submitted' && can(user, 'audits.review') ? (
                 <>
                   <button className="btn" onClick={() => setReturning(true)}>Return to {who.toLowerCase()}</button>
@@ -593,8 +573,19 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
             <div className="sheet-tools">
               <div className="st-group">{filterSeg}<ScoringHelp sea={scheme === 'sea'} label={t('sheet.scoringHelp')} /></div>
               <div className="st-group st-right">
-                {saved}
                 {canMove ? <button className="btn" onClick={() => setMoving(true)}>{t('sheet.changeDate')}</button> : null}
+                {!readOnly ? (
+                  <div className="sheet-fill">
+                    <span className="submit-wrap">
+                      <button className={`btn ${complete ? 'primary' : 'submit-locked'}`} aria-disabled={!complete} aria-describedby={complete ? undefined : 'submit-why'}
+                        onClick={() => { if (complete) setConfirm(true); }}>
+                        {!complete ? <Icon n="lock" s={14} /> : null}
+                        {t('sheet.submit')}
+                      </button>
+                      {!complete ? <><InfoTip label={t('sheet.submitWhy')} align="end">{t('sheet.submitWhen', { n: r.total })}</InfoTip><span id="submit-why" className="sr-only">{t('sheet.submitWhen', { n: r.total })}</span></> : null}
+                    </span>
+                  </div>
+                ) : null}
                 <MenuButton label={t('sheet.print')} icon="printer" items={[{ label: t('sheet.printFilled'), onSelect: () => printSheet(false) }, { label: t('sheet.printBlank'), onSelect: () => printSheet(true) }]} />
               </div>
             </div>
