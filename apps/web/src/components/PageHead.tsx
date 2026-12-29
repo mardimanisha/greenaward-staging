@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, type ReactNode } from 'react';
 import { BackLink } from './BackLink';
-import type { IconName } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { InfoTip } from './InfoTip';
 import { usePageTitle } from './use-page-title';
 import { canOpen, PAGE_SCHEME } from '@/lib/access';
@@ -56,11 +56,11 @@ export function PageHead({ title, sub, status, back, children, admin, crumb, her
             {trail.map((c) => (
               <Fragment key={c.label}>
                 {c.href ? <Link href={c.href}>{c.label}</Link> : <span>{c.label}</span>}
-                <span className="ph-sep" aria-hidden="true">→</span>
+                <span className="ph-sep" aria-hidden="true"><Icon n="caretR" s={14} /></span>
               </Fragment>
             ))}
             {/* A ship's report needs the ship in its address, so its own name is not a link. */}
-            {page === 'vessel' ? <b aria-current="page">{title}</b> : <Link href={path.endsWith('/') ? path : `${path}/`} aria-current="page"><b>{title}</b></Link>}
+            {page === 'vessel' ? <span aria-current="page">{title}</span> : <Link href={path.endsWith('/') ? path : `${path}/`} aria-current="page">{title}</Link>}
           </nav>
         ) : null}
         <div className="ph-title">

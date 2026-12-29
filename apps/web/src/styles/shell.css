@@ -140,8 +140,6 @@ main.page:focus{outline:none}
 
 /* ---- Shared UI kit (UX implementation spec, Dec 2026) ---- */
 /* Page header: breadcrumb above the title, help behind an (i), one status line */
-.ph-crumb{font-size:13px;color:var(--muted);margin-bottom:4px}
-.ph-crumb b{color:var(--ink);font-weight:600}
 .ph-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ph-status{color:var(--muted);margin-top:4px;font-size:14px}
 .ph-status b{color:var(--ink)}
