@@ -33,7 +33,7 @@ function withWasteFrom(records: WasteRecord[], a: Application): WasteRecord[] {
   return [...records, newWaste({ id: `sw-${a.id}`, imo: ship.number, name: ship.name, type: ship.type, company: a.company, applicationRef: a.ref, certificate: 'none' }, TODAY)];
 }
 
-/** The tabs: ship certification, the Ship Waste module (seagoing only) and companies. */
+/** The tabs, in order: ship certification, companies and the Ship Waste module (seagoing only). */
 type View = 'ship' | 'waste' | 'company';
 type StatusFilter = 'open' | 'all' | 'closed' | ApplicationStatus;
 /** "All open" first (the inbox), then each open status, the closed ones, and every application. */
@@ -159,7 +159,7 @@ export function ApplicationsPage({ scheme }: { scheme: SchemeKey }) {
       <PageHead icon="inbox" title="Applications" sub={`${remote ? `${S.units} that asked to join Green Award.` : `${S.units} and companies that asked to join Green Award.`} Each starts with the initial review. ${help}`} />
       {remote && !wasteTab ? null : (
         <div className="ux-tabs" role="tablist" aria-label="Application type">
-          {([['ship', S.units], ...(wasteTab ? [['waste', 'Ship waste module']] : []), ...(remote ? [] : [['company', 'Companies']])] as [View, string][]).map(([v, name]) => (
+          {([['ship', S.units], ...(remote ? [] : [['company', 'Companies']]), ...(wasteTab ? [['waste', 'Ship waste module']] : [])] as [View, string][]).map(([v, name]) => (
             <button key={v} type="button" role="tab" aria-selected={tab === v} className={tab === v ? 'on' : ''} onClick={() => setTab(v)}>{name}<span className="lt-n">{openCount(v)}</span></button>
           ))}
         </div>
