@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { FieldTip } from '@/components/InfoTip';
 import { Modal } from '@/components/Modal';
 
 /** Sends a submitted audit back. The reason is required, because it is what the auditor sees on the sheet. */
@@ -18,7 +19,7 @@ export function ReturnDialog({ person, who, audit, onClose, onReturn }: {
       <div className="field">
         <label htmlFor="return-note">What has to be corrected?</label>
         <textarea className="input" id="return-note" rows={4} maxLength={2000} aria-describedby="return-help" value={note} onChange={(e) => setNote(e.target.value)} />
-        <span className="hint" id="return-help">{person || `The ${who.toLowerCase()}`} sees this on the {audit} sheet. No email is sent, and the client is not told.</span>
+        <FieldTip id="return-help">{person || `The ${who.toLowerCase()}`} sees this on the {audit} sheet. No email is sent, and the client is not told.</FieldTip>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button className="btn" onClick={onClose}>Cancel</button>

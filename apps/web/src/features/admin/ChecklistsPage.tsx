@@ -54,7 +54,7 @@ export function ChecklistsPage({ scheme }: { scheme: SchemeKey }) {
     toast(`${f.latest.name} is deleted. You find it with its history under Deleted.`);
   };
   const askRemove = (f: Family) => {
-    if (remote && !sd.checklistTools) return toast('A checklist cannot be deleted by signed-in staff yet: it needs the next update of the Green Award service.', 'error');
+    if (remote && !sd.checklistTools) return toast('A checklist cannot be deleted yet.', 'error');
     setRemoving(f);
   };
   const printBlank = (c: Checklist) => pdf.print({

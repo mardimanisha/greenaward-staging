@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { severityLabel, type SchemeKey } from '@gaf/checklist-schema';
+import { LocalOnly } from '@/components/LocalOnly';
 import { PageHead } from '@/components/PageHead';
 import { InfoTip } from '@/components/InfoTip';
 import { RowMenu } from '@/components/RowMenu';
@@ -129,7 +130,7 @@ export function RemindersPage({ scheme }: { scheme: SchemeKey }) {
       <PageHead icon="bell" title="Client reminders" sub={`The reminders clients get about their expiring certificates and the findings that are due. Set when they go out, then email each one and mark it sent.`} />
       <div className="card info-bar" style={{ marginBottom: 16 }}>
         <div className="card-h">
-          <div><h2 className="ux-h-tip">When reminders go out <InfoTip label="About sending reminders">The system does not email these by itself yet: <b>Email</b> opens a ready message to the client&apos;s addresses in your mail program. Settings and what was sent are kept in this browser until the Green Award service stores them.</InfoTip></h2><p className="small muted">{rules.certOn ? `Certificates: ${[...rules.certDays].sort((a, b) => b - a).join(', ')} days before they expire.` : 'Certificates: no reminders.'} {rules.findingOn ? `Findings: ${rules.findingDays} days before the corrective action is due.` : 'Findings: no reminder before the deadline.'} {rules.overdueOn ? 'And once the deadline has passed.' : ''}</p></div>
+          <div><h2 className="ux-h-tip">When reminders go out <InfoTip label="About sending reminders">Reminders are not sent by themselves: <b>Email</b> opens a ready message to the client&apos;s addresses in your mail program.<LocalOnly /></InfoTip></h2><p className="small muted">{rules.certOn ? `Certificates: ${[...rules.certDays].sort((a, b) => b - a).join(', ')} days before they expire.` : 'Certificates: no reminders.'} {rules.findingOn ? `Findings: ${rules.findingDays} days before the corrective action is due.` : 'Findings: no reminder before the deadline.'} {rules.overdueOn ? 'And once the deadline has passed.' : ''}</p></div>
           {edit && !draft ? <button type="button" className="btn sm" onClick={() => setDraft(rules)}>Change</button> : null}
         </div>
         {draft ? (

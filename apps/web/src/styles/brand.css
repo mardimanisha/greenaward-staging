@@ -90,17 +90,11 @@ h3{font-size:16px}
 .ph-crumb{font-size:12px;margin-bottom:2px}
 .ph-crumb a{text-decoration:none}
 .ph-crumb a:hover{text-decoration:underline}
-/* The dashboards: the day's summary in a navy band */
+/* The dashboards: the title in a navy band */
 .page-head.hero{padding:17px 24px;border-radius:18px;color:#BCD8EE;background:url(/brand/green-award-symbol-ghost.svg) right 40px top -16px/140px no-repeat,var(--side-ground) url(/brand/sea-lines.svg) center/600px}
-.page-head.hero:has(.ph-actions){background-position:right 340px top -16px,center}
 .hero h1{color:#FFFFFF}
 .hero .infotip-btn{color:#A9CAE6}
 .hero .infotip-btn:is(:hover,[aria-expanded=true]){background:rgba(255,255,255,.14);color:#FFFFFF}
-.hero .ph-status{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:8px;color:inherit;font-size:12.5px}
-.hero .ph-sep{display:none}
-.hero .ph-attn{display:inline-block;border-radius:99px;padding:3px 11px;font-weight:500;background:rgba(255,255,255,.14);color:#FFFFFF}
-.hero .ph-attn.warn{background:#FFF5E1;color:#5A3A00}
-.hero .ph-attn.bad{background:var(--red);color:#FFFFFF}
 .hero :focus-visible{outline-color:#FFFFFF}
 
 /* ---------- buttons, tabs, filters, fields ---------- */
@@ -172,11 +166,17 @@ a.btn:not(.primary){color:var(--head)}
 .todo-row .ico.warn{background:var(--warn-tint)}
 .todo-row .ico.bad{background:var(--bad-tint)}
 .todo-row{padding-top:9px;padding-bottom:9px}
-.todo-row a:not(.btn){color:var(--head)!important;text-decoration:none}
-.todo-row a:not(.btn):hover{text-decoration:underline}
+a.todo-row{color:inherit;text-decoration:none}
+a.todo-row b{color:var(--head);font-weight:600}
+a.todo-row:hover{background:var(--row-hover)}
+a.todo-row:hover b{text-decoration:underline}
+.todo-go{flex:none;display:grid;color:var(--brand-ink)}
+.todo-tabs{padding:12px 20px}
 .todo-row .when.late{font-weight:600}
-.todo-row a.btn,.ux-reports td .btn{background:var(--brand-tint);border-color:var(--brand-line);color:var(--brand-ink)}
-.mine-title>a{color:var(--head)}
+.ux-reports td .btn{background:var(--brand-tint);border-color:var(--brand-line);color:var(--brand-ink)}
+.mine-title>b{color:var(--head);font-weight:600}
+a.mine-row{color:inherit;text-decoration:none}
+a.mine-row>svg{flex:none;color:var(--brand-ink)}
 .settings-tile{border-top:4px solid var(--brand);padding:18px}
 .settings-tile .ico{width:40px;height:40px;border:0;background:var(--brand-tint)}
 .settings-tile b{font-family:var(--f-display);font-size:18px;font-weight:700;color:var(--head)}
@@ -198,7 +198,9 @@ th{font-family:var(--f-body);font-size:12px;font-weight:600;letter-spacing:0;tex
 tr.click:hover td,tr.ux-click:hover td,.co-table tbody tr:hover td,.tablewrap tbody tr:hover td.pin{background:var(--row-hover)}
 .tablewrap td a:not(.btn,.ux-doc,.assign){color:var(--brand-ink);font-weight:600;text-decoration:none}
 .tablewrap td a:not(.btn,.assign):hover{text-decoration:underline}
-.ux-rowlink,.co-name,.co-cell .p,.mine-title>a{color:var(--head)}
+.ux-rowlink,.co-name,.co-cell .p,.mine-title>b{color:var(--head);font-weight:600}
+a.mine-row{color:inherit;text-decoration:none}
+a.mine-row>svg{flex:none;color:var(--brand-ink)}
 .pill,.pill.status,.co-badge,.ux-sev,.ux-wait,.ux-doc{border-color:transparent;border-radius:99px;font-size:12px;font-weight:500;padding:3px 11px}
 .pill.neutral,.co-badge.neutral,.co-badge.ww-none,.ux-wait,.ux-sev.observation{background:var(--soft);color:var(--soft-ink);border-color:transparent}
 .pill.brand{border-color:transparent}

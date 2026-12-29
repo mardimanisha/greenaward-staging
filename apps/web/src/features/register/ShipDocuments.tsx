@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { apiDownload } from '@gaf/auth';
 import type { SchemeKey, Vessel } from '@gaf/checklist-schema';
 import { scoreAudit } from '@gaf/scoring-engine';
+import { InfoTip } from '@/components/InfoTip';
 import { Drawer } from '@/components/Drawer';
 import { can, canOpen, seesAudit } from '@/lib/access';
 import { useAuditDocuments } from '@/lib/audit-documents';
@@ -54,9 +55,8 @@ export function ShipDocuments({ scheme, vessel, onClose }: { scheme: SchemeKey; 
 
   return (
     <Drawer label={`Documents of ${vessel.name}`} style={{ width: 'min(860px, 100vw)', maxWidth: '100vw' }} onClose={onClose}>
-      <h2>{vessel.name}</h2>
+      <h2 className="ph-title">{vessel.name} <InfoTip label="About the documents">Documents are emailed to the client from the Green Award address. The dates show when each was sent.</InfoTip></h2>
       <p className="small muted">{S.idLabel} {vessel.ref} · {vessel.company} · {audits.length} {(audits.length === 1 ? S.audit : S.audits).toLowerCase()}, {docCount} document{docCount === 1 ? '' : 's'} done{certs.length ? `, ${certs.length} certificate${certs.length === 1 ? '' : 's'}` : ''}{invs.length ? `, ${invs.length} invoice${invs.length === 1 ? '' : 's'}` : ''}</p>
-      <p className="small muted">Emails to the client go out from the system itself (from the Green Award address, not through the client portal). The dates below show when each was sent.</p>
       {(() => {
         const rv = vessel as RegisterVessel;
         const more = ops.shipDetails?.[vessel.id] ?? {};
@@ -83,7 +83,7 @@ export function ShipDocuments({ scheme, vessel, onClose }: { scheme: SchemeKey; 
         );
       })()}
       <section className="card" aria-label="Numbers" style={{ padding: 12, margin: '8px 0 12px' }}>
-        <h3 style={{ marginTop: 0 }}>Numbers</h3>
+        <h3 style={{ marginTop: 0 }} className="ph-title">Numbers <InfoTip label="About the numbers">Certificate and invoice numbers are given by the system in order (one series per year). The cycle code is the next survey: {scheme === 'sea' ? 'I initial, A1 and A2 annual, IM intermediate, R renewal' : 'I initial inspection, RI re-inspection'}. Search for any of these numbers in the search bar at the top.</InfoTip></h3>
         <dl className="ship-facts" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px 16px', margin: 0 }}>
           <div><dt className="small muted">{S.idLabel}</dt><dd className="mono" style={{ margin: 0 }}>{vessel.ref}</dd></div>
           {can(user, 'certificates.view') ? <div><dt className="small muted">Green Award certificate number</dt><dd className="mono" style={{ margin: 0 }}>{current ? `${current.no} (version ${current.version})` : 'None yet'}</dd></div> : null}
@@ -93,7 +93,6 @@ export function ShipDocuments({ scheme, vessel, onClose }: { scheme: SchemeKey; 
           {ops.reportMail?.[vessel.id] ? <div><dt className="small muted">Reports go to (own addresses)</dt><dd className="small" style={{ margin: 0 }}>{ops.reportMail[vessel.id].emails.join(', ')}{ops.reportMail[vessel.id].note ? <div className="muted">{ops.reportMail[vessel.id].note}</div> : null}</dd></div> : null}
           {can(user, 'invoices.view') ? <div><dt className="small muted">Latest invoice number</dt><dd className="mono" style={{ margin: 0 }}>{lastInvoice ? lastInvoice.no : 'None yet'}{invs.length > 1 ? <div className="small muted">{invs.length} invoices in all</div> : null}</dd></div> : null}
         </dl>
-        <p className="small muted" style={{ margin: '8px 0 0' }}>Certificate and invoice numbers are given by the system in order (one series per year). The cycle code is the next survey: {scheme === 'sea' ? 'I initial, A1 and A2 annual, IM intermediate, R renewal' : 'I initial inspection, RI re-inspection'}. Search for any of these numbers in the search bar at the top.</p>
       </section>
       <div className="chips" style={{ margin: '8px 0 16px' }}>
         {canOpen(user, 'vessel') ? <Link className="btn sm" href={routes.vesselReport(scheme, vessel.id, 'history')}>Benchmark and history</Link> : null}

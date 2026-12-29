@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ApiError } from '@gaf/auth';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { InfoTip, FieldTip } from '@/components/InfoTip';
 import { Drawer } from '@/components/Drawer';
 import { Modal } from '@/components/Modal';
 import { extendCertificate, invoiceExtension, loadCertificates, loadInvoices, noChargeExtension } from '@/lib/api-data';
@@ -54,13 +55,12 @@ export function ExtendDrawer({ scheme, cert, holder, onClose }: { scheme: Scheme
   return (
     <Drawer label="Extend certificate" onClose={onClose}>
       <form noValidate style={{ display: 'grid', gap: 14 }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <h2>Extend certificate</h2>
+        <h2 className="ph-title">Extend certificate <InfoTip label="About extending">This makes version {cert.version + 1}, which has to be reviewed and sent to the client again. Finance {remote ? 'gets an email and ' : ''}finds the extension on the Invoices page, to invoice it or record that there is no charge. The original expiry date stays on record.</InfoTip></h2>
         <p className="small muted">{cert.no} · {holder}</p>
-        <p>Expires {fmtDate(end)}{cert.extendedTo ? `, already extended from ${fmtDate(cert.expires)}` : ''}. The original expiry date stays on record.</p>
+        <p>Expires {fmtDate(end)}{cert.extendedTo ? `, already extended from ${fmtDate(cert.expires)}` : ''}.</p>
         <div className="field"><label htmlFor="ex-u">New expiry date</label><input id="ex-u" type="date" className="input" min={end} max={limit} value={until} onChange={(e) => setUntil(e.target.value)} /></div>
         <div className="field"><label htmlFor="ex-d">Decided by management on</label><input id="ex-d" type="date" className="input" max={TODAY} value={decidedOn} onChange={(e) => setDecidedOn(e.target.value)} /></div>
         <div className="field"><label htmlFor="ex-n">Reason</label><input id="ex-n" className="input" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></div>
-        <p className="small muted">This makes version {cert.version + 1}, which has to be reviewed and sent to the client again. Finance {remote ? 'gets an email and ' : ''}finds the extension on the Invoices page, to invoice it or record that there is no charge.</p>
         {error ? <div className="notice small" role="alert">{error}</div> : null}
         <div className="chips"><button type="submit" className="btn primary" disabled={busy}>{busy ? 'Extending…' : 'Extend certificate'}</button><button type="button" className="btn ghost" disabled={busy} onClick={onClose}>Cancel</button></div>
       </form>
@@ -79,7 +79,7 @@ export function ExtensionsTable({ scheme, list, billing, actions }: { scheme: Sc
   return (
     <div className="card">
       <div className="card-h">
-        <div><h2>Certificate extensions</h2><p className="small muted">Certificates that got a later expiry date. The original date stays on record.</p></div>
+        <div><h2 className="ph-title">Certificate extensions <InfoTip label="About certificate extensions">Certificates that got a later expiry date. The original date stays on record.</InfoTip></h2></div>
         <button className="btn" disabled={!list.length} onClick={exportCsv}>Export (CSV)</button>
       </div>
       <div className="tablewrap" style={{ border: 0, borderRadius: 0 }}>
@@ -153,7 +153,7 @@ export function ExtensionBilling({ scheme, list, manage }: { scheme: SchemeKey; 
           <form noValidate style={{ display: 'grid', gap: 14 }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
             <p className="small muted">{act.e.cert.no} · {act.e.cert.company}. Extended from {fmtDate(act.e.from)} to {fmtDate(act.e.to)} ({days(act.e)} days).</p>
             {act.mode === 'invoice'
-              ? <div className="field"><label htmlFor="xb-v">Amount without VAT (€)</label><input id="xb-v" className="input num" inputMode="decimal" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} /><span className="small muted">The tariffs have no fixed fee for extensions. VAT is added for Dutch clients.</span></div>
+              ? <div className="field"><label htmlFor="xb-v">Amount without VAT (€)</label><input id="xb-v" className="input num" inputMode="decimal" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} /><FieldTip>The tariffs have no fixed fee for extensions. VAT is added for Dutch clients.</FieldTip></div>
               : <div className="field"><label htmlFor="xb-v">Reason</label><input id="xb-v" className="input" maxLength={500} value={value} onChange={(e) => setValue(e.target.value)} /></div>}
             {error ? <div className="notice" role="alert">{error}</div> : null}
             <div className="chips"><button type="submit" className="btn primary" disabled={busy}>{act.mode === 'invoice' ? 'Raise invoice' : 'Record no charge'}</button><button type="button" className="btn" disabled={busy} onClick={() => setAct(null)}>Cancel</button></div>

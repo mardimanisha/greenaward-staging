@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { InfoTip } from '@/components/InfoTip';
 import { Icon, type IconName } from '@/components/Icon';
 import { PageHead } from '@/components/PageHead';
 import { useWorkspace } from '@/lib/platform';
@@ -45,8 +46,7 @@ export function SettingsPage({ scheme }: { scheme: SchemeKey }) {
         </div>
       ) : null}
       <section className="card docref-card" id="scheme-documents" aria-label="Scheme documents" style={{ marginTop: 16 }}>
-        <div className="card-h"><h2>Scheme documents</h2></div>
-        <p className="small muted">Rules and forms of the {S.name} scheme. Blank checklists print from Checklists; each audit document shows the template it is made from.</p>
+        <div className="card-h"><h2 className="ph-title">Scheme documents <InfoTip label="About the scheme documents">Rules and forms of the {S.name} scheme. Blank checklists print from Checklists; each audit document shows the template it is made from.</InfoTip></h2></div>
         <DocRefList label="Scheme documents" docs={schemeDocuments(scheme)} />
       </section>
       {can(user, 'invoices.view') || can(user, 'tariffs.manage') ? <section id="tariffs" aria-label="Tariffs"><TariffsCard key={scheme} scheme={scheme} /></section> : null}

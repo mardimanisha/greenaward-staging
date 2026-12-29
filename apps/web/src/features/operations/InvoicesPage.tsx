@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '@gaf/auth';
 import type { SchemeKey } from '@gaf/checklist-schema';
 import Link from 'next/link';
+import { InfoTip } from '@/components/InfoTip';
 import { BulkBar } from '@/components/BulkBar';
 import { FilterSelect } from '@/components/FilterSelect';
 import { Icon } from '@/components/Icon';
@@ -196,7 +197,7 @@ export function InvoicesPage({ scheme }: { scheme: SchemeKey }) {
       ) : null}
       {manage && missing.length && gapList ? (
         <div className="card inv-gaps" id="inv-gaps">
-          <p className="small muted">Add them under the ship&apos;s billing details (open the invoice) or the company&apos;s invoice details before the export to finance.</p>
+          <InfoTip label="About missing details">Add them under the ship&apos;s billing details (open the invoice) or the company&apos;s invoice details before the export to finance.</InfoTip>
           <ul>{missing.map((i) => <li key={i.id}><button className="lt-clear mono" onClick={() => setDetails(i.id)}>{i.no}</button> <span className="small">{billTo(partyOf(i), i.company).name}{vesselName(i) ? ` · ${vesselName(i)}` : ''}</span> <span className="small muted">{gaps(i).join(', ')}</span></li>)}</ul>
         </div>
       ) : null}

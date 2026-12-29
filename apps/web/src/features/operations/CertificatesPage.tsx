@@ -67,7 +67,7 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
   const sendAmend = can(user, 'invoices.manage') || issue;
   const certs = useMemo(() => certificates(S, ops, sd), [S, ops, sd]);
   const qs = useSearchParams();
-  const [tab, setTab] = useState<Tab>(() => (scheme === 'sea' && qs.get('tab') === 'ghg' ? 'ghg' : 'all'));
+  const [tab, setTab] = useState<Tab>(() => (scheme === 'sea' && qs.get('tab') === 'ghg' ? 'ghg' : qs.get('tab') === 'amendments' ? 'amendments' : 'all'));
   const [act, setAct] = useState<{ c: Certificate; mode: Mode; date: string; note: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -310,9 +310,8 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
                 ] as [string, string][]).map(([label, value]) => <div key={label} className="field"><span className="small muted">{label}</span><b>{value}</b></div>)}</div>
                 {sea && review.kind === 'Ship' && ghgEdit && !review.revoked ? <GhgLabelField cert={certs.find((x) => x.id === review.id) ?? review} busy={busy} vesselName={vesselName} onLabel={saveGhg} /> : null}
                 {error ? <div className="notice small" role="alert">{error}</div> : null}
-                <p className="notice small">Check the certificate on the right before marking it as reviewed: it is the PDF the client receives when the certificate is sent.</p>
                 <div className="field">
-                  <span className="small muted">Logo files sent with the certificate</span>
+                  <span className="small muted">Logo files sent with the certificate <InfoTip label="About the logo files">The client may use them while the certificate is valid. The email explains this.</InfoTip></span>
                   <div className="chips" style={{ alignItems: 'flex-end' }}>
                     {logoFilesOf(review, sea).map((f) => (
                       <a key={f.src} className="btn sm ghost" href={f.src} download={f.name} title={`Download ${f.name}`} style={{ display: 'grid', justifyItems: 'center', gap: 4, height: 'auto', padding: 6 }}>
@@ -321,7 +320,6 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
                       </a>
                     ))}
                   </div>
-                  <span className="small muted">The client may use them while the certificate is valid. The email explains this.</span>
                 </div>
                 <div className="chips">
                   {dispatch(review) ? <span className="pill status good">Reviewed {fmtDate(dispatch(review)!.reviewed)}</span> : issue && certStatus(review) !== 'Revoked' ? <button className="btn primary" disabled={busy} onClick={() => markReviewed(review)}>Mark as reviewed</button> : null}
@@ -341,10 +339,9 @@ export function CertificatesPage({ scheme }: { scheme: SchemeKey }) {
 
       {relabel ? (
         <Drawer label="Change level or Platinum label" onClose={() => setRelabel(null)}>
-            <h2>Change level or Platinum label</h2>
+            <h2 className="ph-title">Change level or Platinum label <InfoTip label="About changing the level">Both are shown on the certificate, so saving makes version {relabel.c.version + 1}. Review it and send it to the client again.</InfoTip></h2>
             <p className="small muted">{relabel.c.no} · {vesselName(relabel.c)}</p>
             <LevelFields id="rl" name={vesselName(relabel.c)} value={relabel.pick} disabled={busy} onChange={(pick) => setRelabel({ ...relabel, pick })} />
-            <p className="small muted">Both are shown on the certificate, so saving makes version {relabel.c.version + 1}. Review it and send it to the client again.</p>
             {error ? <div className="notice small" role="alert">{error}</div> : null}
             <div className="chips"><button className="btn primary" disabled={busy || !relabel.pick.level || levelText(relabel.pick.level, relabel.pick.platinum) === levelText(relabel.c.level, relabel.c.platinum)} onClick={saveLevel}>Save</button><button className="btn ghost" onClick={() => setRelabel(null)}>Cancel</button></div>
         </Drawer>

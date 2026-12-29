@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { LocalOnly } from '@/components/LocalOnly';
+import { FieldTip, InfoTip } from '@/components/InfoTip';
 import { ShipDocuments } from './ShipDocuments';
 import { useMemo, useState } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
@@ -214,28 +216,27 @@ export function ShipsPage({ scheme }: { scheme: SchemeKey }) {
             <div className="field"><label htmlFor="sh-name">Name (required)</label><input className="input" id="sh-name" required value={ship.name} onChange={(e) => f('name', e.target.value)} /></div>
             <div className="field"><label htmlFor="sh-ref">{ship.type === 'terminal' ? 'Site ID' : S.idLabel} (required)</label><input className="input mono" id="sh-ref" required value={ship.ref} disabled={!!ship.id && !tools} aria-invalid={tried && !!refProblem(ship)} onChange={(e) => f('ref', e.target.value)} />
               {tried && refProblem(ship) ? <span className="pill bad" role="alert" style={{ justifySelf: 'start' }}>{refProblem(ship)}</span>
-                : <span className="hint">{ship.type === 'terminal' ? 'A terminal has no ENI number: use its Green Award reference, like TRM-0003.' : `${scheme === 'sea' ? 7 : 8} digits.${ship.id ? ' Change it only to correct a mistake.' : ''}`}</span>}</div>
+                : <FieldTip>{ship.type === 'terminal' ? 'A terminal has no ENI number: use its Green Award reference, like TRM-0003.' : `${scheme === 'sea' ? 7 : 8} digits.${ship.id ? ' Change it only to correct a mistake.' : ''}`}</FieldTip>}</div>
             <div className="field"><label htmlFor="sh-type">Type (required)</label>
               <select className="input" id="sh-type" value={ship.type} onChange={(e) => f('type', e.target.value)}>{S.shipTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-              {ship.id ? <span className="hint">Changing the type changes which checklist new {S.audits.toLowerCase()} use. {S.audits} already planned keep theirs.</span> : null}</div>
+              {ship.id ? <FieldTip>Changing the type changes which checklist new {S.audits.toLowerCase()} use. {S.audits} already planned keep theirs.</FieldTip> : null}</div>
             <div className="field"><label htmlFor="sh-co">Company (required)</label>
               <select className="input" id="sh-co" value={ship.companyId} onChange={(e) => f('companyId', e.target.value)}>
                 {companyList.map((c) => <option key={c.id} value={c.id}>{companyLabel(c)}</option>)}<option value="new">New company…</option>
               </select>
               {ship.companyId === 'new' ? <input className="input" aria-label="New company name" placeholder="Company name" style={{ marginTop: 6 }} value={ship.newCompany} onChange={(e) => f('newCompany', e.target.value)} /> : null}</div>
-            {tools ? <div className="field"><label htmlFor="sh-owner">Owner</label><input className="input" id="sh-owner" value={ship.owner} onChange={(e) => f('owner', e.target.value)} /><span className="hint">The registered owner, when it is not the company.</span></div> : null}
+            {tools ? <div className="field"><label htmlFor="sh-owner">Owner</label><input className="input" id="sh-owner" value={ship.owner} onChange={(e) => f('owner', e.target.value)} /><FieldTip>The registered owner, when it is not the company.</FieldTip></div> : null}
             {tools && ship.id ? <div className="field"><label htmlFor="sh-state">Status</label>
               <select className="input" id="sh-state" value={ship.active ? 'active' : 'inactive'} onChange={(e) => setShip({ ...ship, active: e.target.value === 'active' })}><option value="active">Active</option><option value="inactive">Inactive</option></select>
-              <span className="hint">Inactive: no longer takes part. No {S.audits.toLowerCase()} can be planned.</span></div> : null}
+              <FieldTip>Inactive: no longer takes part. No {S.audits.toLowerCase()} can be planned.</FieldTip></div> : null}
             <div className="field"><label htmlFor="sh-flag">Flag</label><input className="input" id="sh-flag" value={ship.flag} onChange={(e) => f('flag', e.target.value)} /></div>
             <div className="field"><label htmlFor="sh-built">Year built</label><input className="input" id="sh-built" inputMode="numeric" value={ship.built} onChange={(e) => f('built', e.target.value.replace(/\D/g, '').slice(0, 4))} /></div>
             {scheme === 'inland' ? <div className="field"><label htmlFor="sh-port">Home port</label><input className="input" id="sh-port" value={ship.homePort} onChange={(e) => f('homePort', e.target.value)} /></div> : null}
             {tools ? <EmailList id="sh-inv" label="Invoice email" values={ship.invoiceEmails} onChange={(l) => setShip({ ...ship, invoiceEmails: l })} tried={tried}
-              hint={(() => { const c = companyList.find((x) => x.id === ship.companyId); const own = [c?.invoiceEmail, ...(c?.moreInvoiceEmails ?? [])].filter(Boolean); return `Only when invoices for this ${S.unit.toLowerCase()} go to another address than the company's${own.length ? ` (${own.join(', ')})` : ''}.`; })()} />
-              : <span className="hint">Number, owner, status and invoice email can be changed here after the next update of the Green Award service.</span>}
+              hint={(() => { const c = companyList.find((x) => x.id === ship.companyId); const own = [c?.invoiceEmail, ...(c?.moreInvoiceEmails ?? [])].filter(Boolean); return `Only when invoices for this ${S.unit.toLowerCase()} go to another address than the company's${own.length ? ` (${own.join(', ')})` : ''}.`; })()} /> : null}
           </div>
           <details open={!!ship.id} style={{ margin: '4px 0 12px' }}>
-            <summary><b>More {S.unit.toLowerCase()} data</b> <span className="small muted">as in the Access database</span></summary>
+            <summary><b>More {S.unit.toLowerCase()} data</b>{remote ? <> <InfoTip label="About this data"><LocalOnly /></InfoTip></> : null}</summary>
             {SHIP_GROUPS[scheme].map((g) => <section key={g.title} style={{ marginTop: 12 }}><h3 className="small">{g.title}</h3>
             <div className="rg-two" style={{ marginTop: 6 }}>
               {g.fields.map((fd) => (
@@ -243,10 +244,9 @@ export function ShipsPage({ scheme }: { scheme: SchemeKey }) {
                   {fd.type === 'long' ? <textarea className="input" id={`sd-${fd.key}`} rows={2} value={details[fd.key] ?? ''} onChange={(e) => { const val = e.target.value; setDetails((d) => ({ ...d, [fd.key]: val })); }} />
                     : <input className="input" id={`sd-${fd.key}`} type={fd.type === 'date' ? 'date' : 'text'} inputMode={fd.numeric ? 'decimal' : undefined} value={details[fd.key] ?? ''}
                       onChange={(e) => { const val = fd.numeric ? e.target.value.replace(/[^\d.,]/g, '') : e.target.value; setDetails((d) => ({ ...d, [fd.key]: val })); }} />}
-                  {fd.hint ? <span className="hint">{fd.hint}</span> : null}</div>
+                  {fd.hint ? <FieldTip>{fd.hint}</FieldTip> : null}</div>
               ))}
             </div></section>)}
-            {remote ? <p className="hint">These fields are kept in this browser for now; colleagues see them once the Green Award service stores them.</p> : null}
           </details>
           <VesselContacts embedded unit={S.unit} title={ship.name || S.unit.toLowerCase()} canEdit={manage} busy={busy}
             contacts={editing ? contactsOf(editing) : draftContacts}

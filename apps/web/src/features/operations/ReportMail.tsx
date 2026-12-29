@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { Audit, SchemeKey, Vessel } from '@gaf/checklist-schema';
+import { FieldTip } from '@/components/InfoTip';
 import type { RegisterVessel } from '@/lib/api-data';
 import { can } from '@/lib/access';
 import { fmtDate, realToday } from '@/lib/format';
@@ -81,10 +82,9 @@ export function ReportMail({ scheme, audit, vessel, kind, title }: { scheme: Sch
         <div style={{ display: 'grid', gap: 8 }}>
           <div className="field"><label htmlFor="rm-emails">Report addresses for {vessel.name}</label>
             <textarea id="rm-emails" className="input" rows={2} placeholder="e.g. fleet.reports@example.qa, master.ship@example.qa" value={text} onChange={(e) => setText(e.target.value)} />
-            <span className="hint">Separate with commas. All reports and documents for this {S.unit.toLowerCase()} then go to these addresses instead of the main contacts. Leave empty to go back to the main contacts.</span></div>
+            <FieldTip>Separate with commas. All reports and documents for this {S.unit.toLowerCase()} then go to these addresses instead of the main contacts. Leave empty to go back to the main contacts.{remote ? ' Saved on this computer only: the approval email still goes to the main contacts.' : ''}</FieldTip></div>
           <div className="field"><label htmlFor="rm-note">Why (optional)</label><input id="rm-note" className="input" placeholder="e.g. Qatar ships: reports to the charterer's office" value={note} onChange={(e) => setNote(e.target.value)} /></div>
           <span style={{ display: 'flex', gap: 8 }}><button className="btn sm" onClick={() => setEditing(false)}>Cancel</button><button className="btn sm primary" onClick={store}>Save addresses</button></span>
-          {remote ? <span className="hint">Kept in this browser for now. The approval email sent by the Green Award service still goes to the main contacts until the service stores these addresses.</span> : null}
         </div>
       ) : null}
     </section>

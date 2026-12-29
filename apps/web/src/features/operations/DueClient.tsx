@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { LocalOnly } from '@/components/LocalOnly';
 import { Modal } from '@/components/Modal';
 import { canOpen } from '@/lib/access';
 import { CONFIRM_TONE, confirmKey, confirmOf } from '@/lib/client-confirm';
@@ -53,8 +54,7 @@ export function CommentsDialog({ scheme, vesselId, edit, onClose }: { scheme: Sc
   };
   const remove = (id: string) => save((o) => ({ ...o, dueComments: { ...o.dueComments, [vesselId]: (o.dueComments?.[vesselId] ?? []).filter((c) => c.id !== id) } }));
   return (
-    <Modal title={`Internal comments · ${S.vessels.find((v) => v.id === vesselId)?.name ?? ''}`} onClose={onClose}>
-      <p className="small muted" style={{ margin: 0 }}>For inspectors and the certification team. Clients never see this. For now comments are kept in this browser only, so a colleague on another computer does not see them yet.</p>
+    <Modal title={`Internal comments · ${S.vessels.find((v) => v.id === vesselId)?.name ?? ''}`} tip={<>For inspectors and the certification team. Clients never see this.<LocalOnly /></>} onClose={onClose}>
       {list.map((c) => (
         <div key={c.id} className="card" style={{ padding: 12 }}>
           <div style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{c.text}</div>

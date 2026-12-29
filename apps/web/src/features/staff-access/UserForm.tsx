@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { emailError, staffTwoStep } from '@gaf/auth';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { FieldTip, InfoTip } from '@/components/InfoTip';
 import { useDialog } from '@/components/use-dialog';
 import { fmtDate, TODAY } from '@/lib/format';
 import { SCHEMES, SCHEME_KEYS } from '@/lib/schemes';
@@ -41,10 +42,9 @@ export function UserForm({ initial, defaultScheme, existing, jobTitle, onClose, 
     <div className="drawer-back" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <form className={`drawer ws-${defaultScheme}`} onSubmit={submit} aria-label={review ? 'Review access request' : initial ? 'Edit user' : 'Invite staff member'} role="dialog" aria-modal="true" ref={box}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2>{review ? 'Review access request' : initial ? `Edit ${initial.name}` : 'Invite staff member'}</h2>
+          <h2 className="ph-title">{review ? 'Review access request' : initial ? `Edit ${initial.name}` : 'Invite staff member'}{!initial ? <InfoTip label="About inviting">They get an email with a link to set a password{staffTwoStep ? ' and an authenticator app' : ''}. If email is not working, copy the link after sending and share it yourself. It works for 7 days.</InfoTip> : null}</h2>
           <button type="button" className="btn sm ghost" onClick={onClose}>Close</button>
         </div>
-        {!initial ? <p className="small muted">They get an email with a link to set a password{staffTwoStep ? ' and an authenticator app' : ''}. If email is not working, copy the link after sending and share it yourself. It works for 7 days.</p> : null}
         {review && initial ? (
           <p className="small muted">
             {initial.name} asked for access on {fmtDate(initial.invitedAt)} as <b>{initial.roles.map((r) => roleName(r, initial.schemes)).join(', ')}</b>.
@@ -53,9 +53,9 @@ export function UserForm({ initial, defaultScheme, existing, jobTitle, onClose, 
         ) : null}
         <div className="field"><label htmlFor="u-name">Full name (required)</label><input className="input" id="u-name" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></div>
         <div className="field"><label htmlFor="u-email">Work email{initial ? '' : ' (required)'}</label><input className="input" id="u-email" type="email" autoComplete="off" value={email} disabled={!!initial} onChange={(e) => setEmail(e.target.value)} /></div>
-        <div className="field"><label htmlFor="u-job">Job title</label><input className="input" id="u-job" autoComplete="off" maxLength={80} placeholder="For example Certification Officer" value={job} onChange={(e) => setJob(e.target.value)} /><span className="hint">For information only: the roles below decide what the person can do.</span></div>
+        <div className="field"><label htmlFor="u-job">Job title</label><input className="input" id="u-job" autoComplete="off" maxLength={80} placeholder="For example Certification Officer" value={job} onChange={(e) => setJob(e.target.value)} /><FieldTip>For information only: the roles below decide what the person can do.</FieldTip></div>
         <fieldset className="af-group">
-          <legend>Roles</legend>
+          <legend>Roles <InfoTip label="About roles">The platform has one administrator. The role {ROLES[0].name} cannot be given to other staff.</InfoTip></legend>
           <div style={{ display: 'grid', gap: 8 }}>
             {/* Hidden roles only show for someone who already has one, so saving does not silently remove it. */}
             {(initial && isAdminAccount(initial.email) ? VISIBLE_ROLES : ROLES.filter((r) => ASSIGNABLE_ROLES.includes(r) || initial?.roles.includes(r.id))).map((r) => (
@@ -65,7 +65,6 @@ export function UserForm({ initial, defaultScheme, existing, jobTitle, onClose, 
               </label>
             ))}
           </div>
-          <p className="small muted" style={{ marginTop: 8 }}>The platform has one administrator. The role {ROLES[0].name} cannot be given to other staff.</p>
         </fieldset>
         <fieldset className="af-group">
           <legend>Schemes</legend>

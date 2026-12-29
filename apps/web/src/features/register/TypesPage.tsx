@@ -13,6 +13,7 @@ import { useWorkspace } from '@/lib/platform';
 import { inMatrix } from '@/lib/assignments';
 import { can } from '@/lib/access';
 import { routes } from '@/lib/routes';
+import { InfoTip } from '@/components/InfoTip';
 import { PlacesCard } from './PlacesCard';
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'type';
@@ -127,7 +128,7 @@ export function TypesPage({ scheme }: { scheme: SchemeKey }) {
             return (
               <div key={a.id} className="card" style={{ padding: '14px 16px', display: 'grid', gap: 4 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-                  <h3>{a.name}</h3>
+                  <h3 className="ph-title">{a.name} <InfoTip label={`About ${a.name}`}>{a.where}. {a.when}.</InfoTip></h3>
                   <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
                     <span className="tag">{a.scope === 'office' ? 'Office' : sea ? 'On board' : 'On board or site'}</span>
                     {admin ? <RowMenu label={`More actions for ${a.name}`} items={[
@@ -135,13 +136,12 @@ export function TypesPage({ scheme }: { scheme: SchemeKey }) {
                     ]} /> : null}
                   </span>
                 </div>
-                <p className="small muted">{a.where}. {a.when}.</p>
               </div>
             );
           })}
         </div>
       </div>
-      {admin ? <div style={{ marginTop: 16 }}><PlacesCard remote={remote} toast={toast} /></div> : null}
+      {admin ? <div style={{ marginTop: 16 }}><PlacesCard toast={toast} /></div> : null}
 
       {adding === 'unit' ? (
         <Modal title={`Add a ${S.unit.toLowerCase()} type`} onClose={close}>

@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { InfoTip } from '@/components/InfoTip';
+import { LocalOnly } from '@/components/LocalOnly';
 import { COUNTRIES, PORTS, countriesWith } from '@/lib/ports';
 import { useOps } from '@/lib/ops-store';
 
@@ -9,7 +11,7 @@ import { useOps } from '@/lib/ops-store';
  * the ports and countries that are missing, and can remove the ones they added. Kept in this browser until the
  * service stores the list.
  */
-export function PlacesCard({ remote, toast }: { remote: boolean; toast: (m: string, tone?: 'error') => void }) {
+export function PlacesCard({ toast }: { toast: (m: string, tone?: 'error') => void }) {
   const { ops, save } = useOps();
   const extra = useMemo(() => ops.places ?? { ports: [], countries: {} }, [ops.places]);
   const names = useMemo(() => countriesWith(extra), [extra]);
@@ -51,8 +53,7 @@ export function PlacesCard({ remote, toast }: { remote: boolean; toast: (m: stri
   return (
     <section className="card" id="places" style={{ padding: 18, display: 'grid', gap: 12 }} aria-label="Ports and countries">
       <div>
-        <h2>Ports and countries</h2>
-        <p className="small muted">Offered in the Country and Port boxes when planning. Add a port or country that is missing; ports you added can be removed again.{remote ? ' Kept in this browser for now: other people see the additions once the Green Award service stores them.' : ''}</p>
+        <h2 className="ph-title">Ports and countries <InfoTip label="About ports and countries">Offered in the Country and Port boxes when planning. Add a port or country that is missing; ports you added can be removed again.<LocalOnly /></InfoTip></h2>
       </div>
       <form style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }} onSubmit={(e) => { e.preventDefault(); add(); }} aria-label="Add a port or country">
         <div className="field"><label htmlFor="pl-cc">Country code</label><input id="pl-cc" className="input mono" maxLength={2} style={{ width: 90, textTransform: 'uppercase' }} placeholder="NL" value={cc} onChange={(e) => setCc(e.target.value.replace(/[^A-Za-z]/g, ''))} /></div>

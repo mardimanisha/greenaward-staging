@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '@gaf/auth';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { InfoTip } from '@/components/InfoTip';
 import { Modal } from '@/components/Modal';
 import { can } from '@/lib/access';
 import { loadInvoices, loadTariffs, saveTariffs } from '@/lib/api-data';
@@ -55,7 +56,7 @@ export function TariffsCard({ scheme }: { scheme: SchemeKey }) {
   return (
     <div className="card" style={{ alignSelf: 'start' }}>
       <div className="card-h">
-        <div><h2>Tariffs</h2><p className="small muted">{scheme === 'sea' ? 'Seagoing fee schedule, without VAT' : 'Inland fee schedule, without VAT. Dutch clients pay 21 % VAT'}</p></div>
+        <div><h2 className="ph-title">Tariffs <InfoTip label="About the tariffs">{scheme === 'sea' ? 'Seagoing fee schedule, without VAT' : 'Inland fee schedule, without VAT. Dutch clients pay 21 % VAT'}</InfoTip></h2></div>
         <div className="chips">
           {manageT && tariffs ? <button className="btn sm" onClick={() => setEditing(true)}>Edit tariffs</button> : null}
           {manageT ? <button className="btn sm" onClick={() => setRule({ key: '', name: '', amount: 0, applies: 'survey' })}>Add tariff</button> : null}
@@ -66,8 +67,7 @@ export function TariffsCard({ scheme }: { scheme: SchemeKey }) {
         : <p className="empty" role="status">{failed ? 'The tariffs could not be loaded. Reload the page to try again.' : 'Loading tariffs…'}</p>}
       {rules.length ? (
         <>
-          <h3 style={{ margin: '14px 0 4px' }}>Added tariffs and rules</h3>
-          <p className="small muted" style={{ marginTop: 0 }}>An invoice uses the rule that fits it best (fee type, ship type, gross tonnage). {remote ? 'Kept in this browser; invoices from the database use the fixed lines above until the API has these rules.' : 'Kept in this browser for now.'}</p>
+          <h3 style={{ margin: '14px 0 4px' }} className="ph-title">Added tariffs and rules <InfoTip label="About added tariffs and rules">An invoice uses the rule that fits it best (fee type, ship type, gross tonnage).{remote ? ' Saved on this computer only: other invoices use the fixed tariffs above.' : ''}</InfoTip></h3>
           <div className="list">{rules.map((r) => (
             <div key={r.key} className="sched" style={{ cursor: 'default' }}>
               <div><b>{r.name}</b><div className="small muted">{ruleText(r)}{r.note ? ` · ${r.note}` : ''}</div></div>
@@ -159,9 +159,8 @@ function TariffsForm({ tariffs, onSave, onClose }: { tariffs: Tariff[]; onSave: 
   };
 
   return (
-    <Modal title="Edit tariffs" onClose={onClose}>
+    <Modal title="Edit tariffs" tip={<>Amounts in euros, without VAT. Invoices that are still to be raised use the new amounts; invoices already raised do not change.</>} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); void submit(); }} style={{ display: 'grid', gap: 14 }}>
-        <p className="small muted">Amounts in euros, without VAT. Invoices that are still to be raised use the new amounts; invoices already raised do not change.</p>
         {rows.map((r) => (
           <div key={r.key} role="group" aria-label={r.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 130px', gap: '6px 12px', alignItems: 'end' }}>
             <div style={{ gridColumn: '1 / -1' }}><b>{r.name}</b>{r.invoiced ? null : <span className="small muted"> · for reference, not used to calculate invoices</span>}</div>

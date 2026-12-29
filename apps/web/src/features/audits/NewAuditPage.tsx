@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { LocalOnly } from '@/components/LocalOnly';
 import { useRouter } from '@/lib/nav-progress';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@gaf/auth';
@@ -254,7 +255,7 @@ export function NewAuditPage({ scheme }: { scheme: SchemeKey }) {
             </div>
             <div className="field">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><label htmlFor="team">Also attends <span className="muted">(optional)</span></label>
-                <InfoTip label="About also attends">Everyone added sees this {S.audit.toLowerCase()} under their own {S.audits.toLowerCase()} and in the calendar, and can open and fill it.{remote ? ' Signed in, this is kept in this browser until the Green Award service stores it.' : ''}</InfoTip></span>
+                <InfoTip label="About also attends">Everyone added sees this {S.audit.toLowerCase()} under their own {S.audits.toLowerCase()} and in the calendar, and can open and fill it.<LocalOnly /></InfoTip></span>
               <select className="input" id="team" value="" disabled={!date} onChange={(e) => { const n = e.target.value; if (n) setTeam((t) => [...t.filter((x) => x !== n), n]); }}>
                 <option value="">{at === 'office' ? 'Add a second auditor or surveyor' : `Add a second ${who.toLowerCase()}`}</option>
                 {others.filter((d) => !crew.includes(d.name)).map((d) => <option key={d.name} value={d.name} disabled={!d.available}>{d.name}{d.available ? '' : ` (${d.reason})`}</option>)}
@@ -266,7 +267,7 @@ export function NewAuditPage({ scheme }: { scheme: SchemeKey }) {
             {remote ? (
               <label className={`af-check${notify ? ' on' : ''}`} style={{ marginBottom: 12 }}>
                 <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-                <span><b>Email the date to the client</b><br /><span className="small muted">To the main contacts of the {S.unit.toLowerCase()} and its company, asking them to confirm.</span></span>
+                <span><b>Email the date to the client</b> <InfoTip label="About the email">To the main contacts of the {S.unit.toLowerCase()} and its company, asking them to confirm.</InfoTip></span>
               </label>
             ) : null}
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><button className="btn" onClick={() => setStep(2)}>Back</button><button className="btn primary" disabled={!person || !placeOk || past || !!res.startsLater} onClick={create}>{remote && notify ? 'Plan and email client' : `Plan ${S.audit.toLowerCase()}`}</button></div>
@@ -283,7 +284,7 @@ export function NewAuditPage({ scheme }: { scheme: SchemeKey }) {
             <div className="kv"><span className="muted">{who}</span><span>{person || '–'}</span></div>
             {crew.length ? <div className="kv"><span className="muted">Also attends</span><span>{crew.join(', ')}</span></div> : null}
             {at !== 'office' && vessel.ref ? <div className="kv"><span className="muted">Position</span><a href={positionUrl(vessel.ref, vessel.name)} target="_blank" rel="noopener noreferrer">Where is {vessel.name} now?</a></div> : null}
-            {res.next ? <p className="hint">From {fmtDate(res.next.from)}, v{sd.checklists.find((c) => c.id === res.next!.checklistId)?.version} replaces it. The {S.audit.toLowerCase()} date decides which version is used.</p> : null}
+            {res.next ? <div className="kv"><span className="muted">Next version</span><span>v{sd.checklists.find((c) => c.id === res.next!.checklistId)?.version} from {fmtDate(res.next.from)} <InfoTip label="About the next version" align="end">The {S.audit.toLowerCase()} date decides which version is used.</InfoTip></span></div> : null}
             {(() => {
               /* Inland: the vessel's last engine table, so the inspector sees what was recorded before. */
               if (scheme !== 'inland' || !res.cl.engine) return null;
@@ -292,13 +293,12 @@ export function NewAuditPage({ scheme }: { scheme: SchemeKey }) {
               const sc = engineScore(prev.engines);
               return (
                 <div style={{ display: 'grid', gap: 6, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
-                  <b>Previous engine table</b>
+                  <b>Previous engine table <InfoTip label="About the previous engine table">On the inspection sheet you can copy it as a starting point.</InfoTip></b>
                   <span className="small muted">{prev.ref} · {fmtDate(prev.date)} · {sc.score} / {sc.max} points</span>
                   <div style={{ overflowX: 'auto' }}><table>
                     <thead><tr><th>Engine</th><th>Application</th><th>Fuel</th><th>NOx</th><th>PM</th><th>kW</th><th>h/year</th></tr></thead>
                     <tbody>{prev.engines.map((e, i) => <tr key={i}><td>{e.name}</td><td>{e.app}</td><td>{e.fuel}</td><td>{e.nox}</td><td>{e.pm}</td><td className="num">{e.kw}</td><td className="num">{e.hours}</td></tr>)}</tbody>
                   </table></div>
-                  <span className="hint">On the inspection sheet you can copy it as a starting point.</span>
                 </div>
               );
             })()}

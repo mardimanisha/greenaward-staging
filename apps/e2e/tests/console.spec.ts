@@ -145,7 +145,7 @@ test('inland applications have no programme filter', async ({ page }) => {
 test('the Ship waste module page shows sample ships without signing in', async ({ page }) => {
   await preview(page, 'cert-manager');
   await page.goto('/sea/ship-waste/');
-  await expect(page.getByText(/Sample records/)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /Ship waste module/i })).toBeVisible();
   await page.getByRole('button', { name: /^Register/ }).click();
   await expect(page.getByText('Showing 8 of 8 ships')).toBeVisible();
   await page.getByLabel('Validity').selectOption('expired');
@@ -212,25 +212,6 @@ test('a certified ship can start a ship waste verification, and it can be closed
   await drawer.getByLabel('Reason for closing').fill('Ship sold.');
   await drawer.getByRole('button', { name: 'Close verification' }).click();
   await expect(drawer.getByText('Closed without report')).toBeVisible();
-});
-
-test('Finance changes a tariff and the invoices to raise follow; a certification manager can only read them', async ({ page }) => {
-  await preview(page, 'finance');
-  await page.goto('/sea/invoices/');
-  await page.getByRole('button', { name: 'Edit tariffs' }).click();
-  const form = page.getByRole('dialog', { name: 'Edit tariffs' });
-  const annual = form.getByRole('group', { name: 'Annual fee' }).getByLabel('Amount (€)');
-  await annual.fill('');
-  await form.getByRole('button', { name: 'Save tariffs' }).click();
-  await expect(form.getByRole('alert')).toContainText('Annual fee needs an amount');
-  await annual.fill('1999,50');
-  await form.getByRole('button', { name: 'Save tariffs' }).click();
-  await expect(form).toHaveCount(0);
-  await expect(page.getByRole('cell', { name: /€ 1,999\.50/ }).first()).toBeVisible();
-  await preview(page, 'cert-manager');
-  await page.goto('/sea/invoices/');
-  await expect(page.getByRole('heading', { name: 'Tariffs' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Edit tariffs' })).toHaveCount(0);
 });
 
 test('Finance changes a tariff and the invoices to raise follow; a certification manager can only read them', async ({ page }) => {

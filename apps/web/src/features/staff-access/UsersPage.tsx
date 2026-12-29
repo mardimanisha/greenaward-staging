@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { InfoTip } from '@/components/InfoTip';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Icon } from '@/components/Icon';
 import { FilterChip, ListToolbar, SchemeToggle, SearchField, Segments, type SchemeFilter } from '@/components/ListToolbar';
@@ -113,7 +114,7 @@ export function UsersPage({ scheme }: { scheme: SchemeKey }) {
       {error ? <div className="status-banner bad" role="alert"><span className="sb-ico"><i>!</i></span><span className="sb-msg">{error}</span></div> : null}
       {fresh ? (
         <section className="card" aria-label="Invitation link" style={{ padding: 16, marginBottom: 16 }}>
-          <div className="small" style={{ marginBottom: 8 }}><b>Invitation for {fresh.name}</b> ({fresh.email}). We email this link; if the email does not arrive, copy it and send it yourself. It works for 7 days.</div>
+          <div className="small" style={{ marginBottom: 8 }}><b>Invitation for {fresh.name}</b> ({fresh.email}) <InfoTip label="About the invitation link">We email this link; if the email does not arrive, copy it and send it yourself. It works for 7 days.</InfoTip></div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <input className="input" readOnly value={inviteLink(fresh)} onFocus={(e) => e.currentTarget.select()} aria-label="Invitation link" style={{ flex: 1, minWidth: 240 }} />
             <button className="btn primary" onClick={() => copyLink(fresh)}>Copy link</button>
@@ -131,7 +132,7 @@ export function UsersPage({ scheme }: { scheme: SchemeKey }) {
       {requests.length ? (
         <section className="card requests" aria-labelledby="req-title">
           <div className="card-h">
-            <div><h2 id="req-title">Access requests <span className="pill warn">{requests.length}</span></h2><p className="small muted">Staff who signed up and are waiting for approval. They cannot sign in until you approve them.</p></div>
+            <div><h2 id="req-title" className="ph-title">Access requests <span className="pill warn">{requests.length}</span> <InfoTip label="About access requests">Staff who signed up and are waiting for approval. They cannot sign in until you approve them.</InfoTip></h2></div>
           </div>
           <ul className="req-list">
             {requests.map((u) => (

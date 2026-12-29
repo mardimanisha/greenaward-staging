@@ -42,8 +42,7 @@ export function EngineConfigCard({ cfg, onChange, onReset }: { cfg: EngineConfig
     <div className="card" style={{ display: 'grid', marginBottom: 16 }}>
       <div className="card-h">
         <div>
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: 4 }}>A. Engine performance<InfoTip label="About the engine table">Scoring table and option lists. Points per engine come from its NOx and PM level, weighted by its share of the vessel&apos;s energy use. A Drive engine with an unknown NOx level always stays a show stopper.</InfoTip></h2>
-          <p className="small muted">Changes apply to the score straight away, also for inspections already started.</p>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: 4 }}>A. Engine performance<InfoTip label="About the engine table">Scoring table and option lists. Points per engine come from its NOx and PM level, weighted by its share of the vessel&apos;s energy use. A Drive engine with an unknown NOx level always stays a show stopper. Changes apply to the score straight away, also for inspections already started.</InfoTip></h2>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {edited ? <span className="pill warn">Edited</span> : null}

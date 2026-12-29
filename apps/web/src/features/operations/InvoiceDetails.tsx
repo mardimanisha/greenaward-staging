@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { LocalOnly } from '@/components/LocalOnly';
+import { InfoTip, FieldTip } from '@/components/InfoTip';
 import { Drawer } from '@/components/Drawer';
 import { can } from '@/lib/access';
 import { fmtDate, TODAY } from '@/lib/format';
@@ -128,17 +130,16 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
       <section className="card" style={{ padding: 12, marginBottom: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'start' }}>
           <div>
-            <h3 style={{ margin: 0 }}>Invoice to</h3>
+            <h3 className="ph-title" style={{ margin: 0 }}>Invoice to <InfoTip label="About the invoice address">{to.from === 'ship' ? `From the billing details of ${vessel?.name ?? 'the ship'}.` : 'From the company\'s invoice details: the ship has no billing details of its own.'}</InfoTip></h3>
             <div style={{ marginTop: 4 }}><b>{to.name}</b>{to.address.map((l) => <div key={l} className="small">{l}</div>)}</div>
             <div className="small">VAT number: {to.vat || <span className="muted">none</span>}</div>
             <div className="small">Email: {to.emails.join(', ') || <span className="muted">none</span>}</div>
-            <div className="small muted" style={{ marginTop: 4 }}>{to.from === 'ship' ? `From the billing details of ${vessel?.name ?? 'the ship'}.` : 'From the company\'s invoice details: the ship has no billing details of its own.'}</div>
           </div>
           {r.billing && i.vesselId && !bill ? <button className="btn sm" onClick={() => setBill(ops.shipBilling[i.vesselId!] ?? { updatedOn: TODAY, updatedBy: user.name })}>Ship billing details</button> : null}
         </div>
         {bill ? (
           <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
-            <p className="small muted" style={{ margin: 0 }}>Used on every invoice for {vessel?.name}. Leave a field empty to use the company&apos;s invoice details for it.</p>
+            <InfoTip label="About ship billing details">Used on every invoice for {vessel?.name}. Leave a field empty to use the company&apos;s invoice details for it.</InfoTip>
             <div className="field"><label htmlFor="sb-name">Company name on the invoice</label><input className="input" id="sb-name" value={bill.name ?? ''} placeholder={i.company} onChange={(e) => setBill({ ...bill, name: e.target.value })} /></div>
             <div className="field"><label htmlFor="sb-addr">Invoice address</label><textarea className="input" id="sb-addr" rows={3} value={bill.address ?? ''} onChange={(e) => setBill({ ...bill, address: e.target.value })} /></div>
             <div style={{ display: 'grid', gridTemplateColumns: scheme === 'sea' ? '1fr 1fr' : '1fr', gap: 8 }}>
@@ -184,7 +185,7 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
             <input className="input" id="inv-po" value={po} disabled={!r.prepare || stage === 'Exported to finance' || stage === 'Paid'} onChange={(e) => setPo(e.target.value)} />
             {r.prepare && po.trim() !== (x.po ?? '') ? <button className="btn sm" onClick={() => { patch({ po: po.trim() || undefined }); toast('Purchase order number saved.'); }}>Save</button> : null}
           </div>
-          <div className="small muted">Printed on the invoice and sent to finance with the export.</div>
+          <FieldTip>Printed on the invoice and sent to finance with the export.<LocalOnly /></FieldTip>
         </div>
       </section>
 
@@ -213,8 +214,7 @@ export function InvoiceDetails({ scheme, invoice: i, party, busy, onPreview, onA
         {stage !== 'To raise' && stage !== 'Draft' && r.credit && !credit ? <button className="btn" onClick={() => setCredit({ reason: '', amount: '' })}>Credit note</button> : null}
       </div>
       {stage === 'Draft' && sameAsDrafter && r.approve ? <p className="small muted">You made this draft, so someone else in Finance approves it.</p> : null}
-      {stage === 'Draft' && !r.approve ? <p className="small muted">Finance approves the draft. That raises it and gives it its number.</p> : null}
-      <p className="small muted" style={{ marginTop: 12 }}>Billing details, purchase order numbers, extra lines, drafts and credit notes are kept in this browser for now.</p>
+      {stage === 'Draft' && !r.approve ? <InfoTip label="About approving">Finance approves the draft. That raises it and gives it its number.</InfoTip> : null}
     </Drawer>
   );
 }

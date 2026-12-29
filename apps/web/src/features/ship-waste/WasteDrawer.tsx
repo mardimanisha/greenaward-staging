@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { apiDownload } from '@gaf/auth';
 import { mandatoryMet, wasteStep, type SchemeKey, type WasteCriterion, type WasteRecord, type WasteStep } from '@gaf/checklist-schema';
 import type { Vessel } from '@gaf/checklist-schema';
+import { InfoTip, FieldTip } from '@/components/InfoTip';
 import { Drawer } from '@/components/Drawer';
 import { Icon } from '@/components/Icon';
 import { Modal } from '@/components/Modal';
@@ -74,7 +75,7 @@ export function WasteDrawer({ ship, earlier, criteria, user, remote, surveyors, 
         <button className="co-x" onClick={onClose} aria-label="Close" title="Close"><Icon n="close" s={20} /></button>
       </div>
 
-      {step ? <NextStep ship={ship} step={step} criteria={criteria} user={user} remote={remote} surveyors={surveyors} onAct={onAct} /> : null}
+      {step ? <NextStep ship={ship} step={step} criteria={criteria} user={user} surveyors={surveyors} onAct={onAct} /> : null}
 
       <section className="co-sec"><h3>Ship</h3>
         <dl className="card co-dl">
@@ -135,8 +136,8 @@ export function WasteDrawer({ ship, earlier, criteria, user, remote, surveyors, 
 }
 
 /** The step the ship is waiting for, with the form or buttons for whoever may take it. */
-function NextStep({ ship, step, criteria, user, remote, surveyors, onAct }: {
-  ship: WasteRecord; step: WasteStep; criteria: WasteCriterion[]; user: User; remote: boolean; surveyors: { userId: string; name: string }[]; onAct: Act;
+function NextStep({ ship, step, criteria, user, surveyors, onAct }: {
+  ship: WasteRecord; step: WasteStep; criteria: WasteCriterion[]; user: User; surveyors: { userId: string; name: string }[]; onAct: Act;
 }) {
   const info = STEP_INFO[step];
   const decides = canDecideWaste(user);
@@ -171,7 +172,7 @@ function NextStep({ ship, step, criteria, user, remote, surveyors, onAct }: {
           <div className="field">
             <label htmlFor="ww-note">{form === 'return' ? 'What has to be corrected?' : 'Reason for closing'}</label>
             <textarea className="input" id="ww-note" autoFocus maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
-            {form === 'close' && ship.applicationRef ? <span className="hint">The application is declined and the client gets this reason by email.</span> : null}
+            {form === 'close' && ship.applicationRef ? <FieldTip>The application is declined and the client gets this reason by email.</FieldTip> : null}
           </div>
           <div className="ww-actions">
             <button className="btn primary" disabled={busy}>{form === 'return' ? 'Send back to surveyor' : ship.applicationRef ? 'Close and email client' : 'Close verification'}</button>
@@ -209,7 +210,6 @@ function NextStep({ ship, step, criteria, user, remote, surveyors, onAct }: {
         </div>
       ) : null}
       {!allowed ? <p className="hint" style={{ margin: 0 }}>{step === 'verify' ? 'Only the surveyor of this ship or the certification team can record the result.' : can(user, 'applications.decide') || step !== 'approve' ? `This step is for the ${info.who.toLowerCase()}.` : 'This step is for the certification manager.'}</p> : null}
-      {!remote && allowed && form === null && step !== 'verify' ? <p className="hint" style={{ margin: 0 }}>Sample data: no emails are sent.</p> : null}
     </section>
   );
 }
@@ -231,7 +231,7 @@ function PlanForm({ ship, surveyors, busy, onSave, onBack }: { ship: WasteRecord
           </select>
         </div>
       </div>
-      <span className="hint">The client and the surveyor get the date and port by email.</span>
+      <InfoTip label="About the visit email">The client and the surveyor get the date and port by email.</InfoTip>
       <div className="ww-actions">
         <button className="btn primary" disabled={busy}>Save and email</button>
         <button type="button" className="btn" disabled={busy} onClick={onBack}>Back</button>
@@ -290,9 +290,8 @@ export function StartDialog({ ships, onStart, onClose }: { ships: Vessel[]; onSt
     if (problem) { setError(problem); setBusy(false); }
   };
   return (
-    <Modal title="Start verification" onClose={onClose}>
+    <Modal title="Start verification" tip={<>For ships with a valid Green Award certificate. Other ships need a Ship Waste module application, which you accept on the Applications page.</>} onClose={onClose}>
       <form className="ww-form" onSubmit={(e) => { e.preventDefault(); void go(); }}>
-        <p style={{ margin: 0 }}>For ships with a valid Green Award certificate. Other ships need a Ship Waste module application, which you accept on the Applications page.</p>
         <div className="field"><label htmlFor="ww-ship">Ship</label>
           <select className="input" id="ww-ship" required value={id} onChange={(e) => setId(e.target.value)}>
             <option value="">Choose a ship</option>

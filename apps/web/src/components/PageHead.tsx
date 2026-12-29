@@ -20,14 +20,14 @@ export function PageHead({ title, sub, status, back, children, admin, crumb, her
   icon?: IconName; title: string;
   /** What the page is for: shown behind the (i) next to the title. */
   sub?: ReactNode;
-  /** One short line under the title: the date and what needs attention. */
+  /** One short line under the title of a detail page: what the page is about. */
   status?: ReactNode;
   /** Detail pages: the list this page belongs to. */
   back?: { href: string; label: string };
   children?: ReactNode; admin?: ReactNode;
   /** The breadcrumb's group; false hides it. By default it follows the menu group of the page. */
   crumb?: string | false;
-  /** The dashboards: a navy band that holds the day's summary. */
+  /** The dashboards: the title in a navy band. */
   hero?: boolean;
 }) {
   usePageTitle(title);

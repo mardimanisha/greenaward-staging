@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
+import { LocalOnly } from '@/components/LocalOnly';
 import { PageHead } from '@/components/PageHead';
 import { can } from '@/lib/access';
 import { availabilityOn, leaveOf } from '@/lib/availability';
@@ -24,7 +25,7 @@ type Tab = 'calendar' | 'due' | 'proposals' | 'availability';
  * Surveyors see their own row; the certification team sees everyone's.
  */
 export function PlanningPage({ scheme }: { scheme: SchemeKey }) {
-  const { S, sd, user, toast, remote } = useWorkspace(scheme);
+  const { S, sd, user, toast } = useWorkspace(scheme);
   const { ops, save } = useOps();
   const planner = can(user, 'audits.plan');
   const [tab, setTab] = useState<Tab>('calendar');
@@ -68,7 +69,6 @@ export function PlanningPage({ scheme }: { scheme: SchemeKey }) {
         : shared ? 'Propose a date; the certification team confirms it when they plan.' : 'The certification team plans them.'}`}>
         {planner ? <Link className="btn primary" href={routes.newAudit(scheme)}>Plan {S.audit.toLowerCase()}</Link> : null}
       </PageHead>
-      {remote ? <p className="notice small">Leave, training and proposed dates are kept in this browser for now. Colleagues see them once the Green Award service stores them; planned {S.audits.toLowerCase()} are shared already.</p> : null}
       <section className="card" style={{ padding: '12px 16px', marginBottom: 12, display: 'grid', gap: 8 }} aria-label="Who is available">
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <h2 style={{ margin: 0 }}>Who is available on</h2>
@@ -171,8 +171,7 @@ export function PlanningPage({ scheme }: { scheme: SchemeKey }) {
             </table>
           </div>
           <div className="card pad" style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
-            <h2>Add leave or training</h2>
-            <p className="small muted">The planner only offers people who are free on the chosen date.</p>
+            <h2 className="ph-title">Add leave or training <InfoTip label="About leave and training">The planner only offers people who are free on the chosen date.<LocalOnly /></InfoTip></h2>
             {planner && everyone ? <div className="field"><label htmlFor="lv-p">{S.person}</label><select id="lv-p" className="input" value={lv.person} onChange={(e) => setLv({ ...lv, person: e.target.value })}>{S.people.map((p) => <option key={p}>{p}</option>)}</select></div> : null}
             <div className="field"><label htmlFor="lv-f">From</label><input id="lv-f" type="date" className="input" value={lv.from} onChange={(e) => setLv({ ...lv, from: e.target.value })} /></div>
             <div className="field"><label htmlFor="lv-t">To</label><input id="lv-t" type="date" className="input" value={lv.to} min={lv.from} onChange={(e) => setLv({ ...lv, to: e.target.value })} /></div>

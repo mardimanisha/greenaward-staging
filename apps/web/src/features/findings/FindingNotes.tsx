@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { LocalOnly } from '@/components/LocalOnly';
+import { InfoTip } from '@/components/InfoTip';
 import { fmtDate, TODAY } from '@/lib/format';
 import { useOps, type FindingNote, type OpsState } from '@/lib/ops-store';
 
@@ -38,7 +40,7 @@ export function FindingNotes({ auditId, q, el, by, editable }: { auditId: string
   return (
     <div className="card" id="finding-notes" style={{ padding: 14, display: 'grid', gap: 10, marginTop: 8, scrollMarginTop: 'calc(var(--sheet-top, 64px) + 110px)' }} aria-label="Finding details">
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <h3 style={{ margin: 0 }}>Finding details</h3>
+        <h3 className="ph-title" style={{ margin: 0 }}>Finding details <InfoTip label="About the finding details">What was found and what the client has to do. Accept the finding once both are filled in.<LocalOnly /></InfoTip></h3>
         {saved?.acceptedOn ? <span className="pill status good">Accepted {fmtDate(saved.acceptedOn)} · {saved.acceptedBy}</span> : <span className="pill status warn">Not accepted yet</span>}
       </div>
       <div className="grid2" style={{ gap: 10 }}>
@@ -57,7 +59,7 @@ export function FindingNotes({ auditId, q, el, by, editable }: { auditId: string
         <div className="chips">
           <button className="btn" disabled={!changed} onClick={() => store(false)}>Save notes</button>
           <button className="btn primary" disabled={!ready || (!!saved?.acceptedOn && !changed)} title={ready ? undefined : 'Fill in what was found and the corrective action first'} onClick={() => store(true)}>{saved?.acceptedOn ? 'Save and accept again' : 'Accept finding'}</button>
-          <span className="small muted">Kept in this browser for now.{saved?.updatedOn ? ` Last saved ${fmtDate(saved.updatedOn)} by ${saved.updatedBy}.` : ''}</span>
+          {saved?.updatedOn ? <span className="small muted">Last saved {fmtDate(saved.updatedOn)} by {saved.updatedBy}.</span> : null}
         </div>
       ) : <span className="small muted">Read only for your role.</span>}
     </div>

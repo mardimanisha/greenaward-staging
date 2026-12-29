@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { LocalOnly } from '@/components/LocalOnly';
+import { InfoTip } from '@/components/InfoTip';
 import { fmtDate, TODAY } from '@/lib/format';
 import { money } from '@/lib/operations';
 import { useOps } from '@/lib/ops-store';
@@ -25,8 +27,7 @@ export function TravelCosts({ auditId, by, editable }: { auditId: string; by: st
   };
   return (
     <section className="card" id="travel-costs" aria-label="Travel costs" style={{ padding: 14, margin: '16px 0' }}>
-      <h3 style={{ marginTop: 0 }}>Travel costs</h3>
-      <p className="small muted" style={{ marginTop: 0 }}>What travelling to the ship cost (tickets, hotel, taxi), without VAT. It is added to the invoice for this audit.</p>
+      <h3 style={{ marginTop: 0 }} className="ph-title">Travel costs <InfoTip label="About travel costs">What travelling to the ship cost (tickets, hotel, taxi), without VAT. It is added to the invoice for this audit.<LocalOnly /></InfoTip></h3>
       {t ? <p className="small">Entered: <b>{money(t.amount)}</b>{t.note ? ` · ${t.note}` : ''} · {fmtDate(t.on)} by {t.by}{onInvoice ? ' · on the invoice draft' : ''}</p> : null}
       {editable && !onInvoice ? (
         <div style={{ display: 'grid', gridTemplateColumns: '140px minmax(0, 1fr) auto', gap: 8, alignItems: 'end' }}>
@@ -36,7 +37,6 @@ export function TravelCosts({ auditId, by, editable }: { auditId: string; by: st
         </div>
       ) : onInvoice ? <p className="small muted">Already on the invoice draft: ask Finance to change it there.</p> : !t ? <p className="small muted">No travel costs entered.</p> : null}
       {msg ? <p className="small" role="status">{msg}</p> : null}
-      <p className="small muted" style={{ marginBottom: 0 }}>Kept in this browser for now.</p>
     </section>
   );
 }

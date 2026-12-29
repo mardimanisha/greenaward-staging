@@ -54,7 +54,7 @@ export function SyncPage({ scheme }: { scheme: SchemeKey }) {
     <>
       <PageHead icon="cloud" title="Field app sync" sub={remote
         ? `Your open ${S.audits.toLowerCase()} are kept on this device, so you can work without a connection. Answers are sent as soon as you are back online. If someone else changed the same answer meanwhile, their version stays and you are told.`
-        : `Choose which ${S.audits.toLowerCase()} stay on this device for work without a connection. This is a preview with sample data: nothing is sent.`}>
+        : `Choose which ${S.audits.toLowerCase()} stay on this device for work without a connection.`}>
         {remote ? <button className="btn primary" disabled={!queue.pending || queue.flushing} title={queue.pending ? undefined : 'Nothing is waiting to be sent'} onClick={() => void send()}>{queue.flushing ? 'Sending…' : 'Send now'}</button> : null}
       </PageHead>
       {!mine.length ? (
@@ -108,7 +108,7 @@ export function SyncPage({ scheme }: { scheme: SchemeKey }) {
           <ul className="sync-help">
             <li>Open {S.audits.toLowerCase()} assigned to you are kept on this device{remote ? ' whenever the console opens with a connection' : ' (those in the next 14 days, or the ones you tick)'}.</li>
             <li>Answer the requirements as usual, also without a connection: the answers are saved on this device first.</li>
-            <li>{remote ? 'As soon as you are back online the answers are sent. "Send now" sends them straight away.' : 'In this preview with sample data nothing is sent.'}</li>
+            <li>As soon as you are back online the answers are sent.{remote ? ' "Send now" sends them straight away.' : ''}</li>
             <li>If someone else changed the same answer meanwhile, their version stays and you are told.</li>
           </ul>
         </Modal>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { FieldTip } from '@/components/InfoTip';
 import { formatAddress, parseAddress, type AddressParts } from '@/lib/address';
 import { companyState, type Company, type CompanyInput } from '@/lib/api-data';
 import type { ShipType } from '@/lib/schemes';
@@ -68,12 +69,11 @@ export function CompanyForm({ company, shipTypes, fleetTypes = [], unit, units, 
           <div className="field"><label htmlFor="co-name">Name (required)</label><input className="input" id="co-name" required value={name} onChange={(e) => setName(e.target.value)} /></div>
           {full ? <div className="field"><label htmlFor="co-state">Status</label>
             <select className="input" id="co-state" value={state} onChange={(e) => setState(e.target.value as typeof state)}><option value="active">Active</option><option value="inactive">Inactive</option></select>
-            <span className="hint">Inactive: no longer takes part in Green Award.</span></div> : null}
+            <FieldTip>Inactive: no longer takes part in Green Award.</FieldTip></div> : null}
         </div>
         {full ? <div className="field"><span className="flabel" id="co-types">{unit} types</span>
           <div className="chips" role="group" aria-labelledby="co-types">{shipTypes.map((t) => { const on = types.includes(t.id); return <button type="button" key={t.id} aria-pressed={on} className={`chip${on ? ' on' : ''}`} onClick={() => setTypes((l) => (l.includes(t.id) ? l.filter((x) => x !== t.id) : [...l, t.id]))}>{t.name}</button>; })}</div>
-          <span className="hint">{fleetTypes.length ? `From its ${units.toLowerCase()}: ${fleetTypes.map(typeName).join(', ')}. These are always shown. ` : ''}{sea ? 'Two companies can have the same name when their ship types differ.' : ''}</span></div>
-          : <span className="hint">Status, {noun} types, contacts and more email addresses can be changed here after the next update of the Green Award service.</span>}
+          {fleetTypes.length || sea ? <FieldTip>{fleetTypes.length ? `From its ${units.toLowerCase()}: ${fleetTypes.map(typeName).join(', ')}. These are always shown. ` : ''}{sea ? 'Two companies can have the same name when their ship types differ.' : ''}</FieldTip> : null}</div> : null}
       </fieldset>
 
       <fieldset className="rg-set">

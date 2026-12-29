@@ -174,7 +174,7 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
   const setAnswer = (qid: string, patch: Partial<Answer>) => {
     if (readOnly && !(findingOpen && Object.keys(patch).every((k) => k === 'finding'))) return;
     if (remote && !sd.checklistTools && (patch.asked || patch.finding === 'ImprovementNote')) {
-      toast(`${patch.asked ? 'Who was asked' : 'An improvement note'} cannot be saved for signed-in staff yet: it needs the next update of the Green Award service.`, 'error');
+      toast(`${patch.asked ? 'Who was asked' : 'An improvement note'} cannot be saved yet.`, 'error');
       return;
     }
     setSavedAt(new Date());
@@ -715,7 +715,6 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
           </div></div>
           <div className="phone-note">
             <h2>Same {S.audit.toLowerCase()}, same checklist, on the phone</h2>
-            <p className="muted">This is the field app view of {audit.ref}. It loads the same pinned checklist and the same answers as the laptop view, and scores them with the same code.</p>
             {showScore ? <ScorePanel S={S} r={r} ix={ix} onJump={jump} answers={audit.answers} mode={reviewMode ? 'review' : 'fill'} onNextOpen={!readOnly && !complete ? goNextOpen : undefined} onLocate={locate} /> : null}
           </div>
         </div>
@@ -725,7 +724,7 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
       {/* Role preview only: the drawn phone and a simulated lost connection, for demonstrations. Live, the sheet itself works on a phone and notices a lost connection. */}
       {!remote ? (
         <div className="preview-tools small">
-          <span className="muted">Preview tools</span>
+          <span className="muted">View as</span>
           <div className="seg device-toggle" role="group" aria-label="Device">
             {(['laptop', 'app'] as const).map((k) => <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{k === 'laptop' ? t('sheet.laptop') : t('sheet.app')}</button>)}
           </div>

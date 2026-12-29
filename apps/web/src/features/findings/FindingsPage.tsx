@@ -1,5 +1,6 @@
 'use client';
 
+import { InfoTip } from '@/components/InfoTip';
 import { useRouter } from '@/lib/nav-progress';
 import { Fragment, useMemo, useState, type MouseEvent } from 'react';
 import { SEVERITIES, severityLabel, type SchemeKey, type Severity } from '@gaf/checklist-schema';
@@ -145,7 +146,7 @@ export function FindingsPage({ scheme }: { scheme: SchemeKey }) {
                                 onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') void close(r); }} />
                               <button className="btn sm primary" disabled={busy || note.trim().length < 3} onClick={() => void close(r)}>{r.audit.status === 'Approved' ? 'Close and email client' : 'Close finding'}</button>
                               <button className="btn sm" onClick={() => { setClosing(null); setNote(''); }}>Cancel</button>
-                              <span className="hint" id="close-help" style={{ flexBasis: '100%' }}>{r.audit.status === 'Approved' ? 'The client gets this reason by email.' : 'The client can read this reason later.'} Write at least a few words.</span>
+                              <InfoTip label="About the closing note">{r.audit.status === 'Approved' ? 'The client gets this reason by email.' : 'The client can read this reason later.'} Write at least a few words.</InfoTip><span className="sr-only" id="close-help">{r.audit.status === 'Approved' ? 'The client gets this reason by email.' : 'The client can read this reason later.'} Write at least a few words.</span>
                             </div>
                           ) : null}
                         </td>

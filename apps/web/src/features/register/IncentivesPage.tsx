@@ -60,7 +60,7 @@ export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
 
   return (
     <>
-      <PageHead icon="award" title="Incentive providers" sub="Ports, charterers and others that give Green Award ships an incentive, and the text of each incentive. Kept here in the system (in this browser for now); export the ones marked for the website. Providers marked “Gets the amendment list” are the ones the monthly certificate changes go to (Certificates, Monthly amendments).">
+      <PageHead icon="award" title="Incentive providers" sub="Ports, charterers and others that give Green Award ships an incentive, and the text of each incentive. Export the ones marked for the website. Providers marked “Gets the amendment list” are the ones the monthly certificate changes go to (Certificates, Monthly amendments).">
         <button className="btn" onClick={exportCsv} disabled={!rows.length}><Icon n="download" s={16} />Export to Excel (CSV)</button>
         {edit ? <button className="btn primary" onClick={() => setForm(blank(scheme, user.name))}><Icon n="plus" s={16} />Add provider</button> : null}
       </PageHead>

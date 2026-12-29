@@ -3,10 +3,8 @@
 import Link from 'next/link';
 import { useRouter } from '@/lib/nav-progress';
 import { useContext, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
-import { ApiError } from '@gaf/auth';
 import type { SchemeKey } from '@gaf/checklist-schema';
 import { scoreAudit } from '@gaf/scoring-engine';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { FilterChip, ListToolbar, Segments } from '@/components/ListToolbar';
@@ -14,10 +12,10 @@ import { PageHead } from '@/components/PageHead';
 import { PeekContext } from '@/components/shell/peek';
 import { BarChart, Kpi, type BarSeries } from '@/components/charts';
 import { attends, can, canOpen, seesAudit, visibleAudits } from '@/lib/access';
-import { isActive, markAmendmentsSent } from '@/lib/api-data';
+import { isActive } from '@/lib/api-data';
 import { useWorkspace } from '@/lib/platform';
 import { allFindings, countGaps } from '@/lib/findings';
-import { applicationTitle, isOpen } from '@/lib/applications';
+import { isOpen } from '@/lib/applications';
 import { fmtDate, plural, relDays, statusHelp, statusLabel, statusTone, TODAY } from '@/lib/format';
 import { routes, type PageId } from '@/lib/routes';
 import { atName, atScope, typeName } from '@/lib/schemes';
@@ -28,7 +26,7 @@ import { useOps } from '@/lib/ops-store';
 import { ghgStepOf } from '@/features/operations/GhgFollowUp';
 import { TodoCard } from './TodoCard';
 import { DOC_KINDS, DOC_STATE_KEY, docName, docReady, type DocKind } from '@/features/operations/reportKinds';
-import { ActionsCard, ageDays, daysText, ListGroup, longToday, type Task } from './DashCards';
+import { ageDays, CardHead, daysText, ListGroup } from './DashCards';
 
 /** Sample monthly history (ship surveys or inspections, and office audits) until the API provides real counts. */
 const HISTORY: Record<SchemeKey, { ship: number[]; office: number[] }> = {
@@ -51,7 +49,7 @@ function monthSlots() {
  * surveyors see their own work first, certification staff what waits for them, finance the invoices, research results.
  */
 export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
-  const { S, sd, ix, user, remote, toast, setCertificates } = useWorkspace(scheme);
+  const { S, sd, ix, user, remote } = useWorkspace(scheme);
   const p = {
     apps: can(user, 'applications.view'),
     plan: can(user, 'audits.plan'),
@@ -68,7 +66,7 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
     inv: can(user, 'invoices.view'),
     invManage: can(user, 'invoices.manage'),
   };
-  const { ops, save } = useOps();
+  const { ops } = useOps();
   const { stateOf } = useAuditDocuments(scheme);
   const router = useRouter();
   const { setPeek } = useContext(PeekContext);
@@ -78,7 +76,7 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   const kpiLink = (page: PageId, href: string) => (canOpen(user, page) ? { href, hover: hover(page) } : {});
   /* A click anywhere on a card opens its page; rows, buttons and filters inside keep their own action. */
   const card = (page: PageId, href: string) => (canOpen(user, page)
-    ? { ...hover(page), className: 'card dcard', onClick: (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('a, button, .card-filters, [data-row]')) router.push(href); } }
+    ? { ...hover(page), className: 'card dcard', onClick: (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('a, button, .card-filters, [data-row], [role=tooltip]')) router.push(href); } }
     : { className: 'card' });
   const open_ = (page: PageId, href: string, what: string) => (canOpen(user, page) ? <Link className="dcard-go" href={href} aria-label={`Open ${what}`}>Open <Icon n="chevR" s={14} /></Link> : null);
   const audit_ = S.audit.toLowerCase(), audits_ = S.audits.toLowerCase();
@@ -86,7 +84,6 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   /* Due and overdue: the same rows, filters and status rules as the Due and overdue page. */
   const due = useMemo(() => dueList(S, sd, ops), [S, sd, ops]);
   const overdue = due.filter((d) => d.overdue);
-  const closing = due.filter((d) => !d.planned && !d.overdue && d.windowTo >= TODAY && d.windowTo <= addDays(TODAY, 30));
   const nextClose = due.filter((d) => !d.planned && !d.overdue && d.windowTo >= TODAY).sort((a, b) => a.windowTo.localeCompare(b.windowTo))[0];
   const [dueShow, setDueShow] = useState<'all' | DueState>('all');
   const [dueWhen, setDueWhen] = useState<DueWhen>('all');
@@ -109,16 +106,6 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   const month = TODAY.slice(0, 7);
   const amend = amendments(S, month, ops);
   const amendSent = (S.amendmentsSent ?? ops.amendments)[month];
-  const [confirmSend, setConfirmSend] = useState(false);
-  /* The same action as "Record as sent" on Certificates › Monthly amendments. */
-  const markSent = async () => {
-    if (!remote) { save((o) => ({ ...o, amendments: { ...o.amendments, [month]: TODAY } })); toast('Recorded: the amendment list of this month was sent to the incentive providers.'); return; }
-    try {
-      const r = await markAmendmentsSent(scheme, month);
-      setCertificates((c) => ({ ...c, amendmentsSent: { ...c.amendmentsSent, [r.month]: r.sentOn } }));
-      toast('Recorded: the amendment list of this month was sent to the incentive providers.');
-    } catch (e) { toast(e instanceof ApiError ? e.message : 'It was not recorded that the list was sent. Check the connection and try again.', 'error'); }
-  };
 
   /* The documents of an audit (agenda, note, report): which are still to prepare, and the next one. */
   const todoDocs = (a: (typeof sd.audits)[number]) => DOC_KINDS.filter((k) => k !== 'letter' && !stateOf(a)[DOC_STATE_KEY[k]]);
@@ -152,8 +139,6 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   /* Finance: the invoices are the main job (UX spec C6). */
   const finance = p.invManage && !p.plan && !p.own && !p.all && !p.review;
   const opensAudits = canOpen(user, 'audits');
-  /** "survey", "audit" or "inspection" for one audit. */
-  const kindWord = (auditType: string) => (atScope(S, auditType) === 'office' ? 'audit' : scheme === 'sea' ? 'survey' : 'inspection');
 
   /* Audits completed: per month, split into ship surveys (or inspections) and office audits (UX spec C3). */
   const slots = useMemo(() => monthSlots(), []);
@@ -230,55 +215,6 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   if (p.results) kpis.push(<Kpi key="done" {...kpiLink('statistics', routes.statistics(scheme))} label={`${S.audits} completed, 12 months`} value={histTotal} context={`avg ${Math.round((histTotal / 12) * 10) / 10} a month`} />);
   if (p.register) kpis.push(<Kpi key="reg" {...kpiLink('ships', routes.ships(scheme))} label={`${S.units} in the register`} value={S.vessels.filter(isActive).length} context="" />);
 
-  /* One status line under the title: today and what needs attention (UX spec A4). */
-  const attention: ReactNode[] = [];
-  const attn = (key: string, text: string, tone: string, page: PageId, href: string) => attention.push(
-    canOpen(user, page) ? <Link key={key} className={`ph-attn ${tone}`} href={href}>{text}</Link> : <span key={key} className={`ph-attn ${tone}`}>{text}</span>);
-  if (p.review && review.length) attn('rev', `${plural(review.length, audit_)} waiting for your review`, 'warn', 'audits', routes.audits(scheme));
-  if (p.plan && overdue.length) attn('od', `${overdue.length} ${(overdue.length === 1 ? S.unit : S.units).toLowerCase()} overdue`, 'bad', 'due', routes.due(scheme, { when: 'overdue' }));
-  if (p.invManage && toRaise.length) attn('inv', `${plural(toRaise.length, 'invoice')} to raise`, 'warn', 'invoices', routes.invoices(scheme));
-  if (p.own && myOpen.length) attn('mine', `${myOpen.length} open ${myOpen.length === 1 ? audit_ : audits_}`, '', 'audits', routes.audits(scheme));
-  if (p.own && p.write && docsTodo.length) attn('docs', `${plural(docsTodo.length, 'document')} to prepare`, 'warn', 'reports', routes.reports(scheme));
-  if (p.apps && !p.own) attn('apps', `${plural(waiting.length, 'open application')}`, '', 'applications', routes.applications(scheme));
-  if (p.certs && !p.own && expiringCerts.length) attn('cert', `${plural(expiringCerts.length, 'certificate')} expiring`, '', 'certificates', routes.certificates(scheme));
-  const status = <>{longToday(fmtDate)}{attention.slice(0, 4).map((x, i) => <span key={i}><span className="ph-sep"> · </span>{x}</span>)}</>;
-
-  /* "Needs your action" for the people who review, screen, plan or keep the checklists (UX spec C4). */
-  const tasks: Task[] = [];
-  if (p.review && canOpen(user, 'audits')) {
-    for (const a of review.filter((x) => seesAudit(user, x))) {
-      const age = ageDays(a.date);
-      tasks.push({ key: `rev-${a.id}`, title: `Review ${vesselOf(a.vesselId)?.name ?? a.ref} · ${atName(S, a.auditType)}`, age,
-        sub: <>{a.ref} · {a.person} · <span className={age > 7 ? 'late' : ''}>waiting {daysText(age)}</span></>, action: { label: 'Review', href: routes.auditSheet(scheme, a.id), primary: true } });
-    }
-  }
-  if (p.apps && canOpen(user, 'applications')) {
-    for (const a of waiting.filter((x) => x.status === 'More information needed')) {
-      const since = a.history[a.history.length - 1]?.date ?? a.received;
-      tasks.push({ key: `info-${a.id}`, title: `${applicationTitle(a)}: more information needed`, age: ageDays(since), sub: `Waiting for the client · ${daysText(ageDays(since))}`, action: { label: 'Open', href: routes.applications(scheme, a.id) } });
-    }
-    for (const st of ['New', 'Under review'] as const) {
-      const list = waiting.filter((x) => x.status === st);
-      if (!list.length) continue;
-      const age = ageDays(list[0].received);
-      tasks.push({ key: `apps-${st}`, title: st === 'New' ? `Review ${plural(list.length, 'new application')}` : `Finish reviewing ${plural(list.length, 'application')}`, age,
-        sub: `Oldest: ${applicationTitle(list[0])} · ${daysText(age)}`, action: { label: 'Open', href: routes.applications(scheme, list.length === 1 ? list[0].id : undefined) } });
-    }
-  }
-  if (p.plan && overdue.length && canOpen(user, 'due')) {
-    tasks.push({ key: 'overdue', title: `Plan ${overdue.length} overdue ${(overdue.length === 1 ? S.unit : S.units).toLowerCase()}`, age: ageDays(overdue[0].windowTo),
-      sub: overdue.slice(0, 3).map((r) => r.vessel.name).join(', ') + (overdue.length > 3 ? '…' : ''), action: { label: 'Plan', href: routes.due(scheme, { when: 'overdue' }) } });
-  }
-  if (p.invManage && toRaise.length && canOpen(user, 'invoices')) {
-    tasks.push({ key: 'inv', title: `Raise ${plural(toRaise.length, 'invoice')}`, age: ageDays(toRaise[0].date), sub: `${money(sum(toRaise))} · oldest ${daysText(ageDays(toRaise[0].date))}`, action: { label: 'Raise', href: routes.invoices(scheme) } });
-  }
-  if (p.checklists && gaps && canOpen(user, 'matrix')) {
-    tasks.push({ key: 'gaps', title: `${gaps} ${S.unit.toLowerCase()}/${audit_} types have no checklist`, sub: `These ${audits_} cannot be planned`, action: { label: 'Assign', href: routes.matrix(scheme) } });
-  }
-  const showActions = !finance && !p.own && (p.review || p.apps || p.plan || p.checklists);
-  /* The certification team works from its own to-do list (TodoCard), which covers these tasks. */
-  const todo = p.issue && p.apps;
-
   /* Audit schedule: in progress, the next two weeks, later (UX spec C5). Planned audits whose date passed are shown apart. */
   const inProgress = scored.filter((x) => x.a.status === 'In progress' && seesAudit(user, x.a));
   const planned = open.filter((a) => a.status === 'Planned').sort((a, b) => a.date.localeCompare(b.date));
@@ -305,8 +241,6 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   const left: ReactNode[] = [];
   const right: ReactNode[] = [];
 
-  if (showActions && !todo) right.push(<ActionsCard key="actions" tasks={tasks} />);
-
   if (remote && scheme === 'inland' && (p.results || p.certs) && !p.own) {
     left.push(<div key="co2-api" className="card"><EmptyState icon="leaf" title="CO₂ registrations are not available here yet" /></div>);
   }
@@ -315,10 +249,7 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
     const counts = Object.fromEntries(DUE_STATES[scheme].map((s) => [s, dueBase.filter((r) => dueState(r) === s).length]));
     left.push(
       <div key="due" {...card('due', dueHref)}>
-        <div className="card-h">
-          <div><h2>Due and overdue</h2><p className="small muted"><span className={overdue.length ? 'ph-attn bad' : ''}>{overdue.length} overdue</span>{closing.length ? <> · <span className="ph-attn warn">{plural(closing.length, 'window')} close within 30 days</span></> : null} · next six months</p></div>
-          {open_('due', dueHref, 'the due and overdue list')}
-        </div>
+        <CardHead title="Due and overdue" tip={`${S.units} due for ${scheme === 'sea' ? 'a survey or audit' : 'an inspection'} in the next six months, and the ones that are overdue. Click a row to open the planned ${audit_}, or to plan one.`}>{open_('due', dueHref, 'the due and overdue list')}</CardHead>
         <div className="card-filters">
           <ListToolbar count={`${dueShown.length > 5 ? `5 of ${dueShown.length}` : dueShown.length} ${(dueShown.length === 1 ? S.unit : S.units).toLowerCase()}`}
             onClear={dueWhen !== 'all' || dueType !== 'all' || dueShow !== 'all' ? () => { setDueWhen('all'); setDueType('all'); setDueShow('all'); } : undefined}>
@@ -334,17 +265,13 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
             const st = dueStatus(r);
             const type = DUE_TYPES[scheme].find((t) => t.code === r.code)?.label ?? r.kind;
             return (
-              <div key={r.vessel.id} className="sched due-row">
+              <Link key={r.vessel.id} className="sched due-row" href={r.planned ? routes.auditSheet(scheme, r.planned.id) : routes.newAudit(scheme, r.vessel.id)}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 600 }}>{r.vessel.name} <span className="tag" title={`${r.code} · ${r.kind}`}>{type}</span></div>
                   <div className="small muted">{r.port && r.port !== '–' ? `${r.port} · ` : ''}due {fmtDate(r.due)} · window to {fmtDate(r.windowTo)}</div>
                 </div>
-                <div className="due-act">
-                  {r.planned ? <Link className="btn sm" href={routes.auditSheet(scheme, r.planned.id)}>Open</Link>
-                    : <Link className="btn sm primary" href={routes.newAudit(scheme, r.vessel.id)}>Plan</Link>}
-                  <span className={`pill status ${st.tone}`}>{st.label}</span>
-                </div>
-              </div>
+                <span className={`pill status ${st.tone}`}>{st.label}</span>
+              </Link>
             );
           })}
           {!dueShown.length ? <EmptyState icon="calendar" title={dueRange.length ? 'Nothing matches these filters' : 'Nothing due in the next six months'} /> : null}
@@ -357,7 +284,7 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   if (p.inv) {
     left.push(
       <div key="inv" {...card('invoices', routes.invoices(scheme))}>
-        <div className="card-h"><div><h2>Invoices</h2><p className="small muted">{p.invManage ? 'Raise, export to finance, mark paid' : 'Read only'}</p></div>{open_('invoices', routes.invoices(scheme), 'invoices')}</div>
+        <CardHead title="Invoices" tip={p.invManage ? 'Invoices by step: raise, export to finance, mark paid.' : 'Invoices by step. You can read them but not change them.'}>{open_('invoices', routes.invoices(scheme), 'invoices')}</CardHead>
         <div className="list">
           {(['To raise', 'Raised', 'Exported to finance', 'Paid'] as const).map((st) => {
             const list = invs.filter((i) => i.status === st);
@@ -371,7 +298,7 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   if (p.results) {
     left.push(
       <div key="chart" {...card('statistics', routes.statistics(scheme))}>
-        <div className="card-h"><div><h2>{S.audits} completed</h2><p className="small muted">Trailing 12 months · {histTotal} total</p></div>{open_('statistics', routes.statistics(scheme), 'reporting')}</div>
+        <CardHead title={`${S.audits} completed`} tip={`Per month over the last 12 months, ${histTotal} in total. Click a bar to see the ${audits_} of that month.`}>{open_('statistics', routes.statistics(scheme), 'reporting')}</CardHead>
         <div className="chart" data-row><BarChart data={hist} labels={slots.map((m) => m.short)} label={`${S.audits} completed per month, trailing 12 months`} series={series} average tip={monthTip} href={monthHref} /></div>
       </div>,
     );
@@ -380,7 +307,7 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   if (scheme === 'inland' && (p.results || p.certs) && !p.own && !remote) {
     left.push(
       <div key="co2" {...card('co2', routes.co2(scheme))}>
-        <div className="card-h"><div><h2>CO₂ registrations</h2><p className="small muted">From engine data on inspections (indicative)</p></div>{open_('co2', routes.co2(scheme), 'CO₂ registrations')}</div>
+        <CardHead title="CO₂ registrations" tip="Estimated from the engine data recorded at inspections.">{open_('co2', routes.co2(scheme), 'CO₂ registrations')}</CardHead>
         <div className="list">
           {co2.map((r) => <div key={r.audit.id} className="sched"><div><b>{r.vessel.name}</b><div className="small muted">{r.fuels.join(', ')}</div></div><span className="num">{r.tonnes} t / yr</span></div>)}
           {!co2.length ? <EmptyState icon="engine" title="No engine data yet" /> : null}
@@ -390,13 +317,9 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   }
 
   if (p.all) {
-    const coming = groups[1][1].length + groups[2][1].length;
     right.push(
       <div key="sched" {...card('audits', routes.audits(scheme))}>
-        <div className="card-h">
-          <div><h2>{S.audit} schedule</h2><p className="small muted">{inProgress.length} in progress · {coming} coming up</p></div>
-          {open_('audits', routes.audits(scheme), audits_)}
-        </div>
+        <CardHead title={`${S.audit} schedule`} tip={`${S.audits} in progress and planned, soonest first.`}>{open_('audits', routes.audits(scheme), audits_)}</CardHead>
         {inProgress.length || planned.length ? (
           <div className="list">
             {inProgress.length ? <ListGroup>In progress</ListGroup> : null}
@@ -416,7 +339,7 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   if (p.results) {
     right.push(
       <div key="results" {...card('audits', routes.audits(scheme))}>
-        <div className="card-h"><div><h2>Latest results</h2><p className="small muted">{p.all ? `Submitted and approved ${audits_}` : `Approved ${audits_}`}</p></div>{open_('audits', routes.audits(scheme), audits_)}</div>
+        <CardHead title="Latest results" tip={p.all ? `Submitted and approved ${audits_}, newest first.` : `Approved ${audits_}, newest first.`}>{open_('audits', routes.audits(scheme), audits_)}</CardHead>
         {results.length ? (
           <div className="list">
             {results.map(({ a, v, r }) => {
@@ -446,7 +369,7 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   if (p.own && p.write) {
     right.push(
       <div key="docs" {...card('reports', routes.reports(scheme))}>
-        <div className="card-h"><div><h2>Documents to prepare</h2><p className="small muted">Agenda before, note at the end, report after approval</p></div>{open_('reports', routes.reports(scheme), `${audit_} reports`)}</div>
+        <CardHead title="Documents to prepare" tip="The agenda is made before, the note at the end, and the report after approval.">{open_('reports', routes.reports(scheme), `${audit_} reports`)}</CardHead>
         {docsTodo.length ? (
           <div className="list">
             {docsTodo.slice(0, 5).map(({ a, k }) => (
@@ -462,31 +385,20 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   }
 
   if (p.invManage && !p.issue) {
+    const amendHref = `${routes.certificates(scheme)}?tab=amendments`;
     right.push(
-      <div key="amend" {...card('certificates', routes.certificates(scheme))}>
-        <div className="card-h"><div><h2>Amendments this month</h2><p className="small muted">Certificate changes for incentive providers</p></div>{open_('certificates', routes.certificates(scheme), 'certificates')}</div>
+      <div key="amend" {...card('certificates', amendHref)}>
+        <CardHead title="Amendments this month" tip="Certificate changes for the incentive providers.">{open_('certificates', amendHref, 'the monthly amendments')}</CardHead>
         <div className="list">
-          <div className="sched">
+          <Link className="sched" href={amendHref}>
             <div><b>{plural(amend.length, 'change')}</b><div className="small muted">{amend.slice(0, 3).map((x) => x.change).join(', ') || 'Nothing changed yet'}</div></div>
-            <div className="due-act">
-              {amendSent ? <span className="pill status good">Sent {fmtDate(amendSent)}</span> : <span className="pill status warn">Not sent</span>}
-              {!amendSent && amend.length ? <button className="btn sm primary" onClick={() => setConfirmSend(true)}>Send</button> : null}
-            </div>
-          </div>
+            {amendSent ? <span className="pill status good">Sent {fmtDate(amendSent)}</span> : <span className="pill status warn">Not sent</span>}
+          </Link>
         </div>
       </div>,
     );
   }
 
-  /* The page's actions: "Plan audit" for planners (UX spec A4); finance gets the invoice actions (C6). */
-  const actions = p.plan
-    ? <Link className="btn primary" href={routes.newAudit(scheme)}><Icon n="plus" s={16} />Plan {audit_}</Link>
-    : finance && canOpen(user, 'invoices') ? (
-      <>
-        <Link className="btn" href={routes.invoices(scheme, 'Raised')}><Icon n="download" s={16} />Export to finance</Link>
-        {toRaise.length ? <Link className="btn primary" href={`${routes.invoices(scheme)}?select=to-raise`}>Create {plural(toRaise.length, 'draft invoice')}</Link> : null}
-      </>
-    ) : null;
   const sub = finance ? 'Invoices to raise, export and mark paid'
     : p.own ? `Your ${audits_} and what is due next`
     : p.plan ? `Applications, planning${p.review ? ' and review' : ''}`
@@ -494,31 +406,24 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
 
   const mineCard = showMine ? (
         <div key="mine" {...card('audits', routes.audits(scheme))}>
-          <div className="card-h">
-            <div><h2>Assigned to me</h2><p className="small muted">{myOpen.length ? `${myOpen.length} open, soonest first` : `Nothing open`}</p></div>
-            {open_('audits', routes.audits(scheme), `my ${audits_}`)}
-          </div>
+          <CardHead title="Assigned to me" tip={`Your open ${audits_}, soonest first. Click one to open its sheet.`}>{open_('audits', routes.audits(scheme), `my ${audits_}`)}</CardHead>
           {myProgress.length ? (
             <div className="list">
               {myProgress.map(({ a, v, r }) => {
                 const pc = pctOf(r);
                 const left_ = r!.total - r!.answered;
                 const nd = nextDoc(a);
-                const sheet = routes.auditSheet(scheme, a.id);
-                const action = a.status === 'In progress' ? { label: `Continue ${kindWord(a.auditType)}`, href: sheet, primary: true }
-                  : a.status === 'Planned' && nd === 'agenda' && p.write ? { label: 'Prepare agenda', href: routes.reportDoc(scheme, a.id, 'agenda'), primary: false }
-                  : { label: 'Open', href: sheet, primary: false };
                 return (
-                  <div key={a.id} className="mine-row" data-row onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button')) router.push(sheet); }}>
+                  <Link key={a.id} className="mine-row" href={routes.auditSheet(scheme, a.id)}>
                     <div className="mine-main">
-                      <div className="mine-title"><Link href={sheet}>{v.name}</Link> <span className="tag">{typeName(S, v.type)}</span> <span className={`pill status ${statusTone(a.status)}`} title={statusHelp(a.status)}>{statusLabel(a.status)}</span></div>
+                      <div className="mine-title"><b>{v.name}</b> <span className="tag">{typeName(S, v.type)}</span> <span className={`pill status ${statusTone(a.status)}`} title={statusHelp(a.status)}>{statusLabel(a.status)}</span></div>
                       <div className="small muted">{a.ref} · {atName(S, a.auditType)} · {a.status === 'In progress' ? `planned ${fmtDate(a.date)}` : `${fmtDate(a.date)} (${relDays(a.date)})`}{a.status !== 'In progress' && nd ? ` · next document: ${docName(S, a, nd)}` : ''}</div>
                       {a.status === 'In progress' ? (
                         <div className="mine-prog"><div className="bar"><i style={{ width: `${pc}%` }} /></div><span className="small muted num">{pc} % · {left_} left{nd ? ` · next document: ${docName(S, a, nd)}` : ''}</span></div>
                       ) : null}
                     </div>
-                    <Link className={`btn${action.primary ? ' primary' : ''}`} href={action.href}>{action.label}{action.primary ? <Icon n="chevR" s={16} /> : null}</Link>
-                  </div>
+                    <Icon n="chevR" s={16} />
+                  </Link>
                 );
               })}
             </div>
@@ -526,17 +431,14 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
         </div>
       ) : null;
 
-  const wide = [todo ? <TodoCard key="todo" scheme={scheme} /> : null, mineCard, ...left].filter(Boolean);
+  const wide = [<TodoCard key="todo" scheme={scheme} />, mineCard, ...left].filter(Boolean);
 
   return (
     <>
       <PageHead hero icon="grid" title={p.own ? `My ${audits_}` : opensAudits ? `${S.audit} overview` : 'Overview'}
-        sub={`${scheme === 'sea' ? 'Seagoing' : 'Inland'} scheme · ${user.role} · ${sub}`} status={status}>
-        {actions}
-      </PageHead>
+        sub={`${scheme === 'sea' ? 'Seagoing' : 'Inland'} scheme · ${user.role} · ${sub}`} />
 
       {kpis.length ? <div className="kpis four dash-kpis">{kpis.slice(0, 4)}</div> : null}
-
 
       {/* To do and the work at three quarters of the width, the summaries beside it: the same for every role. */}
       {wide.length || right.length ? (
@@ -546,12 +448,6 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
         </div>
       ) : null}
 
-      {confirmSend ? (
-        <ConfirmDialog title="Record the amendments as sent" confirm="Record as sent" onConfirm={markSent} onClose={() => setConfirmSend(false)}>
-          <p>{plural(amend.length, 'certificate change')} this month for the incentive providers.</p>
-          <p className="small muted">Recording it as sent does not send the list. Export it on <Link href={routes.certificates(scheme)}>Certificates › Monthly amendments</Link> and email it yourself first.</p>
-        </ConfirmDialog>
-      ) : null}
     </>
   );
 }

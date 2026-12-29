@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError } from '@gaf/auth';
 import type { Audit, SchemeKey } from '@gaf/checklist-schema';
+import { InfoTip } from '@/components/InfoTip';
 import { Modal } from '@/components/Modal';
 import { attends, can, canOpen } from '@/lib/access';
 import { loadCalendar, type CalendarVisit } from '@/lib/api-data';
@@ -99,7 +100,7 @@ export function SharedCalendar({ scheme, date, today = TODAY }: { scheme: Scheme
   return (
     <section className="card sc" aria-label="Shared calendar">
       <div className="card-h sc-head">
-        <div><h2 aria-live="polite">{view === 'year' ? year : title}</h2><p className="small muted">Who attends which {S.unit.toLowerCase()}. Everyone who does {S.audits.toLowerCase()} sees this calendar.</p></div>
+        <div><h2 aria-live="polite" className="ph-title">{view === 'year' ? year : title} <InfoTip label="About the shared calendar">Who attends which {S.unit.toLowerCase()}. Everyone who does {S.audits.toLowerCase()} sees this calendar.</InfoTip></h2></div>
         <div className="sc-tools">
           <select className="input" aria-label={`Show ${S.person.toLowerCase()}`} value={who} onChange={(e) => setWho(e.target.value)}>
             <option value="">Everyone</option>{people.map((p) => <option key={p} value={p}>{p}{p === user.name ? ' (you)' : ''}</option>)}
@@ -115,7 +116,7 @@ export function SharedCalendar({ scheme, date, today = TODAY }: { scheme: Scheme
         </div>
       </div>
       {partial ? <p className="notice small sc-note">{partial === 'old'
-        ? `Colleagues' ${S.audits.toLowerCase()} are not in this calendar yet for signed-in staff: that needs the next update of the Green Award service. You see the ones you can open.`
+        ? `Colleagues' ${S.audits.toLowerCase()} are not in this calendar yet. You see the ones you can open.`
         : `Colleagues' ${S.audits.toLowerCase()} could not be loaded. You see the ones already on this device. Check the connection and reload the page.`}</p> : null}
       {view === 'year' ? (
         <div className="sc-year" aria-busy={loading}>

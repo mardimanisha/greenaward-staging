@@ -13,14 +13,14 @@ import { clearOfflineAccount } from '@/lib/staff';
 import { clearSnapshots } from '@/lib/snapshots';
 import { authService } from '@gaf/auth';
 import { readStorage, writeStorage } from '@/lib/storage';
-import { allFindings, countGaps } from '@/lib/findings';
 import { applicationTitle, isOpen } from '@/lib/applications';
-import { certificates, invoices, isApplicationFee, money } from '@/lib/operations';
+import { certificates, invoices } from '@/lib/operations';
+import { useNotifications } from '@/lib/notifications';
 import { useOps } from '@/lib/ops-store';
 import { routes } from '@/lib/routes';
 import { useLocalRegister } from '@/lib/register-local';
 import { companyState, isActive } from '@/lib/api-data';
-import { attends, can, seesAudit, visibleAudits } from '@/lib/access';
+import { can, visibleAudits } from '@/lib/access';
 import { atName, typeName } from '@/lib/schemes';
 import { useTheme, type ThemeChoice } from '@/lib/theme';
 import { LANGS } from '@gaf/translations';
@@ -31,7 +31,7 @@ interface Result { k: string; label: string; meta: string; to: string; s: string
 const GROUP: Record<string, string> = { a: 'Audits', p: 'Applications', v: 'Ships', z: 'Certificates', n: 'Invoices', c: 'Companies', q: 'Requirements' };
 
 export function Topbar({ scheme, drawer, onOpenDrawer }: { scheme: SchemeKey; drawer: boolean; onOpenDrawer: () => void }) {
-  const { S, sd, ix, user, remote, companies } = useWorkspace(scheme);
+  const { S, sd, user, remote, companies } = useWorkspace(scheme);
   const local = useLocalRegister(scheme, S.vessels);
   const companyList = (remote ? companies : local.companies).filter((c) => companyState(c) === 'active');
   const shipList = S.vessels.filter(isActive);
@@ -84,33 +84,7 @@ export function Topbar({ scheme, drawer, onOpenDrawer }: { scheme: SchemeKey; dr
     ...(can(user, 'checklists.manage') ? sd.questions.map((x) => ({ k: `q${x.id}`, label: x.text, meta: x.code, to: routes.questions(scheme), s: `${x.code} ${x.text}`.toLowerCase() })) : []),
   ].filter((r) => r.s.includes(needle)).slice(0, 8), [needle, sd, S, scheme, user, companyList, shipList, remote, ops]);
 
-  const findings = useMemo(() => allFindings(S, sd, ix).filter((f) => seesAudit(user, f.audit)).length, [S, sd, ix, user]);
-  const gaps = countGaps(S, sd);
-  /* Finance hears about each application fee invoice made on acceptance, until it is exported. */
-  const fees = useMemo(() => (can(user, 'invoices.manage') ? invoices(S, sd, ops).filter((i) => i.status === 'Raised' && isApplicationFee(i)) : []), [S, sd, ops, user]);
-  const fresh = sd.applications.filter((a) => a.status === 'New').length;
-  const invList = useMemo(() => (can(user, 'invoices.view') ? invoices(S, sd, ops) : []), [S, sd, ops, user]);
-  const drafts = can(user, 'invoices.approve') ? invList.filter((i) => i.status === 'To raise' && ops.invoiceExtras[i.id]?.draftOn && ops.invoiceExtras[i.id]?.draftBy !== user.name) : [];
-  const travel = can(user, 'invoices.manage') ? Object.entries(ops.travelCosts).filter(([id]) => sd.audits.some((a) => a.id === id) && !Object.values(ops.invoiceExtras).some((x) => x.lines?.some((l) => l.id === `travel-${id}`))) : [];
-  const unsent = can(user, 'invoices.manage') || can(user, 'certificates.issue') ? invList.filter((i) => i.status === 'Raised' && !ops.invoiceExtras[i.id]?.sentOn).length : 0;
-  const notes = [
-    /* Invoices: drafts for Finance to approve, travel costs entered by surveyors, and raised invoices not sent yet. */
-    ...(drafts.length ? [{ k: 'idraft', t: `${drafts.length} draft invoice${drafts.length > 1 ? 's' : ''} to approve`, m: 'Approving raises the invoice', to: routes.invoices(scheme, 'Draft') }] : []),
-    ...travel.map(([id, x]) => ({ k: `tc${id}`, t: `Travel costs entered: ${S.vessels.find((v) => v.id === sd.audits.find((a) => a.id === id)?.vesselId)?.name ?? id}`, m: `${money(x.amount)} by ${x.by} · goes on the invoice`, to: routes.invoices(scheme) })),
-    ...(unsent ? [{ k: 'iunsent', t: `${unsent} raised invoice${unsent > 1 ? 's' : ''} not sent to the client`, m: 'Open the invoice and send it', to: routes.invoices(scheme, 'Raised') }] : []),
-    ...(fresh && can(user, 'applications.decide') ? [{ k: 'p', t: `${fresh} new application${fresh > 1 ? 's' : ''}`, m: 'Waiting for review', to: routes.applications(scheme) }] : []),
-    ...fees.map((i) => ({ k: i.id, t: `Application fee invoice: ${S.vessels.find((v) => v.id === i.vesselId)?.name ?? i.company}`, m: `${money(i.net + i.vat)} · ready to export to finance`, to: routes.invoices(scheme, 'Raised') })),
-    ...(can(user, 'audits.fillOwn') && !can(user, 'audits.viewAll') ? sd.audits.filter((a) => attends(a, user.name) && (a.status === 'Planned' || a.status === 'In progress')).map((a) => {
-      const v = S.vessels.find((x) => x.id === a.vesselId)!;
-      return { k: `m${a.id}`, t: `${v.name}: assigned to you`, m: `${a.ref} · ${a.status}`, to: routes.auditSheet(scheme, a.id) };
-    }) : []),
-    ...(can(user, 'audits.review') ? sd.audits : []).filter((a) => a.status === 'Submitted').map((a) => {
-      const v = S.vessels.find((x) => x.id === a.vesselId)!;
-      return { k: a.id, t: `${v.name} is waiting for review`, m: `${a.ref} · ${atName(S, a.auditType)}`, to: routes.auditSheet(scheme, a.id) };
-    }),
-    ...(findings && can(user, 'findings.view') ? [{ k: 'f', t: `${findings} open finding${findings > 1 ? 's' : ''}`, m: `Raised during ${S.audits.toLowerCase()}`, to: routes.findings(scheme) }] : []),
-    ...(can(user, 'checklists.manage') && gaps ? [{ k: 'g', t: `${gaps} ${S.unit.toLowerCase()} and ${S.audit.toLowerCase()} type${gaps === 1 ? ' pair has' : ' pairs have'} no checklist`, m: 'Assignment matrix', to: routes.matrix(scheme) }] : []),
-  ];
+  const notes = useNotifications(scheme);
 
   const pick = (r: Result) => {
     const next = [r, ...recent.filter((x) => x.k !== r.k)].slice(0, 5);
@@ -167,9 +141,9 @@ export function Topbar({ scheme, drawer, onOpenDrawer }: { scheme: SchemeKey; dr
         <div style={{ position: 'relative' }}>
           <button className="bell" aria-label={`To do, ${notes.length} item${notes.length === 1 ? '' : 's'}`} title="To do" aria-expanded={bell} onClick={() => { setBell(!bell); setAcct(false); }}><Icon n="bell" s={19} />{notes.length ? <i /> : null}</button>
           {bell ? (
-            <div className="menu pop" role="menu">
+            <div className="menu pop bell-list" role="menu">
               {notes.length ? notes.map((n) => (
-                <button key={n.k} role="menuitem" onClick={() => { setBell(false); router.push(n.to); }}><span style={{ fontWeight: 600 }}>{n.t}</span><span className="small muted">{n.m}</span></button>
+                <button key={n.key} role="menuitem" onClick={() => { setBell(false); router.push(n.href); }}><span style={{ fontWeight: 600 }}>{n.title}</span><span className="small muted">{n.text}</span></button>
               )) : <div className="small muted" style={{ padding: '8px 10px' }}>Nothing needs your attention.</div>}
             </div>
           ) : null}

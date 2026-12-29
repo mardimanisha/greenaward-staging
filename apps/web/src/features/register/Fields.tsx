@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { FieldTip } from '@/components/InfoTip';
 import { NO_ADDRESS, type AddressParts } from '@/lib/address';
 
 export const EMAIL = /^\S+@\S+\.\S+$/;
@@ -30,7 +31,7 @@ export function EmailList({ id, label, values, onChange, tried, hint, single }: 
         );
       })}
       {single ? null : <button type="button" className="btn sm" style={{ justifySelf: 'start' }} disabled={list.length > 9} onClick={() => onChange([...list, ''])}>Add another email address</button>}
-      {hint ? <span className="hint">{hint}</span> : null}
+      {hint ? <FieldTip>{hint}</FieldTip> : null}
     </div>
   );
 }

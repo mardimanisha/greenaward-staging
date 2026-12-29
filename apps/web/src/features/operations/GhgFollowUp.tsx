@@ -81,7 +81,7 @@ export function GhgFollowUp({ scheme, certs, edit, busy, vesselName, onLabel }: 
           { id: 'all', label: 'All', count: ships.length }, { id: 'open', label: 'To follow up', count: ships.filter(open).length },
           ...GHG_STEPS.map((s) => ({ id: s, label: s, count: count(s) })),
         ]} />
-        <InfoTip label="About the GHG follow-up">Every certified ship appears here as “To assess”. Research checks whether it is eligible, gives the GHG label and keeps a note. The label is saved with the certificate; the follow-up step and note are kept in this browser for now.</InfoTip>
+        <InfoTip label="About the GHG follow-up">Every certified ship appears here as “To assess”. Research checks whether it is eligible, gives the GHG label and keeps a note. The label is saved with the certificate.</InfoTip>
         <button className="btn sm" onClick={exportCsv} disabled={!shown.length}>Export to Excel (CSV)</button>
       </ListToolbar>
       <div className="tablewrap">
