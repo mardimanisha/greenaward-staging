@@ -18,6 +18,8 @@ export interface GhgFollow { step: string; note?: string; on: string; by: string
 /** A port, charterer or other party that gives Green Award ships an incentive, and the text of that incentive. */
 export interface IncentiveProvider {
   id: string; name: string; kind: 'Port' | 'Charterer' | 'Terminal' | 'Bank or insurer' | 'Other'; country?: string;
+  /** Postal address, one line per line. */
+  address?: string;
   schemes: ('sea' | 'inland')[];
   /** What a certified ship gets, as it may be shown on the website. */
   incentive: string;
@@ -54,7 +56,13 @@ export interface CreditNote {
   status: 'Raised'; sentOn?: string;
 }
 /** Travel costs a surveyor or inspector entered for an audit: they go on its invoice. */
-export interface TravelCost { amount: number; note?: string; by: string; on: string }
+export interface TravelCost {
+  /** The total of the items; it goes on the invoice. */
+  amount: number; note?: string; by: string; on: string;
+  items?: ExpenseItem[];
+}
+/** One expense of the surveyor, with a photo of its receipt (a small JPEG, kept in this browser). */
+export interface ExpenseItem { id: string; date: string; what: string; amount: number; receipt?: string }
 /** A tariff that Finance added, with the rule that says when an invoice uses it. */
 export interface TariffRule {
   key: string; name: string; amount: number; note?: string;
@@ -160,9 +168,11 @@ export function useOps() {
     window.addEventListener('storage', refresh);
     return () => { window.removeEventListener(CHANGED, refresh); window.removeEventListener('storage', refresh); };
   }, []);
-  const save = useCallback((fn: (s: OpsState) => OpsState) => {
-    writeStorage(KEY, JSON.stringify(fn(readOps())));
+  /** Saves a change. False when this browser had no room for it (receipt photos take the most), so nothing was changed. */
+  const save = useCallback((fn: (s: OpsState) => OpsState): boolean => {
+    const saved = writeStorage(KEY, JSON.stringify(fn(readOps())));
     window.dispatchEvent(new Event(CHANGED));
+    return saved;
   }, []);
   return { ops, save };
 }

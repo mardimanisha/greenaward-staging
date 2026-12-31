@@ -11,6 +11,7 @@ import { ListToolbar, SearchField, Segments } from '@/components/ListToolbar';
 import { PageHead } from '@/components/PageHead';
 import { can } from '@/lib/access';
 import { fmtDate, TODAY } from '@/lib/format';
+import { incentiveProviders } from '@/lib/incentive-sample';
 import { useOps, type IncentiveProvider } from '@/lib/ops-store';
 import { useWorkspace } from '@/lib/platform';
 import { downloadCsv } from '@/lib/vessel-report';
@@ -28,7 +29,7 @@ const blank = (scheme: SchemeKey, by: string): IncentiveProvider => ({
  * amendment list" are the ones Business Support sends the monthly certificate changes to (Certificates > Monthly amendments).
  */
 export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
-  const { user, toast } = useWorkspace(scheme);
+  const { user, toast, remote } = useWorkspace(scheme);
   const { ops, save } = useOps();
   /* The same people who record the monthly amendment list as sent: certificate issuers, Business Support and Finance. */
   const edit = can(user, 'certificates.issue') || can(user, 'invoices.manage');
@@ -36,11 +37,11 @@ export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
   const [q, setQ] = useState('');
   const [form, setForm] = useState<IncentiveProvider | null>(null);
 
-  const mine = useMemo(() => ops.incentiveProviders.filter((p) => p.schemes.includes(scheme)), [ops.incentiveProviders, scheme]);
+  const mine = useMemo(() => incentiveProviders(ops, remote).filter((p) => p.schemes.includes(scheme)), [ops, remote, scheme]);
   const count = (s: Show) => mine.filter((p) => pass(p, s)).length;
   const rows = mine
     .filter((p) => pass(p, show))
-    .filter((p) => !q || `${p.name} ${p.country ?? ''} ${p.incentive} ${p.kind}`.toLowerCase().includes(q.toLowerCase()))
+    .filter((p) => !q || `${p.name} ${p.address ?? ''} ${p.country ?? ''} ${p.incentive} ${p.kind}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const f = <K extends keyof IncentiveProvider>(k: K, v: IncentiveProvider[K]) => setForm((x) => (x ? { ...x, [k]: v } : x));
@@ -48,14 +49,14 @@ export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
     if (!form) return;
     if (!form.name.trim() || !form.incentive.trim()) { toast('Give the name and the incentive text.', 'error'); return; }
     if (!form.schemes.length) { toast('Choose at least one workspace.', 'error'); return; }
-    const rec = { ...form, name: form.name.trim(), id: form.id || `ip-${Date.now().toString(36)}`, updatedOn: TODAY, updatedBy: user.name };
-    save((o) => ({ ...o, incentiveProviders: form.id ? o.incentiveProviders.map((p) => (p.id === form.id ? rec : p)) : [...o.incentiveProviders, rec] }));
+    const rec = { ...form, name: form.name.trim(), address: form.address?.trim() || undefined, id: form.id || `ip-${Date.now().toString(36)}`, updatedOn: TODAY, updatedBy: user.name };
+    save((o) => ({ ...o, incentiveProviders: [...o.incentiveProviders.filter((p) => p.id !== rec.id), rec] }));
     toast(form.id ? `${rec.name} updated.` : `${rec.name} added.`);
     setForm(null);
   };
   const exportCsv = () => downloadCsv(`incentive-providers-${scheme}-${TODAY}`, [
-    ['Name', 'Kind', 'Country', 'Incentive', 'Levels', 'Website', 'Contact', 'Email', 'On the website', 'Gets the amendment list', 'Active', 'Valid until', 'Note', 'Updated', 'By'],
-    ...rows.map((p) => [p.name, p.kind, p.country ?? '', p.incentive, p.levels ?? '', p.website ?? '', p.contact ?? '', p.email ?? '', p.onWebsite ? 'yes' : 'no', p.amendments ? 'yes' : 'no', p.active ? 'yes' : 'no', p.validUntil ?? '', p.note ?? '', p.updatedOn, p.updatedBy]),
+    ['Name', 'Kind', 'Address', 'Country', 'Incentive', 'Levels', 'Website', 'Contact', 'Email', 'On the website', 'Gets the amendment list', 'Active', 'Valid until', 'Note', 'Updated', 'By'],
+    ...rows.map((p) => [p.name, p.kind, p.address ?? '', p.country ?? '', p.incentive, p.levels ?? '', p.website ?? '', p.contact ?? '', p.email ?? '', p.onWebsite ? 'yes' : 'no', p.amendments ? 'yes' : 'no', p.active ? 'yes' : 'no', p.validUntil ?? '', p.note ?? '', p.updatedOn, p.updatedBy]),
   ]);
 
   const sort = useSort<IncentiveProvider>();
@@ -81,7 +82,7 @@ export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
           <tbody>
             {sort.rows(rows).map((p) => (
               <tr key={p.id}>
-                <td data-label="Provider"><b>{p.name}</b><div className="small muted">{p.kind}{p.country ? ` · ${p.country}` : ''}{p.schemes.length > 1 ? ' · Seagoing and Inland' : ''}</div>{!p.active ? <span className="pill status neutral">No longer active</span> : null}</td>
+                <td data-label="Provider"><b>{p.name}</b><div className="small muted">{p.kind}{p.country ? ` · ${p.country}` : ''}{p.schemes.length > 1 ? ' · Seagoing and Inland' : ''}</div>{p.address ? <div className="small muted" style={{ whiteSpace: 'pre-line' }}>{p.address}</div> : null}{!p.active ? <span className="pill status neutral">No longer active</span> : null}</td>
                 <td data-label="Incentive" className="small" style={{ maxWidth: 420, whiteSpace: 'pre-wrap' }}>{p.incentive}{p.levels ? <div className="muted">For: {p.levels}</div> : null}{p.validUntil ? <div className="muted">Valid until {fmtDate(p.validUntil)}</div> : null}</td>
                 <td data-label="Website and amendments" className="small" style={{ display: 'grid', gap: 4 }}>
                   <span className={`pill status ${p.onWebsite ? 'good' : 'neutral'}`}>{p.onWebsite ? 'On the website' : 'Not on the website'}</span>
@@ -105,6 +106,7 @@ export function IncentivesPage({ scheme }: { scheme: SchemeKey }) {
             <div className="field"><label htmlFor="ip-kind">Kind</label><select className="input" id="ip-kind" value={form.kind} onChange={(e) => f('kind', e.target.value as IncentiveProvider['kind'])}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select></div>
             <div className="field"><label htmlFor="ip-country">Country</label><input className="input" id="ip-country" value={form.country ?? ''} onChange={(e) => f('country', e.target.value)} /></div>
           </div>
+          <div className="field"><label htmlFor="ip-address">Address</label><textarea className="input" id="ip-address" rows={3} value={form.address ?? ''} onChange={(e) => f('address', e.target.value)} placeholder={'Street and number\nPostal code and city'} /></div>
           <div className="field"><label htmlFor="ip-text">Incentive (text for the website)<Req /></label><textarea className="input" id="ip-text" aria-required="true" rows={4} value={form.incentive} onChange={(e) => f('incentive', e.target.value)} placeholder="e.g. 6% reduction on port dues for Green Award certified ships and vessels" /></div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div className="field"><label htmlFor="ip-levels">Applies to</label><input className="input" id="ip-levels" value={form.levels ?? ''} onChange={(e) => f('levels', e.target.value)} placeholder="e.g. All certified, or Gold only" /></div>

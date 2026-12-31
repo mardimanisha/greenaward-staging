@@ -740,7 +740,7 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
         </div>
       )}
       {/* Travel costs: the surveyor or inspector enters them; Finance and the certification team see them on the invoice. */}
-      {filler || can(user, 'invoices.manage') || can(user, 'invoices.view') ? <TravelCosts auditId={audit.id} by={user.name} editable={attends(audit, user.name) || can(user, 'invoices.manage')} /> : null}
+      {filler || can(user, 'invoices.manage') || can(user, 'invoices.view') ? <TravelCosts head={{ auditId: audit.id, ref: audit.ref, unit: S.unit, ship: vessel.name, shipRef: `${S.idLabel} ${vessel.ref}`, company: vessel.company, auditWord: S.audit, audit: atName(S, audit.auditType), date: audit.date, place: placeOf(audit), person: audit.person }} by={user.name} editable={attends(audit, user.name) || can(user, 'invoices.manage')} /> : null}
       {approving ? (
         <ConfirmDialog title={`Approve ${audit.ref}?`} confirm="Approve and email client" onClose={() => setApproving(false)} onConfirm={approve}>
           <p>Result: <b>{r.result}</b></p>
