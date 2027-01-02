@@ -37,7 +37,7 @@ export function PartnersPage({ scheme }: { scheme: SchemeKey }) {
   return (
     <>
       <PageHead icon="lock" title="Port access" sub="Ports and other organisations that read Green Award’s data from their own system, each with its own key.">
-        <a className="btn" href="/ports-api.html" target="_blank" rel="noreferrer"><Icon n="file" s={16} />Guide for ports</a>
+        <a className="btn" href="/ports-api/" target="_blank" rel="noreferrer"><Icon n="file" s={16} />Guide for ports</a>
         <button type="button" className="btn primary" onClick={() => setOpenId('new')}><Icon n="plus" s={16} />Add organisation</button>
       </PageHead>
       {list === undefined ? <div className="card empty">Loading…</div> : list === null ? <div className="notice">The list could not be loaded. It may need the next update of the Green Award service.</div> : !list.length ? (
