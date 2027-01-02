@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
-import { CEMT_CLASSES, CO2_FUELS } from '@gaf/checklist-schema';
+import { CEMT_CLASSES, CO2_FUELS, CO2_SHARING_KEYS, type Co2Sharing } from '@gaf/checklist-schema';
 
 const FUELS = CO2_FUELS.map((f) => f.key);
 const amount = () => (target: object, key: string) => {
@@ -43,6 +43,8 @@ export class Co2ShipDto {
   @IsOptional() @IsIn(FUELS) defaultFuel?: string;
   @IsOptional() @IsIn(CEMT_CLASSES) cemtClass?: string;
   @IsOptional() @IsInt() @Min(7) @Max(90) reminderDays?: number;
+  /** What ports may see. Left out: the choice stays as it is. */
+  @IsOptional() @IsIn(CO2_SHARING_KEYS) sharing?: Co2Sharing;
 }
 export class StaffCo2ShipDto extends Co2ShipDto {
   @IsOptional() @IsDateString({ strict: true }) signedUpOn?: string;

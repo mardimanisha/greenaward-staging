@@ -8,6 +8,8 @@ import { getSupabase } from './supabase';
 const BASE = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 
 export const apiConfigured = Boolean(BASE);
+/** Where the API runs; empty when this site has none. */
+export const apiAddress = BASE;
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message); this.name = 'ApiError'; }

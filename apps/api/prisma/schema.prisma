@@ -980,6 +980,11 @@ model Co2Ship {
   /// Days without a registration after which the client is reminded.
   reminderDays Int       @default(30) @map("reminder_days")
   remindedOn   DateTime? @map("reminded_on") @db.Date
+  /// May ports see the CO2 figures: shared, anonymous or not-shared. Only counts while `sharingCompanyId` still has the vessel.
+  sharing      String?
+  sharingAt    DateTime? @map("sharing_at") @db.Timestamptz
+  sharingBy    String?   @map("sharing_by")
+  sharingCompanyId String? @map("sharing_company_id") @db.Uuid
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   vessel       Vessel    @relation(fields: [vesselId], references: [id])
@@ -1078,6 +1083,44 @@ model IncentiveProvider {
 
   @@unique([scheme, name])
   @@map("incentive_providers")
+  @@schema("gaf")
+}
+
+/// A port or other organisation that reads certificates or CO2 figures through the API, with its key.
+model Partner {
+  id        String       @id @default(uuid()) @db.Uuid
+  name      String       @unique
+  email     String?
+  schemes   Scheme[]
+  /// What the key opens: ships, co2.
+  apis      String[]
+  /// SHA-256 of the key. The key itself is shown once and never kept. Empty when access was stopped.
+  keyHash   String?      @unique @map("key_hash")
+  keyEnd    String?      @map("key_end")
+  keyAt     DateTime?    @map("key_at") @db.Timestamptz
+  keyBy     String?      @map("key_by")
+  expiresOn DateTime?    @map("expires_on") @db.Date
+  stoppedAt DateTime?    @map("stopped_at") @db.Timestamptz
+  version   Int          @default(1)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  uses      PartnerUse[]
+
+  @@map("partners")
+  @@schema("gaf")
+}
+
+/// How often a partner read each workspace and API on a day.
+model PartnerUse {
+  partnerId String   @map("partner_id") @db.Uuid
+  day       DateTime @db.Date
+  scheme    Scheme
+  api       String
+  calls     Int      @default(1)
+  partner   Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@id([partnerId, day, scheme, api])
+  @@map("partner_uses")
   @@schema("gaf")
 }
 

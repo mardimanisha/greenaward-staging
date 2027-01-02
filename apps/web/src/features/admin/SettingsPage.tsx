@@ -30,6 +30,7 @@ export function SettingsPage({ scheme }: { scheme: SchemeKey }) {
     { id: 'users', icon: 'users', title: t('nav.users'), text: 'Staff accounts, roles and schemes', href: routes.users(scheme), note: requests ? `${requests} access request${requests === 1 ? '' : 's'}` : undefined },
     { id: 'documents', icon: 'file', title: 'Scheme documents', text: `${schemeDocuments(scheme).length} rules and forms`, href: routes.documents(scheme) },
     { id: 'tariffs', icon: 'coin', title: 'Tariffs', text: 'Fees used on invoices, without VAT', href: routes.tariffs(scheme) },
+    { id: 'partners', icon: 'lock', title: 'Port access', text: 'Ports that read certificates and CO₂ data', href: routes.partners(scheme) },
   ];
   const shown = tiles.filter((x) => canOpen(user, x.id));
   return (

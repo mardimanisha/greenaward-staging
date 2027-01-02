@@ -9,11 +9,11 @@ export const PAGE_GROUP: Record<PageId, NavGroup> = {
   invoices: 'certification', certificates: 'certification', shipwaste: 'certification', reminders: 'certification',
   companies: 'register', ships: 'register', incentives: 'register',
   statistics: 'insights', vessel: 'insights', co2: 'insights',
-  settings: 'settings', questions: 'settings', builder: 'settings', checklists: 'settings', matrix: 'settings', users: 'settings', types: 'settings', documents: 'settings', tariffs: 'settings',
+  settings: 'settings', questions: 'settings', builder: 'settings', checklists: 'settings', matrix: 'settings', users: 'settings', types: 'settings', documents: 'settings', tariffs: 'settings', partners: 'settings',
 };
 
 /** Admin pages reached from the Settings page instead of their own menu entries. */
-export const SETTINGS_PAGES: PageId[] = ['questions', 'builder', 'checklists', 'matrix', 'types', 'users', 'documents', 'tariffs'];
+export const SETTINGS_PAGES: PageId[] = ['questions', 'builder', 'checklists', 'matrix', 'types', 'users', 'documents', 'tariffs', 'partners'];
 
 /** Where a breadcrumb's first step leads: the first of these pages the person may open. */
 export const GROUP_HOME: Record<NavGroup, PageId[]> = {

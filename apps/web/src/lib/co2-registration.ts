@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@gaf/auth';
-import { addDays, CO2_COMPLIANT_DAYS, CO2_REMINDER_DAYS, co2Compliance, co2Result, co2Warnings, type Co2Compliance, type Co2TripInput, type Co2Warning } from '@gaf/checklist-schema';
+import { addDays, CO2_COMPLIANT_DAYS, CO2_REMINDER_DAYS, co2Compliance, co2Result, co2Warnings, type Co2Compliance, type Co2Sharing, type Co2SharingChoice, type Co2TripInput, type Co2Warning } from '@gaf/checklist-schema';
 import { isActive } from './api-data';
 import { TODAY } from './format';
 import { useWorkspace } from './platform';
@@ -15,6 +15,7 @@ import type { SchemeConfig } from './schemes';
 export interface Co2Ship {
   vesselId: string; name: string; ref: string; company: string; passengers: boolean; signedUpOn: string | null; reminderDays: number; remindedOn: string | null; lastRegisteredOn: string | null;
   /** Of the last 12 months. */ trips: number; co2Kg: number; /** Trips that stand out and nobody looked at. */ toCheck: number;
+  /** What the client lets ports see. Null: no choice yet, so nothing. Missing: the API cannot tell yet. */ sharing?: Co2SharingChoice | null;
 }
 export interface Co2ShipRow extends Co2Ship, Co2Compliance {}
 export interface Co2TripRow extends Co2TripInput { id: string; vesselId: string; co2Kg: number | null; warnings: Co2Warning[]; registeredOn: string; checkedOn: string | null; checkedBy: string | null }
@@ -34,8 +35,8 @@ const sampleTrips = (): Co2TripRow[] => [
   ...Array.from({ length: 5 }, (_, i) => trip(`c${i}`, 'i3', 158 + i * 16, 'Nijmegen', 'Rotterdam', { loaded: true, km: 118, litres: 1540, fuel: 'DIESEL_B0_BLEND', tons: i === 1 ? 64_000 : 1710 })),
   ...Array.from({ length: 7 }, (_, i) => trip(`d${i}`, 'i5', 20 + i * 24, 'Köln', 'Basel', { loaded: true, km: 540, litres: 9800, fuel: 'DIESEL_B7_BLEND', passengers: 148 })),
 ];
-type SampleShip = { signedUpOn: string; remindedOn?: string; reminderDays?: number };
-const SAMPLE_SHIPS: Record<string, SampleShip> = { i1: { signedUpOn: ago(400) }, i2: { signedUpOn: ago(260) }, i3: { signedUpOn: ago(300), remindedOn: ago(12) }, i5: { signedUpOn: ago(190) }, i6: { signedUpOn: ago(6) } };
+type SampleShip = { signedUpOn: string; remindedOn?: string; reminderDays?: number; sharing?: Co2SharingChoice };
+const SAMPLE_SHIPS: Record<string, SampleShip> = { i1: { signedUpOn: ago(400), sharing: { value: 'shared', on: ago(400), by: 'Ruben Smit' } }, i2: { signedUpOn: ago(260), sharing: { value: 'anonymous', on: ago(260) } }, i3: { signedUpOn: ago(300), remindedOn: ago(12) }, i5: { signedUpOn: ago(190) }, i6: { signedUpOn: ago(6) } };
 let sample: { settings: Co2Settings; ships: Record<string, SampleShip>; trips: Co2TripRow[] } | undefined;
 const store = () => (sample ??= { settings: { compliantDays: CO2_COMPLIANT_DAYS, autoReminders: false }, ships: { ...SAMPLE_SHIPS }, trips: sampleTrips() });
 function sampleOverview(vessels: SchemeConfig['vessels']): Overview {
@@ -46,7 +47,7 @@ function sampleOverview(vessels: SchemeConfig['vessels']): Overview {
       const mine = s.trips.filter((t) => t.vesselId === v.id), year = mine.filter((t) => t.departedAt! >= ago(365)), own = s.ships[v.id];
       return {
         vesselId: v.id, name: v.name, ref: v.ref, company: v.company, passengers: v.type === 'cruise', signedUpOn: own?.signedUpOn ?? null, reminderDays: own?.reminderDays ?? CO2_REMINDER_DAYS, remindedOn: own?.remindedOn ?? null,
-        lastRegisteredOn: mine.map((t) => t.registeredOn).sort().at(-1) ?? null, trips: year.length, co2Kg: year.reduce((n, t) => n + (t.co2Kg ?? 0), 0), toCheck: mine.filter((t) => t.warnings.length && !t.checkedOn).length,
+        lastRegisteredOn: mine.map((t) => t.registeredOn).sort().at(-1) ?? null, trips: year.length, co2Kg: year.reduce((n, t) => n + (t.co2Kg ?? 0), 0), toCheck: mine.filter((t) => t.warnings.length && !t.checkedOn).length, sharing: own?.sharing ?? null,
       };
     }),
   };
@@ -87,9 +88,9 @@ export function useCo2Registration() {
       const s = store(); s.trips = s.trips.map((t) => (t.id === id ? { ...t, checkedOn: TODAY, checkedBy: user.name } : t));
     }),
     saveSettings: (x: Co2Settings) => act(async () => { if (remote) await api('/inland/co2-registration/settings', { method: 'PUT', body: x }); else store().settings = x; }),
-    saveShip: (vesselId: string, x: { signedUpOn: string; reminderDays: number }) => act(async () => {
+    saveShip: (vesselId: string, x: { signedUpOn: string; reminderDays: number; sharing?: Co2Sharing }) => act(async () => {
       if (remote) await api(`/vessels/${vesselId}/co2-registration`, { method: 'PUT', body: x });
-      else { const s = store(); s.ships[vesselId] = { ...s.ships[vesselId], ...x }; }
+      else { const s = store(), { sharing, ...rest } = x; s.ships[vesselId] = { ...s.ships[vesselId], ...rest, ...(sharing ? { sharing: { value: sharing, on: TODAY, by: user.name } } : {}) }; }
     }),
     /** Answers the addresses it went to. */
     remind: async (vesselId: string): Promise<{ wrong: string; to: string[] }> => {

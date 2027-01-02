@@ -1,10 +1,11 @@
-import { type CanActivate, type ExecutionContext, ForbiddenException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { type CanActivate, type ExecutionContext, ForbiddenException, HttpException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { isRoleId, permissionsFor } from '@gaf/access';
-import type { SchemeKey } from '@gaf/checklist-schema';
+import { PARTNER_CALLS_PER_MINUTE, PARTNER_APIS, type PartnerApi, type SchemeKey } from '@gaf/checklist-schema';
 import { DatabaseService } from '../database/database.service';
 import { ACCESS_RULE, type AccessRule } from './access.decorators';
 import type { Actor, ActorRequest, ClientActor } from './actor';
+import { partnerKeyHash, partnerToday } from './partner-key';
 import { TokenVerifier } from './token-verifier';
 
 const isScheme = (v: string): v is SchemeKey => v === 'sea' || v === 'inland';
@@ -18,10 +19,13 @@ const isScheme = (v: string): v is SchemeKey => v === 'sea' || v === 'inland';
  *  5. a `:scheme` in the path must be one of the person's workspaces.
  * Client routes replace 3 to 5: an Active portal contact linked to that sign-in user, and a `:scheme` in the path
  * must be a workspace where the person has a company.
+ * Partner routes take a key instead of a sign-in, and nothing else: a key opens no other route.
  */
 @Injectable()
 export class AccessGuard implements CanActivate {
   private readonly log = new Logger('Access');
+  /** Requests per partner in the minute under way. Each server counts its own. */
+  private readonly calls = new Map<string, { minute: number; n: number }>();
 
   constructor(private readonly reflector: Reflector, private readonly tokens: TokenVerifier, private readonly database: DatabaseService) {}
 
@@ -36,7 +40,9 @@ export class AccessGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest<ActorRequest>();
     const header = req.headers.authorization;
     const token = typeof header === 'string' && /^Bearer /i.test(header) ? header.slice(7).trim() : '';
-    if (!token) throw new UnauthorizedException('Sign in first.');
+    if (!token) throw new UnauthorizedException(rule.kind === 'partner' ? 'Send your key in the header: Authorization: Bearer <key>.' : 'Sign in first.');
+
+    if (rule.kind === 'partner') return this.partner(req, token, rule.api);
 
     const claims = await this.tokens.verify(token);
     req.claims = claims;
@@ -70,6 +76,27 @@ export class AccessGuard implements CanActivate {
       if (!isScheme(scheme)) throw new NotFoundException();
       if (!actor.schemes.includes(scheme)) throw new ForbiddenException(`You do not have access to the ${scheme === 'sea' ? 'Seagoing' : 'Inland'} workspace.`);
     }
+    return true;
+  }
+
+  private async partner(req: ActorRequest, key: string, api: PartnerApi): Promise<boolean> {
+    const partner = await this.database.db.partner.findUnique({ where: { keyHash: partnerKeyHash(key) } });
+    const today = partnerToday();
+    if (!partner) throw new UnauthorizedException('This key does not work. Ask Green Award for a new one.');
+    if (partner.expiresOn && partner.expiresOn < today) throw new UnauthorizedException('This key has expired. Ask Green Award for a new one.');
+
+    const minute = Math.floor(Date.now() / 60_000), had = this.calls.get(partner.id), n = had?.minute === minute ? had.n + 1 : 1;
+    this.calls.set(partner.id, { minute, n });
+    if (n > PARTNER_CALLS_PER_MINUTE) throw new HttpException(`Too many requests: ${PARTNER_CALLS_PER_MINUTE} per minute at most. Try again in a minute.`, 429);
+
+    const scheme = req.params?.scheme;
+    if (scheme === undefined || !isScheme(scheme)) throw new NotFoundException();
+    if (!partner.schemes.includes(scheme)) throw new ForbiddenException(`This key does not give access to ${scheme === 'sea' ? 'Seagoing' : 'Inland'}.`);
+    if (!partner.apis.includes(api)) throw new ForbiddenException(`This key does not give access to: ${PARTNER_APIS[api]}.`);
+    await this.database.db.partnerUse.upsert({
+      where: { partnerId_day_scheme_api: { partnerId: partner.id, day: today, scheme, api } },
+      create: { partnerId: partner.id, day: today, scheme, api }, update: { calls: { increment: 1 } },
+    });
     return true;
   }
 

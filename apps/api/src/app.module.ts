@@ -16,6 +16,7 @@ import { Co2Module } from './modules/co2/co2.module';
 import { GhgModule } from './modules/ghg/ghg.module';
 import { IncentivesModule } from './modules/incentives/incentives.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
+import { PartnersModule } from './modules/partners/partners.module';
 import { RegisterModule } from './modules/register/register.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { ShipWasteModule } from './modules/ship-waste/ship-waste.module';
@@ -46,6 +47,7 @@ import { UsersModule } from './modules/users/users.module';
     GhgModule,
     IncentivesModule,
     InvoicesModule,
+    PartnersModule,
     ShipWasteModule,
     UsersModule,
   ],

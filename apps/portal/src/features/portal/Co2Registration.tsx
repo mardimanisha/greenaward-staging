@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CEMT_CLASSES, CO2_COLUMNS, CO2_FUELS, CO2_STATES, CO2_WARNINGS, co2Compliance, co2Errors, co2Fuel, co2Result, co2Totals, readAmount, readCo2Trips, type Co2FileTrip, type Co2State, type Co2TripInput } from '@gaf/checklist-schema';
+import { CEMT_CLASSES, CO2_COLUMNS, CO2_FUELS, CO2_SHARING_KEYS, CO2_STATES, CO2_WARNINGS, co2Compliance, co2Errors, co2Fuel, co2Result, co2Totals, readAmount, readCo2Trips, type Co2FileTrip, type Co2Sharing, type Co2State, type Co2TripInput } from '@gaf/checklist-schema';
 import { sheetLines } from '@gaf/checklist-schema/sheet-file';
 import { Icon } from '@/components/Icon';
 import { usePortal } from '@/components/PortalShell';
@@ -13,6 +13,10 @@ import { GhgLabels } from './GhgLabels';
 const TONE: Record<Co2State, 'good' | 'warn' | 'bad' | 'neutral'> = { compliant: 'good', due: 'warn', lapsed: 'bad', none: 'neutral' };
 const n = (x: number | null | undefined, digits = 0) => (x === null || x === undefined ? '—' : x.toLocaleString('en-GB', { maximumFractionDigits: digits }));
 const SHOWN = 15;
+/** The same words as on the application form. */
+const SHARING: Record<Co2Sharing, string> = {
+  shared: 'Share with the ENI number', anonymous: 'Share anonymously', 'not-shared': 'Do not share (no incentives can then be given)',
+};
 
 /** Seagoing sends its fuel data for the yearly GHG label; Inland registers the trips of each vessel. */
 export function Co2Page() {
@@ -77,6 +81,7 @@ function Co2Registration() {
           </div>
           {c.state === 'none' ? <button className="btn primary sm" onClick={() => void start()}>Sign up</button> : <button className="btn sm" onClick={() => setOpen('settings')}>Settings</button>}
         </div>
+        {c.state !== 'none' && ship.sharing === null ? <p className="small co2-ask">You have not said yet whether ports may see the CO₂ data of this vessel. Until then nothing is shared, and ports cannot use it for an incentive. <button type="button" className="co2-link" onClick={() => setOpen('settings')}>Make a choice</button></p> : null}
       </section>
 
       <div className="pp-stats">
@@ -127,12 +132,12 @@ function Co2Registration() {
 const amount = (x: number | null | undefined) => (x === null || x === undefined ? undefined : String(x).replace('.', ','));
 
 function Settings({ ship, onClose, onSaved }: { ship: Co2Ship; onClose: () => void; onSaved: () => void }) {
-  const [f, setF] = useState({ fuel: ship.defaultFuel ?? '', cemt: ship.cemtClass ?? '', days: String(ship.reminderDays) });
+  const [f, setF] = useState({ fuel: ship.defaultFuel ?? '', cemt: ship.cemtClass ?? '', sharing: ship.sharing?.value ?? '', days: String(ship.reminderDays) });
   const [err, setErr] = useState('');
   const save = async () => {
     const days = Number(f.days);
     if (!(Number.isInteger(days) && days >= 7 && days <= 90)) { setErr('Enter a whole number of days from 7 to 90.'); return; }
-    const wrong = await saveShip(ship.vesselId, { defaultFuel: f.fuel || undefined, cemtClass: f.cemt || undefined, reminderDays: days });
+    const wrong = await saveShip(ship.vesselId, { defaultFuel: f.fuel || undefined, cemtClass: f.cemt || undefined, reminderDays: days, ...(f.sharing && f.sharing !== ship.sharing?.value ? { sharing: f.sharing as Co2Sharing } : {}) });
     if (wrong) setErr(wrong); else onSaved();
   };
   return (
@@ -143,6 +148,10 @@ function Settings({ ship, onClose, onSaved }: { ship: Co2Ship; onClose: () => vo
         <div className="af-field"><label htmlFor="cs-cemt">CEMT class</label><select id="cs-cemt" className="input" value={f.cemt} onChange={(e) => setF({ ...f, cemt: e.target.value })}><option value="">Not known</option>{CEMT_CLASSES.map((x) => <option key={x}>{x}</option>)}</select></div>
         <div className="af-field"><label htmlFor="cs-days">Reminder after (days)</label><input id="cs-days" className="input" inputMode="numeric" value={f.days} onChange={(e) => setF({ ...f, days: e.target.value })} /></div>
       </div>
+      {ship.sharing !== undefined ? <div className="af-field"><label htmlFor="cs-share">CO₂ data for ports and other incentive providers</label>
+        <select id="cs-share" className="input" value={f.sharing} onChange={(e) => setF({ ...f, sharing: e.target.value })}>{ship.sharing ? null : <option value="">Choose…</option>}{CO2_SHARING_KEYS.map((x) => <option key={x} value={x}>{SHARING[x]}</option>)}</select>
+        <span className="af-hint">{f.sharing === 'shared' ? 'Ports see the vessel, whether it is compliant, and its totals per period: trips, fuel, distance and CO₂. They never see single trips, places or cargo.' : f.sharing === 'anonymous' ? 'Your figures are only used in yearly totals of several vessels of the same CEMT class.' : f.sharing ? 'Ports see nothing of this vessel.' : 'Until you choose, nothing is shared.'}</span>
+      </div> : null}
     </Modal>
   );
 }

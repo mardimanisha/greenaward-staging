@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { CO2_COMPLIANT_DAYS, CO2_REMINDER_DAYS, co2Compliance, co2Errors, co2Result, co2TripKey, co2Warnings, type Co2TripInput, type Co2Warning } from '@gaf/checklist-schema';
+import { CO2_COMPLIANT_DAYS, CO2_REMINDER_DAYS, co2Compliance, co2Errors, co2Result, co2TripKey, co2Warnings, isCo2Sharing, type Co2Sharing, type Co2SharingChoice, type Co2TripInput, type Co2Warning } from '@gaf/checklist-schema';
 import { AuditLogService } from '../../audit-log/audit-log.service';
 import type { Actor, ClientActor, ClientWorkspace } from '../../auth/actor';
 import { assertInScheme } from '../../auth/scheme-access';
@@ -19,7 +19,7 @@ const yearBefore = (today: string) => { const d = date(today); d.setUTCFullYear(
 const isDuplicate = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 const SAME_TRIP = 'This trip is already registered: same vessel, dates, ports, fuel and distance.';
 /** A terminal is a place: it makes no trips. */
-const SAILS = { scheme: 'inland', active: true, shipType: { code: { not: 'terminal' } } } as const;
+export const SAILS = { scheme: 'inland', active: true, shipType: { code: { not: 'terminal' } } } as const;
 
 /** What a trip looks like to the portal and the console. Times are the clock time on board. */
 export interface Co2TripView extends Co2TripInput {
@@ -33,6 +33,8 @@ export interface Co2ShipView {
   trips: number; co2Kg: number;
   /** Trips that stand out and nobody looked at. */
   toCheck: number;
+  /** What the company that has the vessel now allows ports to see; null without a choice, and then nothing is shared. */
+  sharing: Co2SharingChoice | null;
 }
 
 /** The columns of a trip, worked out from what was entered. */
@@ -58,6 +60,14 @@ const inputOf = (d: Co2TripDto): Co2TripInput => ({
   litres: d.litres, km: d.km, fuel: d.fuel, tons: d.tons, passengers: d.passengers,
 });
 
+/** The newest choice counts: the one kept with the registration, or the one on the application form. A choice of an earlier owner does not count. */
+function sharingOf(v: { companyId: string; co2Ship: { sharing: string | null; sharingAt: Date | null; sharingBy: string | null; sharingCompanyId: string | null } | null }, form?: { value: Co2Sharing; at: Date }): Co2SharingChoice | null {
+  const s = v.co2Ship, own = s && isCo2Sharing(s.sharing) && s.sharingAt && s.sharingCompanyId === v.companyId ? { value: s.sharing, at: s.sharingAt } : undefined;
+  if (own && (!form || own.at >= form.at)) return { value: own.value, on: co2Today(own.at), by: s!.sharingBy ?? undefined };
+  return form ? { value: form.value, on: co2Today(form.at) } : null;
+}
+const sharingData = (sharing: Co2Sharing | undefined, by: string, companyId: string) => (sharing ? { sharing, sharingAt: new Date(), sharingBy: by, sharingCompanyId: companyId } : {});
+
 /** The Inland CO2 registration: trips, compliance and reminders. The rules are in @gaf/checklist-schema (co2.ts). */
 @Injectable()
 export class Co2RegistrationService {
@@ -72,21 +82,31 @@ export class Co2RegistrationService {
   /** The vessels with their registration. `companyId`: what the people of that company may see of it. */
   private async ships(where: Prisma.VesselWhereInput, companyId?: string): Promise<Co2ShipView[]> {
     const vessels = await this.db.vessel.findMany({
-      where, orderBy: { name: 'asc' }, select: { id: true, name: true, ref: true, shipType: { select: { code: true } }, company: { select: { name: true } }, co2Ship: true },
+      where, orderBy: { name: 'asc' }, select: { id: true, name: true, ref: true, companyId: true, shipType: { select: { code: true } }, company: { select: { name: true } }, co2Ship: true },
     });
     const trips = { draft: false, vessel: where };
     const own = companyId ? { companyId } : {};
-    const [last, year, check] = await Promise.all([
+    const [last, year, check, asked] = await Promise.all([
       this.db.co2Trip.groupBy({ by: ['vesselId'], where: trips, _max: { registeredOn: true } }),
       this.db.co2Trip.groupBy({ by: ['vesselId'], where: { ...trips, ...own, departedAt: { gte: yearBefore(co2Today()) } }, _count: { _all: true }, _sum: { co2Kg: true } }),
       this.db.co2Trip.groupBy({ by: ['vesselId'], where: { ...trips, ...own, checkedOn: null, warnings: { isEmpty: false } }, _count: { _all: true } }),
+      this.formChoices(),
     ]);
     const lastOf = new Map(last.map((r) => [r.vesselId, r._max.registeredOn])), yearOf = new Map(year.map((r) => [r.vesselId, r])), checkOf = new Map(check.map((r) => [r.vesselId, r._count._all]));
     return vessels.map((v) => ({
       vesselId: v.id, name: v.name, ref: v.ref, company: v.company.name, passengers: /cruise|passenger/.test(v.shipType.code),
       signedUpOn: ymd(v.co2Ship?.signedUpOn), defaultFuel: v.co2Ship?.defaultFuel ?? null, cemtClass: v.co2Ship?.cemtClass ?? null, reminderDays: v.co2Ship?.reminderDays ?? CO2_REMINDER_DAYS,
       remindedOn: ymd(v.co2Ship?.remindedOn), lastRegisteredOn: ymd(lastOf.get(v.id)), trips: yearOf.get(v.id)?._count._all ?? 0, co2Kg: Number(yearOf.get(v.id)?._sum.co2Kg ?? 0), toCheck: checkOf.get(v.id) ?? 0,
+      sharing: sharingOf(v, asked.get(`${v.id}|${v.companyId}`)),
     }));
+  }
+
+  /** The newest answer about sharing on an application form, by vessel and company. */
+  private async formChoices() {
+    const rows = await this.db.$queryRaw<{ vessel_id: string; company_id: string; value: string; at: Date }[]>`
+      SELECT DISTINCT ON (vessel_id, company_id) vessel_id, company_id, answers->>'co2' AS value, submitted_at AS at FROM gaf.applications
+      WHERE scheme = 'inland' AND answers->>'co2' IN ('shared', 'anonymous', 'not-shared') ORDER BY vessel_id, company_id, submitted_at DESC`;
+    return new Map(rows.map((r) => [`${r.vessel_id}|${r.company_id}`, { value: r.value as Co2Sharing, at: r.at }]));
   }
 
   /* ---------- clients ---------- */
@@ -122,10 +142,11 @@ export class Co2RegistrationService {
 
   async saveShip(client: ClientActor, w: ClientWorkspace, vesselId: string, dto: Co2ShipDto) {
     const vessel = await this.ownVessel(w, vesselId);
-    const data = { defaultFuel: dto.defaultFuel ?? null, cemtClass: dto.cemtClass ?? null, reminderDays: dto.reminderDays ?? CO2_REMINDER_DAYS };
+    const person = dto.sharing ? await this.db.clientContact.findUnique({ where: { id: w.contactId }, select: { name: true } }) : null;
+    const data = { defaultFuel: dto.defaultFuel ?? null, cemtClass: dto.cemtClass ?? null, reminderDays: dto.reminderDays ?? CO2_REMINDER_DAYS, ...sharingData(dto.sharing, person?.name ?? w.companyName, w.companyId) };
     await this.db.$transaction(async (tx) => {
       const r = await tx.co2Ship.upsert({ where: { vesselId }, create: { vesselId, signedUpOn: date(co2Today()), ...data }, update: data });
-      await this.log.record({ userId: client.userId }, { action: 'portal.co2-ship', entity: 'vessel', entityId: vesselId, scheme: 'inland', after: { vessel: vessel.name, signedUpOn: ymd(r.signedUpOn), ...data } }, tx);
+      await this.log.record({ userId: client.userId }, { action: 'portal.co2-ship', entity: 'vessel', entityId: vesselId, scheme: 'inland', after: { vessel: vessel.name, signedUpOn: ymd(r.signedUpOn), ...dto } }, tx);
     });
     return this.clientOverview(w);
   }
@@ -224,11 +245,12 @@ export class Co2RegistrationService {
   /** Signs a vessel up, or changes its start day or reminder. What is left out stays as it is. */
   async staffShip(actor: Actor, vesselId: string, dto: StaffCo2ShipDto) {
     const ship = await this.sailing(actor, vesselId), today = co2Today();
+    const { companyId } = await this.db.vessel.findUniqueOrThrow({ where: { id: vesselId }, select: { companyId: true } });
     if (dto.signedUpOn && dto.signedUpOn > today) throw new BadRequestException('The start day cannot be in the future.');
-    const data = { ...(dto.defaultFuel ? { defaultFuel: dto.defaultFuel } : {}), ...(dto.cemtClass ? { cemtClass: dto.cemtClass } : {}), ...(dto.reminderDays ? { reminderDays: dto.reminderDays } : {}) };
+    const data = { ...(dto.defaultFuel ? { defaultFuel: dto.defaultFuel } : {}), ...(dto.cemtClass ? { cemtClass: dto.cemtClass } : {}), ...(dto.reminderDays ? { reminderDays: dto.reminderDays } : {}), ...sharingData(dto.sharing, actor.name, companyId) };
     await this.db.$transaction(async (tx) => {
       await tx.co2Ship.upsert({ where: { vesselId }, create: { vesselId, signedUpOn: date(dto.signedUpOn ?? today), ...data }, update: { ...data, ...(dto.signedUpOn ? { signedUpOn: date(dto.signedUpOn) } : {}) } });
-      await this.log.record(actor, { action: 'co2.ship', entity: 'vessel', entityId: vesselId, scheme: 'inland', before: { signedUpOn: ship.signedUpOn, reminderDays: ship.reminderDays }, after: { ...dto } }, tx);
+      await this.log.record(actor, { action: 'co2.ship', entity: 'vessel', entityId: vesselId, scheme: 'inland', before: { signedUpOn: ship.signedUpOn, reminderDays: ship.reminderDays, sharing: ship.sharing?.value ?? null }, after: { ...dto } }, tx);
     });
     return this.sailing(actor, vesselId);
   }

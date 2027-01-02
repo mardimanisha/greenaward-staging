@@ -121,3 +121,6 @@ tr.at td{background:var(--brand-tint)}
 .ghg-ask fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:6px}
 .ghg-ask legend{padding:0}
 .ghg-ask fieldset>.ghg-check{padding-left:26px;flex-wrap:wrap}
+.pa-set{border:0;margin:0 0 12px;padding:0;min-width:0;display:grid;gap:8px}
+.pa-set legend{padding:0 0 6px}
+.pa-key{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--brand-tint);font-size:14px;overflow-wrap:anywhere;user-select:all}

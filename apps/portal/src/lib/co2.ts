@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@gaf/auth';
-import { CO2_COMPLIANT_DAYS, CO2_REMINDER_DAYS, co2Errors, co2Result, co2TripKey, co2Warnings, type Co2FileTrip, type Co2TripInput, type Co2Warning } from '@gaf/checklist-schema';
+import { CO2_COMPLIANT_DAYS, CO2_REMINDER_DAYS, co2Errors, co2Result, co2TripKey, co2Warnings, type Co2FileTrip, type Co2Sharing, type Co2SharingChoice, type Co2TripInput, type Co2Warning } from '@gaf/checklist-schema';
 import { day, LIVE, type Vessel } from './data';
 
 /*
@@ -13,9 +13,11 @@ export interface Trip extends Co2TripInput { id: string; vesselId: string; draft
 export interface Co2Ship {
   vesselId: string; name: string; ref: string; passengers: boolean; signedUpOn: string | null; defaultFuel: string | null; cemtClass: string | null;
   reminderDays: number; lastRegisteredOn: string | null;
+  /** What ports may see. Null: no choice yet, so nothing. Missing: the API cannot tell yet. */
+  sharing?: Co2SharingChoice | null;
 }
 export interface Co2Overview { compliantDays: number; ships: Co2Ship[] }
-export interface ShipSettings { defaultFuel?: string; cemtClass?: string; reminderDays: number }
+export interface ShipSettings { defaultFuel?: string; cemtClass?: string; reminderDays: number; sharing?: Co2Sharing }
 export interface Refused { line: number; errors: string[] }
 
 const BASE = '/portal/inland/co2-registration';
@@ -23,7 +25,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : 'We could not 
 
 /* ---------- sample trips, for the sample vessels of data.ts ---------- */
 
-interface Store { version: number; ships: Record<string, ShipSettings & { signedUpOn: string }>; trips: Trip[] }
+interface Store { version: number; ships: Record<string, ShipSettings & { signedUpOn: string; sharingOn?: string }>; trips: Trip[] }
 const KEY = 'gaf-portal-co2', VERSION = 1;
 const full = (t: Co2TripInput, id: string, vesselId: string, registeredOn: string, draft = false): Trip =>
   ({ ...t, id, vesselId, registeredOn, draft, litres: co2Result(t)?.litres ?? t.litres, co2Kg: co2Result(t)?.kg ?? null, warnings: draft ? [] : co2Warnings(t) });
@@ -38,7 +40,7 @@ function sample(): Store {
   for (let i = 0; i < 4; i++) trips.push(full({ loaded: true, departedAt: `${day(-150 - i * 6)}T09:00`, arrivedAt: `${day(-149 - i * 6)}T18:00`, origin: i % 2 ? 'Nijmegen' : 'Rotterdam', destination: i % 2 ? 'Rotterdam' : 'Nijmegen', km: 118, litres: 1480 + i * 35, fuel: 'DIESEL_B7_BLEND', tons: 1620 }, `w${i}`, 'n2', day(-142)));
   return {
     version: VERSION, trips,
-    ships: { n1: { signedUpOn: day(-240), defaultFuel: 'HVO_20', cemtClass: 'Va', reminderDays: 30 }, n2: { signedUpOn: day(-200), defaultFuel: 'DIESEL_B7_BLEND', cemtClass: 'IV', reminderDays: 30 } },
+    ships: { n1: { signedUpOn: day(-240), defaultFuel: 'HVO_20', cemtClass: 'Va', reminderDays: 30, sharing: 'shared', sharingOn: day(-240) }, n2: { signedUpOn: day(-200), defaultFuel: 'DIESEL_B7_BLEND', cemtClass: 'IV', reminderDays: 30 } },
   };
 }
 const read = (): Store => {
@@ -58,7 +60,7 @@ function sampleOverview(vessels: readonly Vessel[]): Co2Overview {
     compliantDays: CO2_COMPLIANT_DAYS,
     ships: vessels.filter((v) => v.type !== 'terminal').map((v) => {
       const own = s.ships[v.id], last = s.trips.filter((t) => t.vesselId === v.id && !t.draft).map((t) => t.registeredOn).sort().at(-1);
-      return { vesselId: v.id, name: v.name, ref: v.ref, passengers: /cruise|passenger/.test(v.type), signedUpOn: own?.signedUpOn ?? null, defaultFuel: own?.defaultFuel ?? null, cemtClass: own?.cemtClass ?? null, reminderDays: own?.reminderDays ?? CO2_REMINDER_DAYS, lastRegisteredOn: last ?? null };
+      return { vesselId: v.id, name: v.name, ref: v.ref, passengers: /cruise|passenger/.test(v.type), signedUpOn: own?.signedUpOn ?? null, defaultFuel: own?.defaultFuel ?? null, cemtClass: own?.cemtClass ?? null, reminderDays: own?.reminderDays ?? CO2_REMINDER_DAYS, lastRegisteredOn: last ?? null, sharing: own?.sharing ? { value: own.sharing, on: own.sharingOn ?? own.signedUpOn } : null };
     }).sort((a, b) => a.name.localeCompare(b.name)),
   };
 }
@@ -96,7 +98,8 @@ const tried = async (job: () => Promise<unknown>) => { try { await job(); return
 
 export const saveShip = (vesselId: string, x: ShipSettings) => tried(async () => {
   if (LIVE) { await api(`${BASE}/ships/${vesselId}`, { method: 'PUT', body: x }); return; }
-  const s = read(); s.ships[vesselId] = { signedUpOn: s.ships[vesselId]?.signedUpOn ?? day(0), ...x }; write(s);
+  const s = read(), had = s.ships[vesselId];
+  s.ships[vesselId] = { signedUpOn: had?.signedUpOn ?? day(0), ...x, sharing: x.sharing ?? had?.sharing, sharingOn: x.sharing ? day(0) : had?.sharingOn }; write(s);
 });
 
 export const saveTrip = (vesselId: string, t: Co2TripInput, draft: boolean, id?: string) => tried(async () => {

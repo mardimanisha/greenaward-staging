@@ -10,6 +10,7 @@ export * from './certificate-labels';
 export * from './ghg';
 export * from './co2';
 export * from './incentives';
+export * from './partners';
 
 export type SchemeKey = 'sea' | 'inland';
 

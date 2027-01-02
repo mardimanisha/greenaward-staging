@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CO2_STATES, CO2_WARNINGS, co2Fuel, type Co2State } from '@gaf/checklist-schema';
+import { CO2_SHARING, CO2_SHARING_KEYS, CO2_STATES, CO2_WARNINGS, co2Fuel, type Co2Sharing, type Co2State } from '@gaf/checklist-schema';
 import { Kpi } from '@/components/charts';
 import { Drawer } from '@/components/Drawer';
 import { InfoTip } from '@/components/InfoTip';
@@ -53,8 +53,8 @@ export function Co2Compliance({ co2, onCheck }: { co2: Registration; onCheck: ()
   const found = co2.ships.filter((r) => !needle || [r.name, r.ref, r.company].some((x) => x.toLowerCase().includes(needle)));
   const shown = found.filter((r) => (show === 'signed' ? r.state !== 'none' : r.state === show)).sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || a.name.localeCompare(b.name));
   const exportCsv = () => downloadCsv(`gaf-co2-compliance-${TODAY}.csv`, [
-    [S.unit, S.idLabel, 'Company', 'Status', 'Compliant until', 'Signed up on', 'Last registration', 'Last reminder', 'Trips, last 12 months', 'CO₂, last 12 months (t)', 'Trips to check'],
-    ...sort.rows(shown).map((r) => [r.name, r.ref, r.company, CO2_STATES[r.state], r.until, r.signedUpOn, r.lastRegisteredOn, r.remindedOn, r.trips, Math.round(r.co2Kg / 100) / 10, r.toCheck]),
+    [S.unit, S.idLabel, 'Company', 'Status', 'Compliant until', 'Signed up on', 'Last registration', 'Last reminder', 'Trips, last 12 months', 'CO₂, last 12 months (t)', 'Trips to check', 'Data for ports'],
+    ...sort.rows(shown).map((r) => [r.name, r.ref, r.company, CO2_STATES[r.state], r.until, r.signedUpOn, r.lastRegisteredOn, r.remindedOn, r.trips, Math.round(r.co2Kg / 100) / 10, r.toCheck, r.sharing ? CO2_SHARING[r.sharing.value] : 'No choice yet']),
   ]);
 
   return (
@@ -149,12 +149,13 @@ function ShipDrawer({ co2, vesselId, manage, onClose }: { co2: Registration; ves
   const list = useTripList(co2, vesselId);
   const [on, setOn] = useState(r.signedUpOn ?? TODAY);
   const [days, setDays] = useState(String(r.reminderDays));
+  const [sharing, setSharing] = useState<Co2Sharing | ''>(r.sharing?.value ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const save = async () => {
     const n = Number(days);
     if (!on || !(Number.isInteger(n) && n >= 7 && n <= 90)) { setError('Enter a date, and a whole number of days from 7 to 90.'); return; }
-    setBusy(true); const wrong = await co2.saveShip(vesselId, { signedUpOn: on, reminderDays: n }); setBusy(false);
+    setBusy(true); const wrong = await co2.saveShip(vesselId, { signedUpOn: on, reminderDays: n, ...(sharing && sharing !== r.sharing?.value ? { sharing } : {}) }); setBusy(false);
     setError(wrong); if (!wrong) toast('Saved.');
   };
   const remind = async () => {
@@ -176,10 +177,12 @@ function ShipDrawer({ co2, vesselId, manage, onClose }: { co2: Registration; ves
           <div className="ghg-act">
             <div className="field"><label htmlFor="co2-on">Signed up on</label><input id="co2-on" type="date" className="input" max={TODAY} value={on} onChange={(e) => setOn(e.target.value)} /></div>
             <div className="field"><label htmlFor="co2-every">Reminder after (days)</label><input id="co2-every" className="input num" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} /></div>
+            {r.sharing !== undefined ? <div className="field"><label htmlFor="co2-share">Data for ports</label><select id="co2-share" className="input" value={sharing} onChange={(e) => setSharing(e.target.value as Co2Sharing)}>{r.sharing ? null : <option value="">No choice yet</option>}{CO2_SHARING_KEYS.map((x) => <option key={x} value={x}>{CO2_SHARING[x]}</option>)}</select></div> : null}
             <button type="button" className="btn" disabled={busy} onClick={() => void save()}>{r.signedUpOn ? 'Save' : 'Sign up'}</button>
             {r.signedUpOn ? <button type="button" className="btn primary" disabled={busy || r.remindedOn === TODAY} onClick={() => void remind()}>{r.remindedOn === TODAY ? 'Reminder sent today' : 'Send reminder'}</button> : null}
           </div>
         ) : null}
+        {r.sharing ? <p className="small muted">{r.sharing.by ? <>Data for ports: chosen by <span translate="no">{r.sharing.by}</span> on {fmtDate(r.sharing.on)}.</> : <>Data for ports: chosen on the application form of {fmtDate(r.sharing.on)}.</>}</p> : r.sharing === null ? <p className="small muted">Ports see nothing of this vessel until the client makes a choice. Only record a choice that the client gave you.</p> : null}
         {error ? <div className="notice small" role="alert">{error}</div> : null}
       </section>
       <section className="card ghg-card" aria-label="Trips">
