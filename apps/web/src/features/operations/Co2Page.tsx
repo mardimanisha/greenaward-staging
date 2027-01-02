@@ -16,6 +16,7 @@ import { co2Registrations } from '@/lib/operations';
 import { useWorkspace } from '@/lib/platform';
 import { routes } from '@/lib/routes';
 import { typeName } from '@/lib/schemes';
+import { ClientCo2Reports } from './ClientCo2Reports';
 
 /**
  * CO₂ registrations for inland vessels. They start from the CO₂ question and the engine data (List A)
@@ -73,6 +74,7 @@ export function Co2Page({ scheme }: { scheme: SchemeKey }) {
           </table>
         </div>
       )}
+      <ClientCo2Reports scheme={scheme} />
       <section className="card docref-card" style={{ marginTop: 16 }} aria-label="Calculation sheets">
         <div className="card-h"><h2>Calculation sheets</h2></div>
         <DocRefList label="CO₂ calculation sheets" docs={co2Documents(scheme)} />

@@ -10,6 +10,7 @@ import { applicationNew, applicationReceived } from '../../mail/templates';
 import { assertVesselInScope, inScope, vesselScope } from '../../auth/vessel-scope';
 import { Prisma } from '../../generated/prisma/client';
 import { isShipWaste, PROGRAMMES, sameTrack } from '../applications/programmes';
+import { CLIENT_INVITE_DAYS } from '../register/register.service';
 import { ClientAccounts } from './client-accounts';
 import type {
   AddFilesDto, RegisterDto, Co2ReportDto, ContactDto, FileInfoDto, RequestAuditChangeDto, RespondFindingDto, SubmitApplicationDto, UpdateContactDto,
@@ -47,6 +48,8 @@ interface SignUpDetails { name: string; jobTitle?: string; phone?: string; organ
 const text = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
 
 /** The sign-up details from a token, or null when the account was not made on the portal's sign-up form. */
+const inviteExpired = (at: Date | null) => !at || at.getTime() < Date.now() - CLIENT_INVITE_DAYS * 86_400_000;
+
 function signUpDetails(meta: Record<string, unknown>): SignUpDetails | null {
   if (meta.audience !== 'client') return null;
   const org = (meta.organisation && typeof meta.organisation === 'object' ? meta.organisation : {}) as Record<string, unknown>;
@@ -81,28 +84,41 @@ export class PortalService {
    *     is registered with them as its main contact, so they can apply straight away.
    * Answers which companies the person can open, and why a workspace could not be set up, if one could not.
    */
-  async signIn(claims: TokenClaims) {
+  async signIn(claims: TokenClaims, token?: string) {
     const { sub: userId, email } = claims;
+    const problems: { scheme: SchemeKey; message: string }[] = [];
     if (email) {
+      const tokens = [token, claims.meta.invite_token];
       const invited = await this.db.clientContact.findMany({ where: { email, access: 'Invited', userId: null } });
       for (const c of invited) {
         // A sign-in already linked in this workspace keeps its company; the invitation stays open.
         const taken = await this.db.clientContact.findFirst({ where: { scheme: c.scheme, userId } });
         if (taken) continue;
+        // Knowing the address is not enough: the link in the email shows that the person reads that mailbox.
+        if (c.inviteToken && (!tokens.includes(c.inviteToken) || inviteExpired(c.invitedAt))) {
+          problems.push({ scheme: c.scheme, message: 'Green Award has invited you. Open the link in the invitation email to see your company, or ask Green Award for a new invitation.' });
+          continue;
+        }
         await this.db.$transaction(async (tx) => {
-          await tx.clientContact.update({ where: { id: c.id }, data: { userId, access: 'Active' } });
+          await tx.clientContact.update({ where: { id: c.id }, data: { userId, access: 'Active', inviteToken: null } });
           await this.auditLog.record({ userId }, { action: 'portal.accept-invite', entity: 'client_contact', entityId: c.id, scheme: c.scheme }, tx);
         });
       }
     }
     const signUp = signUpDetails(claims.meta);
-    const problems: { scheme: SchemeKey; message: string }[] = [];
     for (const scheme of signUp?.organisation.schemes ?? []) {
+      if (problems.some((p) => p.scheme === scheme)) continue;
       const res = await this.ensureCompany(claims, scheme);
       if ('problem' in res) problems.push({ scheme, message: res.problem });
     }
     await this.db.clientContact.updateMany({ where: { userId, access: 'Active' }, data: { lastSignIn: new Date() } });
     return { ...(await this.me(userId, email)), problems };
+  }
+
+  async readInvite(token: string) {
+    const c = await this.db.clientContact.findUnique({ where: { inviteToken: token }, select: { name: true, email: true, scheme: true, access: true, invitedAt: true, company: { select: { name: true } } } });
+    if (!c || c.access !== 'Invited' || inviteExpired(c.invitedAt)) throw new NotFoundException('This invitation link is not valid or has expired. Ask Green Award for a new one.');
+    return { name: c.name, email: c.email, scheme: c.scheme, company: c.company.name };
   }
 
   /**

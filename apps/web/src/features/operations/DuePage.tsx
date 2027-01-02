@@ -8,6 +8,7 @@ import { useSort } from '@/components/useSort';
 import { Icon } from '@/components/Icon';
 import { MultiSelect } from '@/components/MultiSelect';
 import { PageHead } from '@/components/PageHead';
+import { askedDate } from '@/lib/client-date';
 import { RescheduleDialog } from '@/features/audits/RescheduleDialog';
 import { MoreRows, useMoreRows } from '@/features/register/Pager';
 import { attends, can, seesAudit } from '@/lib/access';
@@ -168,7 +169,7 @@ export function DuePage({ scheme }: { scheme: SchemeKey }) {
       {moving ? (
         <RescheduleDialog S={S} audit={moving as ApiAudit} onClose={() => setMoving(null)} remote={remote}
           people={can(user, 'audits.viewAll') ? (d) => availabilityOn(S, { ...sd, audits: sd.audits.filter((x) => x.id !== moving.id) }, d, ops.leave).map((x) => ({ ...x, userId: auditors.find((a) => a.name === x.name)?.userId })) : undefined}
-          onSaved={(res) => { update((d) => ({ ...d, audits: d.audits.map((a) => (a.id === res.id ? res : a)) })); setMoving(null); toast(`${moving.ref} moved to ${fmtDate(res.date)}.`); }} />
+          onSaved={(res) => { update((d) => ({ ...d, audits: d.audits.map((a) => (a.id === res.id ? res : a)) })); setMoving(null); toast(res.date === moving.date && askedDate(moving) ? `${moving.ref} stays on ${fmtDate(res.date)}.` : `${moving.ref} moved to ${fmtDate(res.date)}.`); }} />
       ) : null}
     </>
   );

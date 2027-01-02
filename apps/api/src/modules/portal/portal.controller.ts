@@ -3,7 +3,7 @@ import { ClientAccess, ClientSignIn, Public } from '../../auth/access.decorators
 import { ClientCompany, CurrentClaims, CurrentClient, type ClientActor, type ClientWorkspace } from '../../auth/actor';
 import type { TokenClaims } from '../../auth/token-verifier';
 import {
-  AddFilesDto, Co2ReportDto, RegisterDto, ContactDto, RequestAuditChangeDto, RespondFindingDto, SubmitApplicationDto, UpdateContactDto, UpdateOrganisationDto,
+  AddFilesDto, Co2ReportDto, RegisterDto, ContactDto, PortalSignInDto, RequestAuditChangeDto, RespondFindingDto, SubmitApplicationDto, UpdateContactDto, UpdateOrganisationDto,
 } from './portal.dto';
 import { PortalService } from './portal.service';
 
@@ -19,8 +19,15 @@ export class PortalController {
   @Post('sign-in')
   @HttpCode(200)
   @ClientSignIn()
-  signIn(@CurrentClaims() claims: TokenClaims) {
-    return this.portal.signIn(claims);
+  signIn(@CurrentClaims() claims: TokenClaims, @Body() dto: PortalSignInDto) {
+    return this.portal.signIn(claims, dto?.inviteToken);
+  }
+
+  /** Who an invitation is for, shown on the page its link opens. */
+  @Get('invites/:token')
+  @Public()
+  readInvite(@Param('token', ParseUUIDPipe) token: string) {
+    return this.portal.readInvite(token);
   }
 
   /**

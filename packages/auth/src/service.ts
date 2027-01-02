@@ -18,6 +18,8 @@ export interface SignUpInput {
   contact: { firstName: string; lastName: string; jobTitle: string; email: string; phone: string };
   password: string;
   acceptedTerms: boolean;
+  /** From a client's invitation link: gives the new account access to the company that the invitation is for. */
+  inviteToken?: string;
 }
 
 /** GAF console: a staff member asks for an account with the role and workspaces they need. An administrator approves it. */

@@ -41,6 +41,11 @@ export class AddFilesDto {
   @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => FileInfoDto) files!: FileInfoDto[];
 }
 
+export class PortalSignInDto {
+  /** From the invitation link, when the person already had an account. A new account carries it from its sign-up. */
+  @IsOptional() @IsUUID() inviteToken?: string;
+}
+
 export class RequestAuditChangeDto {
   /** The date the client asks for, YYYY-MM-DD. */
   @IsDateString({ strict: true }) @Matches(/^\d{4}-\d{2}-\d{2}$/) date!: string;

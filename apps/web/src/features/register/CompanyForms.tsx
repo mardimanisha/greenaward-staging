@@ -9,6 +9,7 @@ import { countryCode } from '@/lib/flags';
 import { MoreRows } from './Pager';
 import { companyState, type Company, type ContactInfo, type ContactInput } from '@/lib/api-data';
 import { certRank, type Certified } from '@/lib/certified';
+import { ContactAccess, type SaveAccess } from './ContactAccess';
 import { VesselContacts } from './VesselContacts';
 
 /** Lets an administrator edit the contacts of each ship from the company panel. */
@@ -42,7 +43,7 @@ export function CertifiedBadge({ is }: { is: Certified }) {
 type Row = Company;
 
 /** The company register: one fixed-height row per company, paged. Clicking a row opens the company in a side panel; "Edit" opens the form. */
-export function CompaniesTable({ companies, lookup, unit, vessels = [], typesOf, typeName, certified, showInactive = true, openId, resetKey, empty, onEdit, onSetAccess, shipContacts, tagOf }: {
+export function CompaniesTable({ companies, lookup, unit, vessels = [], typesOf, typeName, certified, showInactive = true, openId, resetKey, empty, onEdit, onSetAccess, onPortalAccess, shipContacts, tagOf }: {
   /** A short tag after the company's name, such as "Ship Waste only". */
   tagOf?: (c: Company) => string | undefined;
   companies: Row[]; unit: string; vessels?: FleetVessel[];
@@ -61,6 +62,8 @@ export function CompaniesTable({ companies, lookup, unit, vessels = [], typesOf,
   onEdit?: (c: Company) => void;
   /** Given when the console is connected and the user may manage the register. */
   onSetAccess?: (contact: ContactInfo, allVessels: boolean, vesselIds: string[]) => Promise<void>;
+  /** Given when the user may give contacts access to the Client Portal. */
+  onPortalAccess?: SaveAccess;
   /** Given when ship contacts can be edited here (the administrator, not the read-only register). */
   shipContacts?: ShipContactTools;
 }) {
@@ -126,7 +129,7 @@ export function CompaniesTable({ companies, lookup, unit, vessels = [], typesOf,
 
       {shownCompany ? (
         <CompanyDrawer company={shownCompany} types={typesOf(shownCompany).map(typeName)} typeName={typeName} certified={certified} unit={unit} fleet={fleetOf(shownCompany)} onClose={() => setOpen(null)}
-          onEdit={onEdit ? () => { setOpen(null); onEdit(shownCompany); } : undefined} onSetAccess={onSetAccess} shipContacts={shipContacts} />
+          onEdit={onEdit ? () => { setOpen(null); onEdit(shownCompany); } : undefined} onSetAccess={onSetAccess} onPortalAccess={onPortalAccess} shipContacts={shipContacts} />
       ) : null}
     </>
   );
@@ -140,9 +143,10 @@ function CertifiedCount({ fleet, of }: { fleet: FleetVessel[]; of: CertifiedTool
 }
 
 /** One company in a panel from the right: overview, addresses, contacts and ships. */
-function CompanyDrawer({ company: c, types, typeName, certified, unit, fleet, onClose, onEdit, onSetAccess, shipContacts }: {
+function CompanyDrawer({ company: c, types, typeName, certified, unit, fleet, onClose, onEdit, onSetAccess, onPortalAccess, shipContacts }: {
   company: Row; types: string[]; typeName: (id: string) => string; certified?: CertifiedTools; unit: string; fleet: FleetVessel[]; onClose: () => void; onEdit?: () => void;
   onSetAccess?: (contact: ContactInfo, allVessels: boolean, vesselIds: string[]) => Promise<void>;
+  onPortalAccess?: SaveAccess;
   shipContacts?: ShipContactTools;
 }) {
   const [shipOpen, setShipOpen] = useState<string | null>(null);
@@ -191,6 +195,7 @@ function CompanyDrawer({ company: c, types, typeName, certified, unit, fleet, on
                   <div className="n">{x.name}{x.main ? <span className="pill brand">Main</span> : null}</div>
                   <div className="d">{[x.role, x.email, x.phone].filter(Boolean).join(' · ')}</div>
                   <ContactVessels contact={x} unit={unit} fleet={fleet} onSave={onSetAccess} />
+                  {x.access || onPortalAccess ? <ContactAccess contact={x} company={c.name} onSave={onPortalAccess} /> : null}
                 </div>
               ))}
             </div>

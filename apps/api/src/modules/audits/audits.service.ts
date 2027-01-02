@@ -418,7 +418,9 @@ export class AuditsService {
       const changed = +row.plannedDate !== +audit.plannedDate || row.place !== audit.place || row.days !== audit.days;
       // A new auditor, or the same auditor with a new date or place, hears about it.
       if (row.auditorUserId !== audit.auditorUserId || changed) await this.mailAssigned(actor, row, person);
-      return { ...shape, emailedTo: changed && dto.notifyClient !== false ? await this.mailPlanned(row, person, true) : [] };
+      // Keeping the date after the client asked for another one is an answer too: they hear it and confirm again.
+      const answered = audit.confirmation === 'ChangeRequested' && !!dto.plannedDate;
+      return { ...shape, emailedTo: (changed || answered) && dto.notifyClient !== false ? await this.mailPlanned(row, person, changed) : [] };
     });
   }
 

@@ -116,12 +116,21 @@ export function mapWorkspace(scheme: SchemeKey, w: ApiWorkspace): WorkspaceData 
 
 const empty = (): WorkspaceData => ({ vessels: [], applications: [], audits: [], findings: [], certificates: [], invoices: [], co2: [] });
 
+/** The invitation that someone with an account opened: kept on this device until they have signed in. */
+const INVITE = 'gaf-portal-invite';
+export const heldInvite = {
+  get(): string | null { try { return localStorage.getItem(INVITE); } catch { return null; } },
+  set(token: string | null) { try { if (token) localStorage.setItem(INVITE, token); else localStorage.removeItem(INVITE); } catch { /* storage blocked */ } },
+};
+
 /**
  * Everything for the signed-in client. The sign-in step runs first: it links an invitation and registers the
  * company from the account's details where needed, so it is safe to repeat.
  */
 export async function fetchPortal(version: number): Promise<PortalData> {
-  const me = await api<ApiSignIn>('/portal/sign-in', { method: 'POST' });
+  const invite = heldInvite.get();
+  const me = await api<ApiSignIn>('/portal/sign-in', { method: 'POST', ...(invite ? { body: { inviteToken: invite } } : {}) });
+  if (invite) heldInvite.set(null);
   const schemes = SCHEME_KEYS.filter((s) => me.workspaces.some((w) => w.scheme === s));
   const answers = await Promise.all(schemes.map((s) => api<ApiWorkspace>(`/portal/${s}`)));
   const data: PortalData = {

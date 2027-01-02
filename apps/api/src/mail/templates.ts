@@ -7,8 +7,8 @@ import type { MailAttachment, MailMessage } from './mail.types';
  * version of the same words in the Green Award layout (coloured band with the workspace, footer with the address).
  * Values from people (names, notes, findings) are escaped in the HTML.
  *
- * Client emails do not link to the Client Portal: for now clients are kept informed by email only, and they reply
- * to the email. Replies go to the workspace's team address (MAIL_REPLY_TO_SEA / MAIL_REPLY_TO_INLAND), or to the
+ * Client emails do not link to the Client Portal, except the two about portal access itself: for now clients are kept
+ * informed by email only, and they reply to the email. Replies go to the workspace's team address (MAIL_REPLY_TO_SEA / MAIL_REPLY_TO_INLAND), or to the
  * staff member who shared a report.
  */
 
@@ -104,6 +104,28 @@ const SHIP_WASTE_STEPS: [string, string][] = [
 const nextSteps = (scheme: SchemeKey, programme: string, officeNeeded: boolean) => (isShipWaste(programme) ? SHIP_WASTE_STEPS : NEXT_STEPS[scheme](officeNeeded));
 /** The step after an application is accepted, for the acceptance email. */
 export const nextStepAfterAccept = (scheme: SchemeKey, programme: string, officeNeeded: boolean) => (isShipWaste(programme) ? 'onboard verification' : scheme === 'sea' ? (officeNeeded ? 'office audit' : 'ship survey') : 'inspection');
+
+/* ---------- portal access ---------- */
+
+export const clientInvite = (p: { to: string; name: string; scheme: SchemeKey; company: string; url: string; days: number }) =>
+  build('client.invite', p.to, `Your invitation to the Green Award client portal for ${p.company}`, [
+    dear(p.name),
+    `Green Award has invited you to the client portal of ${p.company}. There you can see your applications, audits, findings and certificates, and report CO2 data.`,
+    'Open the link below to choose a password. If you already have an account with this email address, sign in with it from the same page.',
+    `The link works for ${p.days} days. If it has expired, reply to this email and we will send a new one.`,
+  ], { link: { label: 'Accept the invitation', url: p.url }, scheme: p.scheme });
+
+export const clientApproved = (p: { to: string; name: string; scheme: SchemeKey; company: string; url: string }) =>
+  build('client.approve', p.to, `Your access to ${p.company} in the Green Award client portal is ready`, [
+    dear(p.name),
+    `Green Award has checked your request. You can now sign in with your email and password to see the records of ${p.company}.`,
+  ], { link: { label: 'Sign in', url: p.url }, scheme: p.scheme });
+
+export const clientDeclined = (p: { to: string; name: string; scheme: SchemeKey; company: string }) =>
+  build('client.decline', p.to, 'Your request for the Green Award client portal', [
+    dear(p.name),
+    `We could not confirm that you work for ${p.company}, so you do not have access to its records in the client portal. If you think this is a mistake, reply to this email.`,
+  ], { scheme: p.scheme });
 
 /* ---------- staff ---------- */
 

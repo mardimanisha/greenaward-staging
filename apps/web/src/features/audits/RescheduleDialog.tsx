@@ -4,7 +4,8 @@ import { Req } from '@/components/Req';
 import { useState } from 'react';
 import { InfoTip } from '@/components/InfoTip';
 import { Modal } from '@/components/Modal';
-import { realToday } from '@/lib/format';
+import { fmtDate, realToday } from '@/lib/format';
+import { askedDate } from '@/lib/client-date';
 import { rescheduleAudit, type ApiAudit } from '@/lib/api-data';
 import { personFor, type SchemeConfig } from '@/lib/schemes';
 import { PlaceField, type PlaceValue } from '@/components/PlaceField';
@@ -21,7 +22,9 @@ export function RescheduleDialog({ S, audit, onClose, onSaved, remote = true, pe
   /** Who the audit can be moved to, with whether they are free on the chosen date. Left out: the person stays. */
   people?: (date: string) => { name: string; userId?: string; available: boolean; reason?: string }[];
 }) {
-  const [date, setDate] = useState(audit.date);
+  /* The client asked for another date: the form starts on it. Saving answers the request, with this date or another. */
+  const asked = askedDate(audit);
+  const [date, setDate] = useState(asked ?? audit.date);
   const [where, setWhere] = useState<PlaceValue>(() => parsePlace(audit.place));
   const place = formatPlace(where.port, where.cc);
   const placeOk = !where.cc || /^[A-Z]{2}$/.test(where.cc);
@@ -34,7 +37,7 @@ export function RescheduleDialog({ S, audit, onClose, onSaved, remote = true, pe
   const [error, setError] = useState('');
   /* An audit whose date has passed keeps it until it is moved; it cannot be moved to a past date. */
   const past = date !== audit.date && date < realToday();
-  const changed = date !== audit.date || place !== (audit.place ?? '') || days !== (audit.days ?? 1) || person !== audit.person;
+  const changed = !!asked || date !== audit.date || place !== (audit.place ?? '') || days !== (audit.days ?? 1) || person !== audit.person;
   /* Moving it to today is allowed: on the day itself the inspection can still be replanned. */
   const onTheDay = audit.date === realToday();
 
@@ -42,9 +45,9 @@ export function RescheduleDialog({ S, audit, onClose, onSaved, remote = true, pe
     setBusy(true);
     setError('');
     try {
-      if (!remote) { onSaved({ ...audit, date, place, days, person } as ApiAudit); return; }
+      if (!remote) { onSaved({ ...audit, date, place, days, person, ...(asked || date !== audit.date ? { confirmation: 'Proposed', requestedDate: null, requestNote: null } : {}) } as ApiAudit); return; }
       onSaved(await rescheduleAudit(audit.id, {
-        ...(date !== audit.date ? { plannedDate: date } : {}), ...(place !== (audit.place ?? '') ? { place } : {}),
+        ...(asked || date !== audit.date ? { plannedDate: date } : {}), ...(place !== (audit.place ?? '') ? { place } : {}),
         ...(days !== (audit.days ?? 1) ? { days } : {}), ...(newPerson?.userId ? { auditorUserId: newPerson.userId } : {}), notifyClient: notify,
       }));
     } catch (e) {
@@ -56,6 +59,13 @@ export function RescheduleDialog({ S, audit, onClose, onSaved, remote = true, pe
   return (
     <Modal title="Change date, place or length" tip={onTheDay ? <>This {S.audit.toLowerCase()} is planned for today. It can still be moved to another day, place or {personFor(S, audit.auditType).toLowerCase()}.</> : undefined} onClose={onClose}>
       <div style={{ display: 'grid', gap: 12 }}>
+        {asked ? (
+          <div className="notice small" role="status">
+            <div><b>The client asks for {fmtDate(asked)}.</b> Planned now: {fmtDate(audit.date)}.</div>
+            {audit.requestNote ? <div style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }} translate="no">{audit.requestNote}</div> : null}
+            {date !== audit.date ? <div><button type="button" className="link-btn" onClick={() => setDate(audit.date)}>Keep the planned date</button></div> : null}
+          </div>
+        ) : null}
         <div className="field"><label htmlFor="rs-date">Date<Req /></label><input id="rs-date" aria-required="true" type="date" min={realToday()} value={date} onChange={(e) => setDate(e.target.value)} />
           {date && past ? <span className="hint" role="alert" style={{ color: 'var(--warn)' }}>This date is in the past. Choose today or a later date.</span> : null}</div>
         {people ? (

@@ -139,6 +139,9 @@ export function seed(raw: ChecklistData): PlatformData {
     // An earlier survey of the same ship, so the statistics can show how its findings changed over the years.
     make('sea', sea, ixS, 'A096', 'SUR-2024-0096', 'v11', 'renewal', 'Tomás Ribeiro', sampleDay('2024-11-25'), 'Approved', 1, [], 4),
   ];
+  const answer = (sd: SchemeData, id: string, a: Partial<Audit>) => { sd.audits = sd.audits.map((x) => (x.id === id ? { ...x, ...a } : x)); };
+  // What the client answered to the date in the Client Portal.
+  answer(sea, 'A105', { confirmation: 'ChangeRequested', requestedDate: sampleDay('2026-12-22'), requestNote: 'The ship is delayed and arrives in Rotterdam a week later.' });
   const engA: Engine[] = [
     { name: 'Main engine 1', app: 'Drive', fuel: 'Diesel (fossil)', after: 'SCR+DPF', nox: 'CCR 2', pm: 'CCR 2', kw: '1100', hours: '3200' },
     { name: 'Generator', app: 'Generator', fuel: 'Diesel (fossil)', after: 'No', nox: 'CCR 2', pm: 'CCR 2', kw: '120', hours: '2500' },
@@ -159,5 +162,7 @@ export function seed(raw: ChecklistData): PlatformData {
     make('inland', inland, ixI, 'B203', 'INS-2026-0203', 'i3', 'reinsp', 'Femke de Graaf', sampleDay('2026-12-08'), 'Planned', 0),
     make('inland', inland, ixI, 'B204', 'INS-2026-0204', 'i4', 'initial', 'Lukas Becker', sampleDay('2026-12-11'), 'Planned', 0),
   ];
+  answer(inland, 'B203', { confirmation: 'Confirmed' });
+  answer(inland, 'B204', { confirmation: 'ChangeRequested', requestedDate: sampleDay('2026-12-16'), requestNote: 'We are loading in Linz on that day.' });
   return { sea, inland };
 }

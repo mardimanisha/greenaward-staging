@@ -12,6 +12,7 @@ import { MeModule } from './modules/me/me.module';
 import { PortalModule } from './modules/portal/portal.module';
 import { ApplicationsModule } from './modules/applications/applications.module';
 import { CertificatesModule } from './modules/certificates/certificates.module';
+import { Co2Module } from './modules/co2/co2.module';
 import { GhgModule } from './modules/ghg/ghg.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
 import { RegisterModule } from './modules/register/register.module';
@@ -40,6 +41,7 @@ import { UsersModule } from './modules/users/users.module';
     ReportsModule,
     ApplicationsModule,
     CertificatesModule,
+    Co2Module,
     GhgModule,
     InvoicesModule,
     ShipWasteModule,

@@ -645,6 +645,8 @@ model ClientContact {
   main       Boolean      @default(false)
   access     PortalAccess @default(None)
   invitedAt  DateTime?    @map("invited_at") @db.Timestamptz
+  /// One-time token in the invitation email. Opening it proves the person reads this mailbox; cleared once used.
+  inviteToken String?     @unique @map("invite_token") @db.Uuid
   lastSignIn DateTime?    @map("last_sign_in") @db.Timestamptz
   /// Sees and hears about every vessel of the company. When false, only the vessels listed in client_contact_vessels.
   allVessels Boolean      @default(true) @map("all_vessels")

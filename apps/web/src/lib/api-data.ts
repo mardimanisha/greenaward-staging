@@ -22,8 +22,10 @@ export type CompanyState = 'active' | 'inactive' | 'withdrawn';
 export interface ContactInfo {
   id: string; name: string; role: string | null; email: string; phone: string | null; main: boolean;
   /** Company contacts: covers every vessel of the company, or only vesselIds (company-to-vessel access). */
-  allVessels?: boolean; vesselIds?: string[]; access?: 'None' | 'Invited' | 'Active' | 'Suspended';
+  allVessels?: boolean; vesselIds?: string[]; /** Where they stand with the Client Portal. Requested: registered under this company and waits for Green Award. */ access?: PortalAccess;
 }
+export type PortalAccess = 'None' | 'Requested' | 'Invited' | 'Active' | 'Deactivated';
+export type AccessAction = 'approve' | 'decline' | 'invite' | 'stop';
 export type ContactInput = { name: string; role?: string; email?: string; phone?: string; main?: boolean };
 export interface Company {
   /** Its standing in the register. Not set on the sample companies of the preview. */
@@ -43,7 +45,12 @@ export type CompanyInput = Partial<Omit<Company, 'id' | 'vessels' | 'contacts' |
 export const companyState = (c: Pick<Company, 'state'>): 'active' | 'inactive' => ((c.state ?? 'active') === 'active' ? 'active' : 'inactive');
 /** An API from before the company details came sends no `moreEmails`; the fields that came with them are then left out. */
 export const registerTools = (companies: Company[]) => !companies.length || companies.some((c) => Array.isArray(c.moreEmails));
-export interface ApiScheme { patch: Partial<SchemeData>; vessels: RegisterVessel[]; auditors: Auditor[]; companies: Company[]; shipTypes?: ShipType[]; certs: Certificate[]; amendmentsSent: Record<string, string>; invs: Invoice[]; /** Only for the staff who follow up the GHG label. */ ghg?: GhgList }
+export interface ApiScheme { patch: Partial<SchemeData>; vessels: RegisterVessel[]; auditors: Auditor[]; companies: Company[]; shipTypes?: ShipType[]; certs: Certificate[]; amendmentsSent: Record<string, string>; invs: Invoice[]; /** Only for the staff who follow up the GHG label. */ ghg?: GhgList; /** Undefined when the person may not see them, or the API cannot send them yet. */ co2Reports?: ClientCo2Report[] }
+/** A CO₂ report a client sent in the Client Portal. Period: "2026", "2026-H1" or "2026-Q3". */
+export interface ClientCo2Report {
+  id: string; vesselId: string; vessel: string; vesselRef: string; company: string; period: string; fuel: string;
+  fuelTonnes: number; distance: number; co2Tonnes: number; status: 'Submitted' | 'Verified'; sentOn: string; sentBy: string | null;
+}
 export interface GhgList { level2From: number; records: GhgRecord[] }
 
 /** An audit as the API sends it: the console's shape plus the sign-in user id and answer versions. */
@@ -155,7 +162,7 @@ const remember = (a: ApiAudit) => { versions.set(a.id, Object.fromEntries(Object
 
 /** Loads one workspace. A part the person has no permission for (for example the matrix, for a surveyor) is left empty. */
 export async function loadApiScheme(scheme: SchemeKey): Promise<ApiScheme> {
-  const [bank, checklists, matrix, audits, vessels, auditors, companies, applications, certificates, invoices, shipTypes, ghg] = await Promise.allSettled([
+  const [bank, checklists, matrix, audits, vessels, auditors, companies, applications, certificates, invoices, shipTypes, ghg, co2Reports] = await Promise.allSettled([
     api<{ questions: Question[]; elements: Element[]; sections: Section[] }>(`/${scheme}/bank`),
     api<Checklist[]>(`/${scheme}/checklists`),
     api<ApiMatrix>(`/${scheme}/matrix`),
@@ -168,6 +175,7 @@ export async function loadApiScheme(scheme: SchemeKey): Promise<ApiScheme> {
     api<ApiInvoices>(`/${scheme}/invoices`),
     api<{ code: string; name: string; note: string | null }[]>(`/${scheme}/ship-types`),
     scheme === 'sea' ? loadGhg() : Promise.resolve(undefined),
+    api<ClientCo2Report[]>(`/${scheme}/co2-reports`),
   ]);
   // The API itself is down: say so, rather than showing an empty console.
   for (const r of [bank, checklists, audits, vessels]) if (r.status === 'rejected' && r.reason instanceof ApiError && r.reason.status === 0) throw r.reason;
@@ -191,7 +199,7 @@ export async function loadApiScheme(scheme: SchemeKey): Promise<ApiScheme> {
   // meets an audit whose ship it cannot find.
   const register = (ok(vessels) ?? []).map(toVessel);
   for (const a of (auditList ?? []) as (ApiAudit & { vessel?: Vessel })[]) if (a.vessel && !register.some((v) => v.id === a.vessel!.id)) register.push({ ...a.vessel, flag: a.vessel.flag ?? '' });
-  return { patch, vessels: register, auditors: ok(auditors) ?? [], companies: ok(companies) ?? [], shipTypes: ok(shipTypes)?.map((t) => ({ id: t.code, name: t.name, note: t.note ?? undefined })), certs: (ok(certificates)?.certificates ?? []).map(toCertificate), amendmentsSent: ok(certificates)?.amendmentsSent ?? {}, ghg: ok(ghg), invs: toInvoices(ok(invoices)) };
+  return { patch, vessels: register, auditors: ok(auditors) ?? [], companies: ok(companies) ?? [], shipTypes: ok(shipTypes)?.map((t) => ({ id: t.code, name: t.name, note: t.note ?? undefined })), certs: (ok(certificates)?.certificates ?? []).map(toCertificate), amendmentsSent: ok(certificates)?.amendmentsSent ?? {}, ghg: ok(ghg), co2Reports: ok(co2Reports), invs: toInvoices(ok(invoices)) };
 }
 
 /*
@@ -348,6 +356,9 @@ export const createCompany = (scheme: SchemeKey, body: CompanyInput & { name: st
 export const setContactVessels = (contactId: string, allVessels: boolean, vesselIds: string[] = []) =>
   api<ContactInfo>(`/company-contacts/${contactId}/vessels`, { method: 'PUT', body: allVessels ? { allVessels } : { allVessels, vesselIds } });
 export const updateCompany = (id: string, body: CompanyInput) => api<Company>(`/companies/${id}`, { method: 'PATCH', body });
+/** Gives, refuses or stops a contact's access to the Client Portal. The person is emailed, except when access is stopped. */
+export const setContactAccess = (id: string, action: AccessAction) => api<ContactInfo & { emailedTo: string[] }>(`/company-contacts/${id}/access`, { method: 'POST', body: { action } }).then(noteEmailed);
+
 export const addCompanyContact = (companyId: string, body: ContactInput) => api<ContactInfo>(`/companies/${companyId}/contacts`, { method: 'POST', body });
 export const updateCompanyContact = (id: string, body: Partial<ContactInput>) => api<ContactInfo>(`/company-contacts/${id}`, { method: 'PATCH', body });
 export const removeCompanyContact = (id: string) => api<{ ok: true }>(`/company-contacts/${id}`, { method: 'DELETE' });

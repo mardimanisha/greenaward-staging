@@ -8,6 +8,7 @@ import { inlandPoints, scoreAudit, type ElementScore } from '@gaf/scoring-engine
 import { useWorkspace } from '@/lib/platform';
 import { approveAudit, returnAudit, saveAnswer, loadFindings, saveEngines, setFinding, startAudit, submitAudit, outbox, setSimulatedOffline, type ApiAudit } from '@/lib/api-data';
 import { fmtDate, NEGATIVE, statusLabel, statusTone } from '@/lib/format';
+import { askedDate, dateConfirmed } from '@/lib/client-date';
 import { routes } from '@/lib/routes';
 import { attends, can, canFill, seesAudit } from '@/lib/access';
 import { FindingNotes } from '@/features/findings/FindingNotes';
@@ -609,8 +610,15 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
         {notStarted ? (
           <div className="status-banner brand" role="status">
             <span className="sb-ico" aria-hidden="true"><i>i</i></span>
-            <span className="sb-msg"><b>Planned for {fmtDate(audit.date)}.</b> {filler ? `Start the ${S.audit.toLowerCase()} when work begins; the requirements can be answered after that.` : `Waiting for ${audit.person} to start the ${S.audit.toLowerCase()}.`}</span>
+            <span className="sb-msg"><b>Planned for {fmtDate(audit.date)}.</b> {dateConfirmed(audit) ? <>The client confirmed this date. </> : null}{filler ? `Start the ${S.audit.toLowerCase()} when work begins; the requirements can be answered after that.` : `Waiting for ${audit.person} to start the ${S.audit.toLowerCase()}.`}</span>
             {filler ? <button className="btn sm primary" onClick={start}>Start {S.audit.toLowerCase()}</button> : null}
+          </div>
+        ) : null}
+        {askedDate(audit) ? (
+          <div className="status-banner warn" role="status">
+            <span className="sb-ico" aria-hidden="true"><i>!</i></span>
+            <span className="sb-msg"><b>The client asks for {fmtDate(askedDate(audit)!)}.</b> <span translate="no">{audit.requestNote}</span></span>
+            {canMove ? <button className="btn sm" onClick={() => setMoving(true)}>Answer request</button> : null}
           </div>
         ) : null}
         {returnNote ? (
@@ -752,7 +760,7 @@ function AuditSheet({ scheme }: { scheme: SchemeKey }) {
       {moving ? (
         <RescheduleDialog S={S} audit={audit as ApiAudit} onClose={() => setMoving(false)} remote={remote}
           people={can(user, 'audits.viewAll') ? (d) => availabilityOn(S, { ...sd, audits: sd.audits.filter((x) => x.id !== audit.id) }, d, ops.leave).map((p) => ({ ...p, userId: auditors.find((a) => a.name === p.name)?.userId })) : undefined}
-          onSaved={(res) => { replace(res); setMoving(false); toast(`${audit.ref} moved to ${fmtDate(res.date)}.`); }} />
+          onSaved={(res) => { replace(res); setMoving(false); toast(res.date === audit.date && askedDate(audit) ? `${audit.ref} stays on ${fmtDate(res.date)}.` : `${audit.ref} moved to ${fmtDate(res.date)}.`); }} />
       ) : null}
     </>
   );

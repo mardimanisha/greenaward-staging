@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { SchemeKey } from '@gaf/checklist-schema';
 import { AuditLogService } from '../../audit-log/audit-log.service';
@@ -5,8 +6,13 @@ import type { Actor } from '../../auth/actor';
 import { assertInScheme } from '../../auth/scheme-access';
 import { DatabaseService } from '../../database/database.service';
 import type { Prisma } from '../../generated/prisma/client';
+import { MailService } from '../../mail/mail.service';
+import { clientApproved, clientDeclined, clientInvite } from '../../mail/templates';
 import { refProblem } from '../portal/vessel-ref';
-import type { ContactVesselsDto, CreateCompanyContactDto, CreateCompanyDto, CreateVesselContactDto, CreateVesselDto, UpdateCompanyContactDto, UpdateCompanyDto, UpdateVesselContactDto, UpdateVesselDto } from './register.dto';
+import type { ContactAccessDto, ContactVesselsDto, CreateCompanyContactDto, CreateCompanyDto, CreateVesselContactDto, CreateVesselDto, UpdateCompanyContactDto, UpdateCompanyDto, UpdateVesselContactDto, UpdateVesselDto } from './register.dto';
+
+/** How long the link in a client's invitation works. */
+export const CLIENT_INVITE_DAYS = 14;
 
 const CONTACT_SELECT = { id: true, name: true, role: true, email: true, phone: true, main: true } as const;
 /** A company contact, with the vessels it covers when not all of them. */
@@ -48,7 +54,7 @@ const isDuplicate = (e: unknown) => (e as { code?: string })?.code === 'P2002';
 /** Companies and ships in the register: read for everyone with register.view, changes for register.manage. */
 @Injectable()
 export class RegisterService {
-  constructor(private readonly database: DatabaseService, private readonly log: AuditLogService) {}
+  constructor(private readonly database: DatabaseService, private readonly log: AuditLogService, private readonly mail: MailService) {}
   private get db() { return this.database.db; }
 
   async companies(scheme: SchemeKey) {
@@ -175,6 +181,53 @@ export class RegisterService {
       }, tx);
       return contactView(c);
     });
+  }
+
+  /**
+   * Access to the client portal. A request (someone who registered under a company we already had) is approved or
+   * declined; anyone else with an email address is invited. Saved first, then the person is emailed.
+   */
+  async setContactAccess(actor: Actor, id: string, action: ContactAccessDto['action']) {
+    const before = assertInScheme(actor, await this.db.clientContact.findUnique({ where: { id }, include: { company: { select: { name: true } } } }));
+    const { access, email, scheme } = before;
+    const data = ((): Prisma.ClientContactUpdateManyMutationInput => {
+      if (action === 'approve') {
+        if (access !== 'Requested') throw new ConflictException('This person has no open request for access.');
+        return { access: 'Active' };
+      }
+      if (action === 'decline') {
+        if (access !== 'Requested') throw new ConflictException('This person has no open request for access.');
+        // The sign-in is let go, so the right person can still be invited at this address later.
+        return { access: 'None', userId: null };
+      }
+      if (action === 'invite') {
+        if (!email) throw new BadRequestException('Add an email address first. The invitation is sent to it.');
+        if (access === 'Requested') throw new ConflictException('This person asked for access. Approve or decline the request.');
+        if (access === 'Active') throw new ConflictException('This person already has access to the client portal.');
+        return { access: 'Invited', userId: null, inviteToken: randomUUID(), invitedAt: new Date() };
+      }
+      if (access === 'Invited') return { access: 'None', inviteToken: null, invitedAt: null };
+      if (access !== 'Active') throw new ConflictException('This person has no access to stop.');
+      return { access: 'Deactivated' };
+    })();
+    if (action === 'invite') {
+      // A sign-in belongs to one company per workspace, so a second invitation could never be used.
+      const other = await this.db.clientContact.findFirst({ where: { scheme, email, id: { not: id }, access: { in: ['Requested', 'Invited', 'Active'] } }, select: { company: { select: { name: true } } } });
+      if (other) throw new ConflictException(`This email address already belongs to the portal account of ${other.company.name}.`);
+    }
+    const contact = await this.db.$transaction(async (tx) => {
+      // Only when nobody else changed it in the meantime.
+      const { count } = await tx.clientContact.updateMany({ where: { id, access }, data });
+      if (!count) throw new ConflictException('Someone else just changed this access. Reload the page.');
+      await this.log.record(actor, { action: `company.contact.access.${action}`, entity: 'client_contact', entityId: id, scheme, before: { access }, after: { access: data.access as string, email } }, tx);
+      return tx.clientContact.findUniqueOrThrow({ where: { id }, select: COMPANY_CONTACT_SELECT });
+    });
+    const to = { to: email ?? '', name: before.name, scheme, company: before.company.name };
+    const message = action === 'approve' ? clientApproved({ ...to, url: `${this.mail.portalUrl}/sign-in/` })
+      : action === 'decline' ? clientDeclined(to)
+      : action === 'invite' ? clientInvite({ ...to, url: `${this.mail.portalUrl}/invite/?token=${data.inviteToken as string}`, days: CLIENT_INVITE_DAYS })
+      : null;
+    return { ...contactView(contact), emailedTo: message ? await this.mail.send(message) : [] };
   }
 
   async addCompanyContact(actor: Actor, companyId: string, dto: CreateCompanyContactDto) {

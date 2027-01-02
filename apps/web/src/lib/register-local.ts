@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Vessel } from '@gaf/checklist-schema';
-import type { Company, CompanyInput, ContactInfo, ContactInput, RegisterVessel } from './api-data';
+import type { Company, CompanyInput, ContactInfo, ContactInput, PortalAccess, RegisterVessel } from './api-data';
 import { addContact, changeContact, removeContact } from './contacts';
 import { SCHEMES, isSchemeKey } from './schemes';
 import { readJson, writeStorage } from './storage';
@@ -18,7 +18,9 @@ type Details = Omit<Company, 'id' | 'name' | 'vessels' | 'contacts'>;
 const d = (country: string, address: string, vat: string, registration: string, phone: string, email: string, invoiceEmail: string, extra: Partial<Details> = {}): Details => ({
   country, address, postalAddress: null, invoiceAddress: null, vat, registration, imoNumber: null, website: null, phone, email, invoiceEmail, ...extra,
 });
-const c = (id: string, name: string, role: string, email: string, phone: string, main = false): ContactInfo => ({ id, name, role, email, phone, main });
+/** Where some sample contacts stand with the Client Portal: one of each. */
+const SAMPLE_ACCESS: Record<string, PortalAccess> = { hc1: 'Active', kc1: 'Invited', mc1: 'Active', mc2: 'Requested', rt1: 'Active', ds1: 'Requested' };
+const c = (id: string, name: string, role: string, email: string, phone: string, main = false): ContactInfo => ({ id, name, role, email, phone, main, access: SAMPLE_ACCESS[id] ?? 'None' });
 
 /** Company details by name. */
 const SAMPLE_COMPANIES: Record<string, { details: Details; contacts: ContactInfo[] }> = {
@@ -133,6 +135,7 @@ export function useLocalRegister(scheme: string, vessels: Pick<RegisterVessel, '
     shipContacts,
     addCompanyContact: (id: string, input: ContactInput) => save((s) => ({ ...s, people: { ...s.people, [id]: addContact(people(s, id), newId('cc'), input) } })),
     updateCompanyContact: (id: string, contactId: string, input: Partial<ContactInput>) => save((s) => ({ ...s, people: { ...s.people, [id]: changeContact(people(s, id), contactId, input) } })),
+    setContactAccess: (id: string, contactId: string, access: PortalAccess) => save((s) => ({ ...s, people: { ...s.people, [id]: people(s, id).map((x) => (x.id === contactId ? { ...x, access } : x)) } })),
     removeCompanyContact: (id: string, contactId: string) => save((s) => ({ ...s, people: { ...s.people, [id]: removeContact(people(s, id), contactId) } })),
     saveCompany: (id: string | null, input: CompanyInput & { name: string }): Company => {
       if (id) { save((s) => ({ ...s, edits: { ...s.edits, [id]: { ...s.edits[id], ...input } } })); return companies.find((x) => x.id === id)!; }

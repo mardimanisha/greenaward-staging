@@ -1,8 +1,8 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
 import type { SchemeKey } from '@gaf/checklist-schema';
 import { RequirePermission } from '../../auth/access.decorators';
 import { CurrentActor, type Actor } from '../../auth/actor';
-import { ContactVesselsDto, CreateCompanyContactDto, CreateCompanyDto, CreateVesselContactDto, CreateVesselDto, UpdateCompanyContactDto, UpdateCompanyDto, UpdateVesselContactDto, UpdateVesselDto } from './register.dto';
+import { ContactAccessDto, ContactVesselsDto, CreateCompanyContactDto, CreateCompanyDto, CreateVesselContactDto, CreateVesselDto, UpdateCompanyContactDto, UpdateCompanyDto, UpdateVesselContactDto, UpdateVesselDto } from './register.dto';
 import { RegisterService } from './register.service';
 
 /** Companies, and changes to ships. Reading ships stays in vessels.controller.ts. */
@@ -32,6 +32,10 @@ export class RegisterController {
   setContactVessels(@CurrentActor() actor: Actor, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ContactVesselsDto) {
     return this.register.setContactVessels(actor, id, dto);
   }
+
+  /** Access of one contact to the client portal. The person is emailed. */
+  @Post('company-contacts/:id/access') @HttpCode(200) @RequirePermission('register.manage')
+  setContactAccess(@CurrentActor() a: Actor, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ContactAccessDto) { return this.register.setContactAccess(a, id, dto.action); }
 
   @Post('companies/:id/contacts') @RequirePermission('register.manage')
   addCompanyContact(@CurrentActor() a: Actor, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CreateCompanyContactDto) { return this.register.addCompanyContact(a, id, dto); }

@@ -182,7 +182,7 @@ export const supabaseAuthService: AuthService = {
       email, password: input.password,
       options: {
         emailRedirectTo: `${window.location.origin}/sign-in/`,
-        data: { audience: 'client', name: `${input.contact.firstName} ${input.contact.lastName}`.trim(), firstName: input.contact.firstName, lastName: input.contact.lastName, jobTitle: input.contact.jobTitle, phone: input.contact.phone, organisation: input.organisation },
+        data: { audience: 'client', name: `${input.contact.firstName} ${input.contact.lastName}`.trim(), firstName: input.contact.firstName, lastName: input.contact.lastName, jobTitle: input.contact.jobTitle, phone: input.contact.phone, organisation: input.organisation, ...(input.inviteToken ? { invite_token: input.inviteToken } : {}) },
       },
     });
     if (error) fail(error, new AuthError('network', 'We could not create the account. Try again.'));

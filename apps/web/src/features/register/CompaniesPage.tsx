@@ -8,7 +8,7 @@ import { FilterChip, ListToolbar, SearchField, Segments } from '@/components/Lis
 import { Modal } from '@/components/Modal';
 import { useWorkspace } from '@/lib/platform';
 import { can } from '@/lib/access';
-import { addCompanyContact, addVesselContact, companyState, createCompany, getVessel, registerTools, removeCompanyContact, removeVesselContact, setContactVessels, updateCompany, updateCompanyContact, updateVesselContact, type Company, type CompanyInput, type ContactInfo, type ContactInput, type RegisterVessel } from '@/lib/api-data';
+import { addCompanyContact, addVesselContact, companyState, createCompany, getVessel, registerTools, removeCompanyContact, removeVesselContact, setContactAccess, setContactVessels, updateCompany, updateCompanyContact, updateVesselContact, type AccessAction, type Company, type CompanyInput, type ContactInfo, type ContactInput, type RegisterVessel } from '@/lib/api-data';
 import { useLocalRegister } from '@/lib/register-local';
 import { useOps } from '@/lib/ops-store';
 import { certification } from '@/lib/certified';
@@ -18,6 +18,7 @@ import { addContact, changeContact, removeContact } from '@/lib/contacts';
 import { typeName } from '@/lib/schemes';
 import { CompaniesTable, type ShipContactTools } from './CompanyForms';
 import { CompanyForm } from './CompanyForm';
+import { AccessButtons } from './ContactAccess';
 import { VesselContacts } from './VesselContacts';
 
 type Filter = 'active' | 'inactive' | 'all';
@@ -156,6 +157,26 @@ export function CompaniesPage({ scheme }: { scheme: SchemeKey }) {
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
 
+  /* Access to the Client Portal. An API from before this does not say where a contact stands: then nothing is offered. */
+  const mayGive = manage && (!remote || every.some((c) => c.contacts?.some((x) => x.access)));
+  const ACCESS_DONE: Record<AccessAction, string> = { approve: 'has access to the client portal.', decline: 'has no access to the client portal.', invite: 'is invited to the client portal.', stop: 'no longer has access to the client portal.' };
+  const portalAccess = async (contact: ContactInfo, action: AccessAction) => {
+    const done = `${contact.name} ${ACCESS_DONE[action]}`;
+    if (!remote) {
+      const of = every.find((c) => c.contacts?.some((x) => x.id === contact.id));
+      if (of) local.setContactAccess(of.id, contact.id, action === 'approve' ? 'Active' : action === 'invite' ? 'Invited' : action === 'stop' && contact.access === 'Active' ? 'Deactivated' : 'None');
+      toast(`${done} Nobody is emailed in this preview.`);
+      return;
+    }
+    try {
+      const { emailedTo, ...saved } = await setContactAccess(contact.id, action);
+      setRegister((r) => ({ ...r, companies: r.companies.map((co) => ({ ...co, contacts: co.contacts?.map((x) => (x.id === saved.id ? { ...x, ...saved } : x)) })) }));
+      if (action === 'stop' || emailedTo.length) toast(done);
+      else toast(`${done} The email could not be sent.`, 'error');
+    } catch (e) { fail(e); throw e; }
+  };
+  const waiting = mayGive ? every.flatMap((c) => (c.contacts ?? []).filter((x) => x.access === 'Requested').map((x) => ({ c, x }))) : [];
+
   const needle = q.trim().toLowerCase();
   const matches = (c: Company) => !needle || [c.name, c.country, ...fleetAll.filter((v) => v.companyId === c.id || v.company === c.name).map((v) => `${v.name} ${v.ref} ${v.owner ?? ''}`), c.vat, c.email, ...(c.moreEmails ?? []), ...typesOf(c).map((t) => typeName(S, t)), ...(c.contacts ?? []).map((x) => `${x.name} ${x.email}`)].join(' ').toLowerCase().includes(needle);
   const shown = list.filter(matches);
@@ -182,6 +203,19 @@ export function CompaniesPage({ scheme }: { scheme: SchemeKey }) {
         </Modal>
       ) : null}
 
+      {waiting.length ? (
+        <section className="card" aria-labelledby="ask-t" style={{ display: 'grid', gap: 10, padding: 16 }}>
+          <h2 id="ask-t" style={{ fontSize: 16, margin: 0 }}>Waiting for access to the client portal ({waiting.length})</h2>
+          <p className="small muted" style={{ margin: 0 }}>They applied under a company that was already registered. Check that they work there first.</p>
+          {waiting.map(({ c, x }) => (
+            <div key={x.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ flex: '1 1 260px', minWidth: 0, overflowWrap: 'anywhere' }} translate="no"><b>{x.name}</b> · {c.name}<span className="small muted" style={{ display: 'block' }}>{[x.role, x.email, x.phone].filter(Boolean).join(' · ')}</span></span>
+              <AccessButtons contact={x} company={c.name} onSave={portalAccess} />
+            </div>
+          ))}
+        </section>
+      ) : null}
+
       <ListToolbar count={`${shown.length} ${shown.length === 1 ? 'company' : 'companies'}`} onClear={filter !== 'active' || type !== 'all' || needle ? () => { setFilter('active'); setType('all'); setQ(''); } : undefined}>
         <SearchField value={q} onChange={setQ} placeholder={`Search company, ${S.unit.toLowerCase()} or contact`} label="Search companies" />
         <Segments label="Company status" value={filter} onChange={setFilter} options={FILTERS.map(([id, label]) => ({ id, label, count: countOf(id) }))} />
@@ -192,7 +226,7 @@ export function CompaniesPage({ scheme }: { scheme: SchemeKey }) {
         certified={can(user, 'certificates.view') ? { ship: cert.ship, office: scheme === 'sea' ? cert.office : undefined } : undefined} vessels={fleetAll} showInactive={filter !== 'active'} resetKey={`${q}|${filter}|${type}`} openId={openId}
         empty={every.length ? 'No companies match your search and filters.' : 'No companies registered yet.'}
         onEdit={manage ? openForm : undefined}
-        shipContacts={shipContacts} tagOf={tagOf}
+        shipContacts={shipContacts} tagOf={tagOf} onPortalAccess={mayGive ? portalAccess : undefined}
         onSetAccess={remote && manage ? async (contact, all, ids) => {
           try {
             const saved = await setContactVessels(contact.id, all, ids);

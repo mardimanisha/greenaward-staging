@@ -15,6 +15,7 @@ import { routes } from '@/lib/routes';
 import { atName, personFor, typeName } from '@/lib/schemes';
 import { shipCodes } from '@/lib/ship-code';
 import { briefName } from '@/features/operations/reportKinds';
+import { askedDate } from '@/lib/client-date';
 import { RescheduleDialog } from './RescheduleDialog';
 
 /* Audit type → the code staff know from the paper planning, and its colour family (UX spec J1). */
@@ -235,7 +236,7 @@ export function PlanningCalendar({ scheme, people, proposals, shared }: { scheme
       {moving ? (
         <RescheduleDialog S={S} audit={moving as ApiAudit} onClose={() => setMoving(null)} remote={remote}
           people={can(user, 'audits.viewAll') ? (d) => availabilityOn(S, { ...sd, audits: sd.audits.filter((x) => x.id !== moving.id) }, d, ops.leave).map((x) => ({ ...x, userId: auditors.find((a) => a.name === x.name)?.userId })) : undefined}
-          onSaved={(res) => { update((d) => ({ ...d, audits: d.audits.map((a) => (a.id === res.id ? res : a)) })); setMoving(null); toast(`${moving.ref} moved to ${fmtDate(res.date)}.`); }} />
+          onSaved={(res) => { update((d) => ({ ...d, audits: d.audits.map((a) => (a.id === res.id ? res : a)) })); setMoving(null); toast(res.date === moving.date && askedDate(moving) ? `${moving.ref} stays on ${fmtDate(res.date)}.` : `${moving.ref} moved to ${fmtDate(res.date)}.`); }} />
       ) : null}
     </div>
   );

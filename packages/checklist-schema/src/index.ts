@@ -168,6 +168,10 @@ export interface Audit {
   /** Others who also attend and may open and fill it, such as a second auditor on an office audit. */
   team?: string[];
   status: AuditStatus;
+  /** What the client answered to the planned date in the Client Portal, with the date they ask for instead. */
+  confirmation?: 'Proposed' | 'Confirmed' | 'ChangeRequested';
+  requestedDate?: string | null;
+  requestNote?: string | null;
   answers: Record<string, Answer>;
   engines: Engine[];
   /** Inland: the inspector's notes on the engines and running hours. */

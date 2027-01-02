@@ -18,6 +18,7 @@ import { can, visibleAudits } from '@/lib/access';
 import { atName, typeName } from '@/lib/schemes';
 import { auditGroup, GROUP_LABEL, RESULT_GROUPS, type AuditGroup } from '@/lib/audit-groups';
 import { kindOf } from '@/lib/due';
+import { askedDate, dateConfirmed } from '@/lib/client-date';
 import { SharedCalendar } from './SharedCalendar';
 
 const STATUSES: AuditStatus[] = ['Planned', 'In progress', 'Submitted', 'Approved'];
@@ -113,7 +114,7 @@ function AuditList({ scheme }: { scheme: SchemeKey }) {
                   <td data-label={S.unit}><div style={{ fontWeight: 600 }}>{v.name}</div><div className="small muted">{typeName(S, v.type)}</div></td>
                   <td data-label={`${S.audit} type`}>{atName(S, a.auditType)}{cl ? <div className="small muted ux-cl" title={`${cl.name} v${cl.version}`}>{cl.name.replace(/^Inland navigation · /, '')}</div> : null}</td>
                   <td data-label={scheme === 'sea' ? 'Auditor or surveyor' : S.person}><Person name={a.person}>{a.team?.length ? <span className="small muted">with {a.team.join(', ')}</span> : null}</Person></td>
-                  <td data-label="Date" className="num nowrap">{fmtDate(a.date)}</td>
+                  <td data-label="Date" className="num nowrap">{fmtDate(a.date)}{askedDate(a) ? <div className="small" style={{ color: 'var(--warn)' }} title={a.requestNote ?? undefined}>Client asks for {fmtDate(askedDate(a)!)}</div> : dateConfirmed(a) ? <div className="small muted">Confirmed by client</div> : null}</td>
                   <td data-label="Progress" className="ux-prog" title={`${r.answered} of ${r.total} answered`}><div className={`bar${pct === 100 ? ' full' : ''}`}><i style={{ width: `${pct}%` }} /></div><div className="small muted num">{pct} %</div></td>
                   {showScore ? <td data-label="Result">{r.answered ? <span className={`pill ${r.tone} nowrap`} title={r.result}>{shortResult(r.result)}</span> : <span className="muted">–</span>}</td> : null}
                   <td data-label="Status"><span className={`pill status ${statusTone(a.status)} nowrap`} title={statusHelp(a.status)}>{statusLabel(a.status)}</span></td>

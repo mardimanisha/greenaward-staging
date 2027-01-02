@@ -12,6 +12,7 @@ import { ghgRows, ghgYear, useGhg, type GhgRow } from '@/lib/ghg';
 import type { Certificate } from '@/lib/operations';
 import { useWorkspace } from '@/lib/platform';
 import { downloadCsv } from '@/lib/vessel-report';
+import { ClientCo2Reports } from './ClientCo2Reports';
 import { GhgChip } from './GhgChip';
 import { GhgDrawer } from './GhgDrawer';
 
@@ -101,6 +102,7 @@ export function GhgFollowUp({ certs }: { certs: Certificate[] }) {
         </table>
         <MoreRows total={shown.length} shown={more.shown} onMore={more.more} label="ships" />
       </div>
+      <ClientCo2Reports scheme="sea" />
       {open ? <GhgDrawer vesselId={open} year={year} onClose={() => setOpen(null)} /> : null}
       {limit !== null ? (
         <Modal title="Start of CO2 Level 2" onClose={() => setLimit(null)} actions={<button type="button" className="btn primary" onClick={() => void saveLimit()}>Save</button>}>

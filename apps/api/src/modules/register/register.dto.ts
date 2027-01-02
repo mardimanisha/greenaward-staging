@@ -84,6 +84,11 @@ export class UpdateCompanyContactDto {
   @IsOptional() @IsBoolean() main?: boolean;
 }
 
+export class ContactAccessDto {
+  /** approve or decline a request, invite (also to send the invitation again), or stop the access or an open invitation. */
+  @IsIn(['approve', 'decline', 'invite', 'stop']) action!: 'approve' | 'decline' | 'invite' | 'stop';
+}
+
 export class CreateVesselContactDto {
   @IsString() @Length(2, 120) name!: string;
   /** Job title or role, like "Master" or "Technical superintendent". */

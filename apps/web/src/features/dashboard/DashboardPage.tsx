@@ -225,7 +225,15 @@ export function DashboardPage({ scheme }: { scheme: SchemeKey }) {
   const right: ReactNode[] = [];
 
   if (remote && scheme === 'inland' && (p.results || p.certs) && !p.own) {
-    left.push(<div key="co2-api" className="card"><EmptyState icon="leaf" title="CO₂ registrations are not available here yet" /></div>);
+    left.push(
+      <div key="co2-api" {...card('co2', routes.co2(scheme))}>
+        <CardHead title="CO₂ reports of clients" tip="Sent by clients in the client portal. Green Award has not checked these figures.">{open_('co2', routes.co2(scheme), 'CO₂ registrations')}</CardHead>
+        <div className="list">
+          {(S.co2Reports ?? []).slice(0, 5).map((r) => <div key={r.id} className="sched"><div><b translate="no">{r.vessel}</b><div className="small muted">{r.period} · {r.fuel}</div></div><span className="num">{r.co2Tonnes.toLocaleString('en-GB', { maximumFractionDigits: 1 })} t</span></div>)}
+          {!S.co2Reports?.length ? <EmptyState icon="leaf" title="No client has sent a CO₂ report yet" /> : null}
+        </div>
+      </div>,
+    );
   }
 
   if (p.plan) {

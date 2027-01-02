@@ -7,6 +7,7 @@ import { attends, can, canOpen, seesAudit } from './access';
 import { applicationTitle, isOpen, programmeLabel } from './applications';
 import { allFindings, countGaps } from './findings';
 import { fmtDate, statusLabel, TODAY } from './format';
+import { askedDate } from './client-date';
 import { addDays, certificates, certStatus, dueList, invoices, isApplicationFee, money } from './operations';
 import { useOps } from './ops-store';
 import { useWorkspace } from './platform';
@@ -27,7 +28,7 @@ export interface Note {
  * list. Something leaves it by itself once it is dealt with.
  */
 export function useNotifications(scheme: SchemeKey): Note[] {
-  const { S, sd, ix, user, remote } = useWorkspace(scheme);
+  const { S, sd, ix, user, remote, companies } = useWorkspace(scheme);
   const { ops } = useOps();
   return useMemo(() => {
     const out: Note[] = [];
@@ -41,6 +42,18 @@ export function useNotifications(scheme: SchemeKey): Note[] {
         if (a.status === 'New') out.push({ ...base, icon: 'inbox', tone: 'brand', title: `New application: ${applicationTitle(a)}`, date: a.received });
         else if (a.status === 'Under review') out.push({ ...base, icon: 'inbox', tone: 'warn', title: `Initial review not finished: ${applicationTitle(a)}`, date: a.received });
         else out.push({ ...base, icon: 'clock', tone: '', title: `Waiting for more information: ${applicationTitle(a)}`, date: a.history.at(-1)?.date ?? a.received });
+      }
+    }
+
+    /* Someone registered in the portal under a company Green Award already knew. */
+    if (can(user, 'register.manage')) {
+      for (const c of companies) for (const x of c.contacts ?? []) {
+        if (x.access === 'Requested') out.push({ key: `access-${x.id}`, group: 'applications', icon: 'building', tone: 'warn', title: `Asks for portal access: ${x.name}`, text: `${c.name} · ${x.email}`, href: routes.companies(scheme, c.id) });
+      }
+    }
+    if (can(user, 'audits.plan')) {
+      for (const a of sd.audits.filter((x) => askedDate(x) && seesAudit(user, x))) {
+        out.push({ key: `date-${a.id}`, group: 'audits', icon: 'calendar', tone: 'warn', title: `Client asks for another date: ${nameOf(a.vesselId) ?? a.ref}`, text: `${a.ref} · ${fmtDate(a.date)} → ${fmtDate(askedDate(a)!)}`, href: routes.auditSheet(scheme, a.id) });
       }
     }
 
@@ -105,5 +118,5 @@ export function useNotifications(scheme: SchemeKey): Note[] {
       if (gaps) out.push({ key: 'gaps', group: 'checklists', icon: 'table', tone: 'warn', title: `${gaps} ${S.unit.toLowerCase()} and ${S.audit.toLowerCase()} type${gaps === 1 ? ' pair has' : ' pairs have'} no checklist`, text: 'Assignment matrix', href: routes.matrix(scheme) });
     }
     return out.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
-  }, [S, sd, ix, ops, user, remote, scheme]);
+  }, [S, sd, ix, ops, user, remote, companies, scheme]);
 }
