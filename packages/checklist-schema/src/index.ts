@@ -9,6 +9,7 @@ export * from './bank-rules';
 export * from './certificate-labels';
 export * from './ghg';
 export * from './co2';
+export * from './incentives';
 
 export type SchemeKey = 'sea' | 'inland';
 

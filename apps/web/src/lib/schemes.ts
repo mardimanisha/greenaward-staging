@@ -1,4 +1,4 @@
-import type { GhgRecord, RequirementType, SchemeKey, Scope, Vessel } from '@gaf/checklist-schema';
+import type { GhgRecord, IncentiveProvider, RequirementType, SchemeKey, Scope, Vessel } from '@gaf/checklist-schema';
 import type { ClientCo2Report } from './api-data';
 import type { Certificate, Invoice } from './operations';
 import type { Permission } from './access';
@@ -29,6 +29,8 @@ export interface SchemeConfig {
   certs?: Certificate[];
   /** API mode: the yearly GHG records, for the staff who follow them up. */
   ghg?: { level2From: number; records: GhgRecord[] };
+  /** Signed in: the incentive providers. Undefined when the person may not see them, or the API cannot send them yet. */
+  incentives?: IncentiveProvider[];
   /** Signed in: the CO₂ reports clients sent in the Client Portal. */
   co2Reports?: ClientCo2Report[];
   /** API mode: the real invoices, with the ones waiting to be raised as "To raise". */
