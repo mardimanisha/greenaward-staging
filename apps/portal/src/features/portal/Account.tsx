@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { usePortal } from '@/components/PortalShell';
 import { Icon } from '@/components/Icon';
 import { Empty, Modal, PageHead, Pill } from '@/components/ui';
+import { resetSampleTrips } from '@/lib/co2';
 import { addCo2Report, LIVE, fmtDate, fmtMoney, invoiceOverdue, resetSampleData, updateOrganisation, vesselName, type Contact, type Invoice } from '@/lib/data';
 
 export function Invoices() {
@@ -186,7 +187,7 @@ export function OrganisationPage() {
       {LIVE ? null : <section className="card pp-card" aria-labelledby="demo-t">
         <h2 id="demo-t">Sample data</h2>
         <p className="small muted">Until the portal is connected to Green Award’s system, the records here are samples kept in this browser. Reset them to start over.</p>
-        <div><button className="btn sm" onClick={() => { if (confirm('Reset all sample records in this browser?')) resetSampleData(); }}><Icon n="reset" s={15} />Reset sample data</button></div>
+        <div><button className="btn sm" onClick={() => { if (confirm('Reset all sample records in this browser?')) { resetSampleTrips(); resetSampleData(); } }}><Icon n="reset" s={15} />Reset sample data</button></div>
       </section>}
 
       {adding ? (

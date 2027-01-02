@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { SchemeKey } from '@gaf/checklist-schema';
 import { useSort } from '@/components/useSort';
 import { Kpi } from '@/components/charts';
@@ -16,34 +16,62 @@ import { co2Registrations } from '@/lib/operations';
 import { useWorkspace } from '@/lib/platform';
 import { routes } from '@/lib/routes';
 import { typeName } from '@/lib/schemes';
+import { useCo2Registration } from '@/lib/co2-registration';
+import { Segments } from '@/components/ListToolbar';
 import { ClientCo2Reports } from './ClientCo2Reports';
+import { Co2Compliance, Co2TripsToCheck } from './Co2Compliance';
 
 /**
- * CO₂ registrations for inland vessels. They start from the CO₂ question and the engine data (List A)
- * on the inspection, as in the "CO₂ Calculation GA Inland Navigation" sheets and the CO₂ portal.
+ * CO₂ registrations for inland vessels: who is compliant, the trips that stand out, the older reports per period, and the yearly estimates.
  */
 export function Co2Page({ scheme }: { scheme: SchemeKey }) {
-  const { S, sd, user } = useWorkspace(scheme);
-  const rows = useMemo(() => co2Registrations(S, sd), [S, sd]);
-  const sort = useSort<(typeof rows)[number]>();
-  const router = useRouter();
-  const right = { style: { textAlign: 'right' } } as const;
   if (scheme !== 'inland') return (
     <>
       <PageHead icon="leaf" title="CO₂ registrations" />
       <div className="card">
-        <EmptyState icon="leaf" title="CO₂ registrations are part of the Inland scheme" text="They are worked out from the engine data recorded at inland inspections.">
+        <EmptyState icon="leaf" title="CO₂ registrations are part of the Inland scheme" text="Clients register the trips of their inland vessels in the client portal.">
           <Link className="btn primary" href={routes.co2('inland')}>Open CO₂ in Inland</Link>
         </EmptyState>
       </div>
     </>
   );
+  return <InlandCo2 />;
+}
+
+const VIEWS = [{ id: 'compliance', label: 'Compliance' }, { id: 'check', label: 'Trips to check' }, { id: 'reports', label: 'Reports per period' }, { id: 'estimates', label: 'Estimates from engine data' }] as const;
+
+function InlandCo2() {
+  const co2 = useCo2Registration();
+  const [view, setView] = useState<(typeof VIEWS)[number]['id']>('compliance');
+  return (
+    <>
+      <PageHead icon="leaf" title="CO₂ registrations" sub="Trips that clients register in the client portal, and which vessels are compliant." />
+      <div className="toolbar list-toolbar"><Segments label="Show" value={view} onChange={setView} options={[...VIEWS]} /></div>
+      {view === 'compliance' ? <Co2Compliance co2={co2} onCheck={() => setView('check')} /> : view === 'check' ? <Co2TripsToCheck co2={co2} /> : view === 'reports' ? <ClientCo2Reports scheme="inland" /> : <Co2Estimates scheme="inland" />}
+      <section className="card docref-card" style={{ marginTop: 16 }} aria-label="Calculation sheets">
+        <div className="card-h"><h2>Calculation sheets</h2></div>
+        <DocRefList label="CO₂ calculation sheets" docs={co2Documents('inland')} />
+      </section>
+    </>
+  );
+}
+
+/**
+ * Yearly estimates per vessel. They start from the CO₂ question and the engine data (List A)
+ * on the inspection, as in the "CO₂ Calculation GA Inland Navigation" sheets and the CO₂ portal.
+ */
+function Co2Estimates({ scheme }: { scheme: SchemeKey }) {
+  const { S, sd, user } = useWorkspace(scheme);
+  const rows = useMemo(() => co2Registrations(S, sd), [S, sd]);
+  const sort = useSort<(typeof rows)[number]>();
+  const router = useRouter();
+  const right = { style: { textAlign: 'right' } } as const;
   const total = rows.reduce((a, r) => a + r.tonnes, 0);
   const kwh = rows.reduce((a, r) => a + r.kwh, 0);
 
   return (
     <>
-      <PageHead icon="leaf" title="CO₂ registrations" sub="Yearly CO₂ per vessel, estimated from the engine data recorded at the inspection (power, running hours, fuel). These are estimates, not trip registrations." />
+      <p className="small muted">Yearly CO₂ per vessel, estimated from the engine data recorded at the inspection (power, running hours, fuel). These are estimates, not trip registrations.</p>
       <div className="kpis">
         <Kpi label="Vessels with engine data" icon="ship" value={rows.length} of={`of ${S.vessels.length}`} />
         <Kpi label="CO₂ per year, all vessels" icon="engine" value={`${Math.round(total)} t`} />
@@ -74,11 +102,6 @@ export function Co2Page({ scheme }: { scheme: SchemeKey }) {
           </table>
         </div>
       )}
-      <ClientCo2Reports scheme={scheme} />
-      <section className="card docref-card" style={{ marginTop: 16 }} aria-label="Calculation sheets">
-        <div className="card-h"><h2>Calculation sheets</h2></div>
-        <DocRefList label="CO₂ calculation sheets" docs={co2Documents(scheme)} />
-      </section>
     </>
   );
 }

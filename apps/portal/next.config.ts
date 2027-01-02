@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   reactStrictMode: true,
   // Shared workspace packages are published as TypeScript source.
-  transpilePackages: ['@gaf/auth', '@gaf/ui'],
+  transpilePackages: ['@gaf/auth', '@gaf/checklist-schema', '@gaf/ui'],
 };
 
 export default nextConfig;

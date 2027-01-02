@@ -1,7 +1,7 @@
-import { Co2 } from '@/features/portal/Account';
+import { Co2Page } from '@/features/portal/Co2Registration';
 
 export const metadata = { title: 'GHG and CO₂ reporting' };
 
 export default function Page() {
-  return <Co2 />;
+  return <Co2Page />;
 }

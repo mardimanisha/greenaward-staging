@@ -406,3 +406,20 @@
 /* Test site line (components/TestSiteNote.tsx) */
 .test-note{margin:0;padding:6px 16px;text-align:center;font-size:13px;background:#FFF3CD;color:#4A3800}
 @media print{.test-note{display:none}}
+
+/* Inland CO2 registration */
+.co2-pick{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.co2-pick .input{width:auto;max-width:100%}
+.co2-state{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.co2-warn{color:var(--warn)}
+.co2-more{padding:12px;text-align:center;border-top:1px solid var(--line-2)}
+.co2-old summary{cursor:pointer;font-weight:600}
+.co2-when{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px}
+.co2-when .input{min-width:0}
+.co2-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end}
+.co2-sum{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;margin:0;padding:12px 14px;border-radius:8px;background:var(--surface-2)}
+.co2-del{margin-right:auto;color:var(--bad)}
+.co2-link{border:0;background:none;padding:0;font:inherit;color:var(--brand-ink);text-decoration:underline;cursor:pointer}
+.co2-refused{display:grid;gap:6px}
+.co2-refused ul{margin:0;padding-left:18px;max-height:180px;overflow:auto;display:grid;gap:3px}
+@media (max-width:640px){.co2-three{grid-template-columns:1fr}}

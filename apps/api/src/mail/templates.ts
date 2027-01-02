@@ -7,7 +7,7 @@ import type { MailAttachment, MailMessage } from './mail.types';
  * version of the same words in the Green Award layout (coloured band with the workspace, footer with the address).
  * Values from people (names, notes, findings) are escaped in the HTML.
  *
- * Client emails do not link to the Client Portal, except the two about portal access itself: for now clients are kept
+ * Client emails do not link to the Client Portal, except the two about portal access itself and the CO2 reminder: for now clients are kept
  * informed by email only, and they reply to the email. Replies go to the workspace's team address (MAIL_REPLY_TO_SEA / MAIL_REPLY_TO_INLAND), or to the
  * staff member who shared a report.
  */
@@ -306,6 +306,17 @@ export const invoiceReminder = (p: { to: string[]; scheme?: SchemeKey; number: s
     'If you have already paid, please ignore this reminder. Otherwise please arrange payment, quoting the invoice number.',
     REPLY,
   ], { scheme: p.scheme });
+
+/** No trips registered for a while. It links to the portal: trips can only be registered there. */
+export const co2Reminder = (p: { to: string[]; name?: string; vessel: string; eni: string; last: string | null; until: string; lapsed: boolean; url: string }) =>
+  build('co2.reminder', p.to, `CO2 registration of ${p.vessel}: please add your trips`, [
+    dear(p.name),
+    p.last ? `The last trip of ${p.vessel} (ENI ${p.eni}) was registered on ${p.last}.` : `No trips of ${p.vessel} (ENI ${p.eni}) have been registered yet.`,
+    p.lapsed
+      ? `The vessel has not been compliant with the CO2 registration since ${p.until}. This can affect your port dues discount. Register your trips to become compliant again.`
+      : `Please register your trips. Without a new registration the vessel is no longer compliant after ${p.until}, which can affect your port dues discount.`,
+    REPLY,
+  ], { link: { label: 'Register trips', url: p.url }, scheme: 'inland' });
 
 /* ---------- staff: audits ---------- */
 

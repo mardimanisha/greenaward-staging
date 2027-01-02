@@ -229,6 +229,7 @@ model Company {
   certificates   Certificate[]
   invoices       Invoice[]
   co2Reports     Co2Report[]
+  co2Trips       Co2Trip[]
   documents      Document[]
   wasteChecks    ShipWasteVerification[]
   pastAudits     PastAudit[]
@@ -308,6 +309,8 @@ model Vessel {
   invoices     Invoice[]
   co2Reports   Co2Report[]
   ghgRecords   GhgRecord[]
+  co2Ship      Co2Ship?
+  co2Trips     Co2Trip[]
   contacts     VesselContact[]
   clientAccess ClientContactVessel[]
   wasteChecks  ShipWasteVerification[]
@@ -952,6 +955,88 @@ model GhgSetting {
   updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("ghg_settings")
+  @@schema("gaf")
+}
+
+/// A vessel signed up for the Inland CO2 registration (from Green Award's CO2 portal).
+model Co2Ship {
+  vesselId     String    @id @map("vessel_id") @db.Uuid
+  /// The vessel counts as compliant from this day.
+  signedUpOn   DateTime  @map("signed_up_on") @db.Date
+  /// The fuel it usually bunkers, filled in on new trips.
+  defaultFuel  String?   @map("default_fuel")
+  cemtClass    String?   @map("cemt_class")
+  /// Days without a registration after which the client is reminded.
+  reminderDays Int       @default(30) @map("reminder_days")
+  remindedOn   DateTime? @map("reminded_on") @db.Date
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  vessel       Vessel    @relation(fields: [vesselId], references: [id])
+
+  @@map("co2_ships")
+  @@schema("gaf")
+}
+
+/// One trip of a vessel with its fuel and CO2. The rules are in @gaf/checklist-schema (co2.ts).
+model Co2Trip {
+  id           String    @id @default(uuid()) @db.Uuid
+  vesselId     String    @map("vessel_id") @db.Uuid
+  /// The company that had the vessel when the trip was registered: only its people see the trip.
+  companyId    String    @map("company_id") @db.Uuid
+  /// An unfinished trip, kept to complete later. It does not count.
+  draft        Boolean   @default(false)
+  loaded       Boolean?
+  /// Clock time on board, stored without a time zone.
+  departedAt   DateTime? @map("departed_at") @db.Timestamp(0)
+  arrivedAt    DateTime? @map("arrived_at") @db.Timestamp(0)
+  origin       String?
+  destination  String?
+  fuelStart    Decimal?  @map("fuel_start") @db.Decimal(10, 2)
+  bunkered     Decimal?  @db.Decimal(10, 2)
+  fuelEnd      Decimal?  @map("fuel_end") @db.Decimal(10, 2)
+  /// Litres used.
+  litres       Decimal?  @db.Decimal(10, 2)
+  km           Decimal?  @db.Decimal(10, 2)
+  fuel         String?
+  tons         Decimal?  @db.Decimal(10, 2)
+  passengers   Int?
+  /// kg CO2 per litre when the trip was saved, and the CO2 that follows.
+  factor       Decimal?  @db.Decimal(6, 3)
+  co2Kg        Decimal?  @map("co2_kg") @db.Decimal(14, 3)
+  /// What is unusual about the trip.
+  warnings     String[]  @default([])
+  /// Green Award looked at the warnings and accepts the trip.
+  checkedOn    DateTime? @map("checked_on") @db.Date
+  checkedBy    String?   @map("checked_by")
+  /// The same trip twice has the same key. Empty for an unfinished trip.
+  key          String?
+  /// The number of the trip in the old CO2 portal.
+  externalId   String?   @unique @map("external_id")
+  /// The day it was registered (not the day of the trip).
+  registeredOn DateTime  @map("registered_on") @db.Date
+  registeredBy String?   @map("registered_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  vessel       Vessel    @relation(fields: [vesselId], references: [id])
+  company      Company   @relation(fields: [companyId], references: [id])
+
+  @@unique([vesselId, key])
+  @@index([vesselId, departedAt])
+  @@index([companyId])
+  @@map("co2_trips")
+  @@schema("gaf")
+}
+
+/// Settings of the Inland CO2 registration.
+model Co2Setting {
+  scheme        Scheme   @id
+  compliantDays Int      @default(120) @map("compliant_days")
+  /// Off until Green Award switches it on: no client is emailed automatically before that.
+  autoReminders Boolean  @default(false) @map("auto_reminders")
+  updatedBy     String?  @map("updated_by") @db.Uuid
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("co2_settings")
   @@schema("gaf")
 }
 
