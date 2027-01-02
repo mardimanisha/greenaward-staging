@@ -262,8 +262,9 @@ test('a manager extends a certificate; Finance sees it, invoices it and records 
 
   await preview(page, 'finance');
   await page.goto('/sea/invoices/');
+  await expect(page.getByText('2 certificate extensions to raise.')).toBeVisible();
   await page.getByRole('button', { name: /^View/ }).click();
-  await page.getByRole('option', { name: /^Extensions/ }).click();
+  await page.getByRole('option', { name: /^All extensions/ }).click();
   const row = page.getByRole('row').filter({ hasText: 'GA-S-2023-0274' });
   await expect(row).toContainText('Ship in dry dock');
   await expect(row).toContainText('To check');
