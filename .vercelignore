@@ -7,3 +7,5 @@ apps/web/out
 apps/portal/out
 .env*
 *.tsbuildinfo
+# Real data, only on this computer.
+apps/api/data
