@@ -402,3 +402,7 @@
 .ap-statement ul{margin:0;padding-left:20px;display:grid;gap:4px}
 @media (max-width:900px){.sw-steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:30px}}
 @media (max-width:560px){.sw-steps{grid-template-columns:minmax(0,1fr)}}
+
+/* Test site line (components/TestSiteNote.tsx) */
+.test-note{margin:0;padding:6px 16px;text-align:center;font-size:13px;background:#FFF3CD;color:#4A3800}
+@media print{.test-note{display:none}}

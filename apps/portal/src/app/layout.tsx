@@ -4,6 +4,7 @@ import '@gaf/ui/tokens.css';
 import '@gaf/ui/base.css';
 import '@gaf/ui/auth.css';
 import './portal.css';
+import { TestSiteNote } from '@/components/TestSiteNote';
 
 const body = Source_Sans_3({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-body', display: 'swap' });
 const display = Roboto({ subsets: ['latin'], weight: ['500', '700'], variable: '--font-display', display: 'swap' });
@@ -22,7 +23,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, view
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="light" className={`${body.variable} ${display.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <body><TestSiteNote />{children}</body>
     </html>
   );
 }

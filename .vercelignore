@@ -4,5 +4,6 @@ node_modules
 **/.next
 **/.turbo
 apps/web/out
+apps/portal/out
 .env*
 *.tsbuildinfo
