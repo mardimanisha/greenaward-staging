@@ -14,6 +14,7 @@ import { ApplicationsModule } from './modules/applications/applications.module';
 import { CertificatesModule } from './modules/certificates/certificates.module';
 import { Co2Module } from './modules/co2/co2.module';
 import { GhgModule } from './modules/ghg/ghg.module';
+import { IncentivesModule } from './modules/incentives/incentives.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
 import { RegisterModule } from './modules/register/register.module';
 import { ReportsModule } from './modules/reports/reports.module';
@@ -43,6 +44,7 @@ import { UsersModule } from './modules/users/users.module';
     CertificatesModule,
     Co2Module,
     GhgModule,
+    IncentivesModule,
     InvoicesModule,
     ShipWasteModule,
     UsersModule,
