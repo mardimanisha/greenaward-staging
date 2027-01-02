@@ -101,7 +101,7 @@ export function PortalShell({ scheme, children }: { scheme: SchemeKey; children:
       href: `${b}/invoices/`, label: 'Invoices & reporting', match: ['/invoices/', '/co2/'], count: n.invoices,
       sub: [
         { href: `${b}/invoices/`, label: 'Invoices', count: n.invoices },
-        { href: `${b}/co2/`, label: scheme === 'sea' ? 'GHG reporting' : 'CO₂ registration' },
+        { href: `${b}/co2/`, label: scheme === 'sea' ? 'GHG labels' : 'CO₂ registration' },
       ],
     },
     { href: `${b}/resources/`, label: 'Requirements', match: ['/resources/'] },

@@ -24,7 +24,8 @@ export function ClientCo2Reports({ scheme }: { scheme: SchemeKey }) {
   const sort = useSort<ClientCo2Report>();
   const more = useMoreRows();
   const right = { style: { textAlign: 'right' } } as const;
-  if (!rows) return null;
+  // Seagoing clients send their data for the GHG label now: only what was sent before is still listed.
+  if (!rows || (scheme === 'sea' && !rows.length)) return null;
   const km = scheme === 'sea' ? 'nm' : 'km';
   return (
     <section aria-labelledby="co2-clients" style={{ display: 'grid', gap: 10, marginTop: 16 }}>

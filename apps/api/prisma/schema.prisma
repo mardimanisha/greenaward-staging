@@ -230,6 +230,7 @@ model Company {
   invoices       Invoice[]
   co2Reports     Co2Report[]
   co2Trips       Co2Trip[]
+  ghgRecords     GhgRecord[]
   documents      Document[]
   wasteChecks    ShipWasteVerification[]
   pastAudits     PastAudit[]
@@ -933,16 +934,26 @@ model GhgRecord {
   consentAskedOn DateTime? @map("consent_asked_on") @db.Date
   consent        String?
   consentOn      DateTime? @map("consent_on") @db.Date
+  /// The person at the client who answered in the Client Portal.
+  consentBy      String?   @map("consent_by")
   publishedOn    DateTime? @map("published_on") @db.Date
   note           String?
+  /// The data as the client sent it; the columns above hold what the staff made of it.
+  sent           Json?
+  sentOn         DateTime? @map("sent_on") @db.Date
+  sentBy         String?   @map("sent_by")
+  /// The company that had the ship when the record was started or the data was sent. Another owner does not see it.
+  companyId      String?   @map("company_id") @db.Uuid
   updatedOn      DateTime  @map("updated_on") @db.Date
   updatedBy      String    @map("updated_by")
   version        Int       @default(1)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
   vessel         Vessel    @relation(fields: [vesselId], references: [id])
+  company        Company?  @relation(fields: [companyId], references: [id], onDelete: Restrict)
 
   @@unique([vesselId, year])
   @@index([scheme, year])
+  @@index([companyId])
   @@map("ghg_records")
   @@schema("gaf")
 }

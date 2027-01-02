@@ -4,11 +4,13 @@ import { realToday } from './format';
 /** Invented GHG records for the sample ships, one for each place in the follow-up. The figures belong to no real ship. */
 const YEAR = Number(realToday().slice(0, 4));
 const ago = (days: number) => new Date(Date.parse(realToday()) - days * 864e5).toISOString().slice(0, 10);
-type Step = [on: string, action: GhgAction];
+/** `by`: a step that the client did in the Client Portal. */
+type Step = [on: string, action: GhgAction, by?: string];
 
 const make = (vesselId: string, year: number, steps: Step[], previous?: GhgRecord): GhgRecord =>
-  steps.reduce<GhgRecord | undefined>((r, [today, a]) => applyGhg(r, a, { vesselId, year, today, by: 'Iris de Wit', previous }), undefined)!;
+  steps.reduce<GhgRecord | undefined>((r, [today, a, by = 'Iris de Wit']) => applyGhg(r, a, { vesselId, year, today, by, previous }), undefined)!;
 const data = (year: number, d: GhgData): GhgAction => ({ kind: 'data', data: { method: 'Bunker delivery notes', from: `${year - 1}-01-01`, to: `${year - 1}-12-31`, ...d } });
+const sent = (year: number, d: GhgData): GhgAction => ({ kind: 'send', data: (data(year, d) as { data: GhgData }).data });
 /** Data received up to a label. */
 const labelled = (year: number, on: (n: number) => string, label: string, d: GhgData, reason?: string): Step[] => [
   [on(0), { kind: 'request', on: on(0) }], [on(1), data(year, d)], [on(2), { kind: 'assess', label, reason }],
@@ -34,9 +36,10 @@ export const GHG_SAMPLE: GhgRecord[] = [
   // Research decided otherwise; the client still has to be told.
   make('v7', YEAR, labelled(YEAR, now, 'CO2 Level 2', { ...pioneer, fuels: { dogo: 1720, methanol: 1580 } }, 'Ran on methanol only since the conversion in March'), pioneerLast),
   // The client refused publication: the label stays internal.
-  make('v11', YEAR, [...labelled(YEAR, now, 'CO2 Level 1', { engine: 'Dual fuel LPG', methane: 'No', fuels: { dogo: 640, hfo: 3900, lpgPropane: 720 } }), [now(3), { kind: 'inform', on: now(3) }], [now(4), { kind: 'consent', answer: 'No', on: now(4) }]]),
-  // Data received, to assess.
-  make('v2', YEAR, [[now(1), { kind: 'request', on: now(1) }], [now(4), data(YEAR, { engine: 'Dual fuel methanol', verifier: 'RINA', fuels: { dogo: 1900, methanol: 2350 } })]]),
+  make('v11', YEAR, [...labelled(YEAR, now, 'CO2 Level 1', { engine: 'Dual fuel LPG', methane: 'No', fuels: { dogo: 640, hfo: 3900, lpgPropane: 720 } }), [now(3), { kind: 'inform', on: now(3) }], [now(4), { kind: 'answer', answer: 'No' }, 'Sanne Visser']]),
+  // Sent by the client in the portal, to assess. Research corrected one figure.
+  make('v2', YEAR, [[now(1), { kind: 'request', on: now(1) }], [now(4), sent(YEAR, { engine: 'Dual fuel methanol', verifier: 'RINA', fuels: { dogo: 190, methanol: 2350 } }), 'Luca Ferri'],
+    [now(5), data(YEAR, { engine: 'Dual fuel methanol', verifier: 'RINA', fuels: { dogo: 1900, methanol: 2350 } })]]),
   // Asked, no answer yet.
   make('v8', YEAR, [[now(2), { kind: 'request', on: now(2) }], [now(5), { kind: 'note', note: 'Reminder sent; the company collects the bunker delivery notes.' }]]),
 ];

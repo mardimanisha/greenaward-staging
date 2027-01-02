@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyGhg, ghgOutcome, ghgPercent, ghgShare, ghgStep, latestGhg, suggestGhg, type GhgAction, type GhgRecord } from '@gaf/checklist-schema';
+import { applyGhg, clientGhg, ghgCo2, ghgSendErrors, ghgOutcome, ghgPercent, ghgShare, ghgStep, latestGhg, suggestGhg, type GhgAction, type GhgRecord } from '@gaf/checklist-schema';
 
 const ctx = { vesselId: 'v1', year: 2026, today: '2026-06-20', by: 'Iris' };
 const run = (actions: GhgAction[], start?: GhgRecord, over: Partial<typeof ctx & { previous: GhgRecord; level2From: number }> = {}) =>
@@ -90,5 +90,57 @@ describe('GHG label steps', () => {
   it('refuses wrong figures', () => {
     expect(() => run([{ kind: 'data', data: { fuels: { lng: -1 } } }])).toThrow(/LNG/);
     expect(() => run([{ kind: 'data', data: { from: '2025-12-31', to: '2025-01-01' } }])).toThrow(/period/);
+  });
+});
+
+describe('data and consent from the client', () => {
+  const sent = { engine: 'Dual fuel LNG', fuels: { dogo: 1000, lng: 3000 }, method: 'Flow meters', verifier: 'DNV', from: '2025-01-01', to: '2025-12-31' };
+  const own = { companyId: 'c1' } as object;
+  const see = (r: GhgRecord | undefined, company = 'c1', previous?: GhgRecord) => clientGhg('v1', 2026, r, previous, company, 2026);
+
+  it('works out the CO2 with the IMO factors', () => {
+    expect(ghgCo2(sent.fuels)).toBe(11456); // 1000 × 3.206 + 3000 × 2.75
+    expect(ghgCo2(undefined)).toBeNull();
+    expect(ghgCo2({ lng: 0 })).toBe(0);
+  });
+  it('says what is missing', () => {
+    expect(ghgSendErrors(sent, 2026)).toEqual([]);
+    expect(ghgSendErrors({}, 2026)).toEqual(['Choose the engine type.', 'Enter the fuel used.']);
+    expect(ghgSendErrors({ engine: 'Dual fuel LNG', newShip: true }, 2026)).toEqual([]);
+    expect(ghgSendErrors({ ...sent, to: '2026-01-31' }, 2026)).toEqual(['The period must be in 2025.']);
+    expect(ghgSendErrors({ ...sent, otherShare: 5 }, 2026)).toEqual(['Enter the other energy source.']);
+    expect(() => run([{ kind: 'send', data: { engine: 'Other' } }])).toThrow('Enter the fuel used.');
+  });
+  it('goes to the assessment, and keeps what the client sent when the staff correct it', () => {
+    const r = run([{ kind: 'send', data: sent }, { kind: 'data', data: { ...sent, fuels: { dogo: 1100, lng: 3000 } } }], undefined, own);
+    expect(ghgStep(r)).toBe('Assess');
+    expect(r).toMatchObject({ sentBy: 'Iris', sentOn: '2026-06-20', fuels: { dogo: 1100 }, sent: { fuels: { dogo: 1000 } }, companyId: 'c1' });
+    expect(see(r)).toMatchObject({ state: 'checking', maySend: true, data: sent });
+  });
+  it('shows a label only after the client was told, then takes the answer', () => {
+    let r = run([{ kind: 'send', data: sent }, { kind: 'assess', label: 'CO2 Level 2' }, { kind: 'note', note: 'Internal' }], undefined, own);
+    expect(see(r)).toMatchObject({ state: 'checking', maySend: false, mayAnswer: false });
+    expect(see(r).label).toBeUndefined();
+    expect(() => run([{ kind: 'send', data: sent }], r)).toThrow('already decided');
+    expect(() => run([{ kind: 'answer', answer: 'Yes' }], r)).toThrow('informed');
+    r = run([{ kind: 'inform', on: '2026-06-20' }], r);
+    expect(see(r)).toMatchObject({ state: 'consent', label: 'CO2 Level 2', mayAnswer: true });
+    expect(JSON.stringify(see(r))).not.toContain('Internal');
+    r = run([{ kind: 'answer', answer: 'Yes' }], r);
+    expect([ghgStep(r), see(r).state, r.consentBy]).toEqual(['Publish', 'agreed', 'Iris']);
+    r = run([{ kind: 'publish', on: '2026-06-20' }], r);
+    expect(see(r)).toMatchObject({ state: 'published', mayAnswer: false });
+    expect(() => run([{ kind: 'answer', answer: 'No' }], r)).toThrow('already published');
+  });
+  it('keeps one owner out of the record of another', () => {
+    const r = run([{ kind: 'send', data: sent }, { kind: 'assess', label: 'CO2 Level 2' }, { kind: 'inform', on: '2026-06-20' }, { kind: 'answer', answer: 'Yes' }], undefined, own);
+    expect(see(r, 'c2')).toEqual({ vesselId: 'v1', year: 2026, version: 4, state: 'previous', maySend: false, mayAnswer: false });
+    expect(run([{ kind: 'request', on: '2026-06-20' }], undefined, { previous: r, ...{ companyId: 'c2' } }).consent).toBeUndefined();
+    expect(run([{ kind: 'request', on: '2026-06-20' }], undefined, { previous: r, ...own }).consent).toBe('Yes');
+  });
+  it('tells a ship that was not eligible that nothing is needed, but takes its data', () => {
+    const last = run([{ kind: 'exclude', on: '2026-06-20' }]);
+    expect(see(undefined, 'c1', last)).toMatchObject({ state: 'exempt', maySend: true });
+    expect(see(undefined)).toMatchObject({ state: 'open', maySend: true, version: 0 });
   });
 });

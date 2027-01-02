@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import {
-  GHG_CONSENTS, GHG_ENGINES, GHG_FIRST_YEAR, GHG_FUELS, GHG_LABELS, GHG_METHANE, GHG_METHODS, ghgOutcome, ghgPercent, ghgShare, suggestGhg,
+  GHG_CONSENTS, GHG_ENGINES, GHG_FIRST_YEAR, GHG_FUELS, GHG_LABELS, GHG_METHANE, GHG_METHODS, ghgCo2, ghgOutcome, ghgPercent, ghgShare, suggestGhg,
   type GhgAction, type GhgConsent, type GhgData, type GhgFuel, type GhgFuels, type GhgRecord, type GhgStep,
 } from '@gaf/checklist-schema';
 import { Drawer } from '@/components/Drawer';
@@ -16,11 +16,11 @@ import { useWorkspace } from '@/lib/platform';
 import { GhgChip } from './GhgChip';
 
 const NEXT: Record<Exclude<GhgStep, 'Closed'>, string> = {
-  'Request data': 'Ask the company for the fuel data by email, then record the date here.',
-  'Waiting for data': 'Enter the fuel data below when it arrives.',
+  'Request data': 'Ask the company for the fuel data. The email goes to its main contact.',
+  'Waiting for data': 'The client can send the data in the client portal. If it arrives by email, enter it below.',
   Assess: 'Check the data below, then confirm the label or decide otherwise.',
-  'Inform client': 'Tell the client about the label by email, then record the date here.',
-  'Ask consent': 'Ask the client whether the label may be published. If they already answered, record the answer.',
+  'Inform client': 'Tell the client about the label. The email also asks whether it may be published.',
+  'Ask consent': 'The client can answer in the client portal. Ask again by email, or record the answer here.',
   'Waiting for consent': 'Record the answer of the client. Without consent the label stays internal.',
   Publish: 'The client agreed. Add the label to the published list, then record the date here.',
 };
@@ -77,13 +77,13 @@ export function GhgDrawer({ vesselId, year: first = ghgYear(), onClose }: { vess
       {stale.show ? <div className="notice small" role="alert">{GHG_STALE}</div> : null}
       {/* Another year, or a colleague's change, starts the forms again. Saving one part leaves what was typed in the others. */}
       <Year key={`${year}|${stale.n}`} year={year} record={record} before={before} step={ghgStepOf(ghg.records, vesselId, year)} level2From={ghg.level2From}
-        oldNote={record?.note || year !== ghgYear() ? undefined : old && [old.step !== 'To assess' ? old.step : '', old.note].filter(Boolean).join(': ')} onAct={async (a) => { const wrong = await ghg.act(vesselId, year, a); setStale(({ n }) => (wrong === GHG_STALE ? { n: n + 1, show: true } : { n, show: false })); return wrong; }} />
+        oldNote={record?.note || year !== ghgYear() ? undefined : old && [old.step !== 'To assess' ? old.step : '', old.note].filter(Boolean).join(': ')} onAct={async (a, email) => { const wrong = await ghg.act(vesselId, year, a, email); setStale(({ n }) => (wrong === GHG_STALE ? { n: n + 1, show: true } : { n, show: false })); return wrong; }} />
       <div className="chips"><button type="button" className="btn cancel" onClick={onClose}>Cancel</button></div>
     </Drawer>
   );
 }
 
-function Year({ year, record: r, before, step, level2From, oldNote, onAct }: { year: number; record?: GhgRecord; before?: GhgRecord; step: GhgStep; level2From: number; oldNote?: string; onAct: (a: GhgAction) => Promise<string> }) {
+function Year({ year, record: r, before, step, level2From, oldNote, onAct }: { year: number; record?: GhgRecord; before?: GhgRecord; step: GhgStep; level2From: number; oldNote?: string; onAct: (a: GhgAction, email?: boolean) => Promise<string> }) {
   const { toast } = useWorkspace('sea');
   const start = r ?? { engine: before?.engine, methane: before?.methane, verifier: before?.verifier };
   const [f, setF] = useState<Fields>(() => fieldsOf(start, year));
@@ -103,9 +103,9 @@ function Year({ year, record: r, before, step, level2From, oldNote, onAct }: { y
   const label = picked ?? (s.known ? s.label : '');
   const differs = !s.known || label !== s.label;
 
-  const run = async (at: NonNullable<typeof error>['at'], action: GhgAction, done: string) => {
+  const run = async (at: NonNullable<typeof error>['at'], action: GhgAction, done: string, email = false) => {
     setBusy(true); setError(null);
-    const wrong = await onAct(action);
+    const wrong = await onAct(action, email);
     setBusy(false);
     if (wrong) { setError({ at, text: wrong }); return; }
     if (at === 'data' || at === 'label') setPicked(null);
@@ -118,13 +118,21 @@ function Year({ year, record: r, before, step, level2From, oldNote, onAct }: { y
     <button type="button" className={`btn${primary ? ' primary' : ''}`} disabled={busy || !on} onClick={() => void run('step', { kind, on }, done)}>{name}</button>
   );
 
+  /** Emails the client and records the step in one go. */
+  const mail = (kind: 'request' | 'inform' | 'askConsent', name: string) => (
+    <button type="button" className="btn primary" disabled={busy} onClick={() => void run('step', { kind, on: TODAY }, 'Email sent and recorded.', true)}>{name}</button>
+  );
+  /** What the staff changed in the figures the client sent. */
+  const corrected = r?.sent ? [...GHG_FUELS.map((x) => [x.label, r.sent!.fuels?.[x.key], r.fuels?.[x.key]] as const), ['CII', r.sent.cii, r.cii] as const, ['Share it adds', r.sent.otherShare, r.otherShare] as const].filter(([, a, b]) => (a ?? 0) !== (b ?? 0)) : [];
+  const co2 = ghgCo2(data.fuels);
+
   const dates: [string, string | undefined, string?][] = [
     ['Data requested', r?.requestedOn],
-    ['Data received', r?.receivedOn, r?.refusedOn ? `Not shared, ${fmtDate(r.refusedOn)}` : undefined],
+    ['Data received', r?.receivedOn, r?.sentOn && r.receivedOn ? r.sentBy : r?.refusedOn ? `Not shared, ${fmtDate(r.refusedOn)}` : undefined],
     ['Label decided', r?.assessedOn, r?.assessedBy],
     ['Client informed', r?.informedOn],
     ['Consent asked', r?.consentAskedOn],
-    ['Consent', r?.consent ? r.consentOn : undefined, r?.consent],
+    ['Consent', r?.consent ? r.consentOn : undefined, r?.consentBy ? `${r.consent}, ${r.consentBy}` : r?.consent],
     ['Published', r?.publishedOn],
   ];
   const canConsent = !!r?.label && !!r.informedOn;
@@ -138,21 +146,26 @@ function Year({ year, record: r, before, step, level2From, oldNote, onAct }: { y
           : NEXT[step]}</p>
         <dl className="ghg-dates">{dates.map(([k, d, extra]) => <div key={k}><dt className="small muted">{k}</dt><dd>{d ? fmtDate(d) : extra ? '' : '–'}{extra ? <span className={d ? 'small muted' : ''}>{d ? ' · ' : ''}{extra}</span> : null}</dd></div>)}</dl>
         {step !== 'Assess' && !(step === 'Closed' && !canConsent && r?.assessedOn) ? (
+          <>
+          {step === 'Request data' || step === 'Waiting for data' ? <div className="chips">{mail('request', r?.requestedOn ? 'Email a reminder' : 'Email the data request')}</div> : null}
+          {step === 'Inform client' ? <div className="chips">{mail('inform', 'Email the label to the client')}</div> : null}
+          {step === 'Ask consent' || step === 'Waiting for consent' ? <div className="chips">{mail('askConsent', 'Email the consent question')}</div> : null}
           <div className="ghg-act">
             <Field id="ghg-on" label="Date"><input id="ghg-on" type="date" className="input" value={on} max={TODAY} onChange={(e) => setOn(e.target.value)} /></Field>
             {step === 'Request data' || step === 'Waiting for data' || !locked ? <>
-              {step1('request', r?.requestedOn ? 'Record a new request' : 'Record data request', 'Data request recorded.', step === 'Request data')}
+              {step1('request', r?.requestedOn ? 'Record a new request' : 'Record data request', 'Data request recorded.')}
               {!r?.refusedOn ? step1('refuse', 'Data not shared', 'Recorded: the company does not share its data.') : null}
               {!r?.excludedOn && (r || !before?.excludedOn) ? step1('exclude', 'Not eligible', 'Recorded: this ship is not eligible.') : null}
             </> : null}
-            {step === 'Inform client' ? step1('inform', 'Record client informed', 'Recorded: the client was informed.', true) : null}
-            {step === 'Ask consent' ? step1('askConsent', 'Record consent request', 'Consent request recorded.', true) : null}
+            {step === 'Inform client' ? step1('inform', 'Record client informed', 'Recorded: the client was informed.') : null}
+            {step === 'Ask consent' ? step1('askConsent', 'Record consent request', 'Consent request recorded.') : null}
             {step === 'Publish' ? step1('publish', 'Record as published', 'Recorded: the label is published.', true) : null}
             {canConsent ? <>
               <Field id="ghg-answer" label="Answer of the client"><select id="ghg-answer" className="input" value={answer} onChange={(e) => setAnswer(e.target.value as GhgConsent)}><option value="">Choose…</option>{GHG_CONSENTS.map((c) => <option key={c} value={c}>{c === 'Yes' ? 'Yes, may be published' : c === 'No' ? 'No, keep it internal' : c}</option>)}</select></Field>
-              <button type="button" className={`btn${step === 'Waiting for consent' ? ' primary' : ''}`} disabled={busy || !answer || !on} onClick={() => answer && void run('step', { kind: 'consent', answer, on }, 'Answer recorded.')}>Record answer</button>
+              <button type="button" className="btn" disabled={busy || !answer || !on} onClick={() => answer && void run('step', { kind: 'consent', answer, on }, 'Answer recorded.')}>Record answer</button>
             </> : null}
           </div>
+          </>
         ) : null}
         {problem('step')}
       </section>
@@ -161,6 +174,7 @@ function Year({ year, record: r, before, step, level2From, oldNote, onAct }: { y
         <h3 className="ph-title">Label {year} <InfoTip label="About the label">The share is the low-carbon fuel (LPG, LNG, methanol and ethanol) divided by all fuel used, plus what another energy source adds. From {level2From}% it is CO2 Level 2, below that CO2 Level 1. CH4 is for low or no methane-slip technology.</InfoTip></h3>
         <div className="ghg-sum">
           <div><span className="small muted">Low-carbon share</span><b>{ghgPercent(share.level)}</b></div>
+          {co2 !== null ? <div><span className="small muted">CO₂</span><b>{co2.toLocaleString('en-GB', { maximumFractionDigits: 0 })} t</b></div> : null}
           <div><span className="small muted">Suggested</span>{s.known || s.label ? s.label ? <GhgChip label={s.label} /> : <b>No label</b> : <b className="muted">–</b>}</div>
           {locked ? <div><span className="small muted">Decided</span>{r?.label ? <GhgChip label={r.label} /> : <b>No label</b>}</div> : null}
         </div>
@@ -182,6 +196,8 @@ function Year({ year, record: r, before, step, level2From, oldNote, onAct }: { y
 
       <section className="card ghg-card" aria-label="Fuel data">
         <h3>Fuel used in {year - 1}</h3>
+        {r?.sentOn ? <p className="small">Sent by <span translate="no">{r.sentBy}</span> in the client portal on {fmtDate(r.sentOn)}.</p> : null}
+        {corrected.length ? <p className="small muted">Changed since: {corrected.map(([k, a, b], i) => <span key={k}>{i ? ' · ' : ''}<span translate="no">{k}</span> <span className="num">{a ?? 0} → {b ?? 0}</span></span>)}</p> : null}
         <fieldset disabled={locked || busy} className="ghg-form">
           <Field id="ghg-engine" label="Engine type"><select id="ghg-engine" className="input" value={f.engine} onChange={set('engine')}><option value="">Not recorded</option>{GHG_ENGINES.map((e) => <option key={e.name}>{e.name}</option>)}</select></Field>
           <Field id="ghg-from" label="Period from"><input id="ghg-from" type="date" className="input" value={f.from} onChange={set('from')} /></Field>

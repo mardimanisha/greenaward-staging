@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { api, apiConfigured, ApiError, supabaseConfigured } from '@gaf/auth';
-import { emptyPortal, fetchPortal, periodToApi, type LiveInfo } from './live';
+import { emptyPortal, fetchPortal, type LiveInfo } from './live';
 import { isShipWaste } from './ship-waste';
 import type { SchemeKey } from './workspaces';
 import { uploadDocuments } from './uploads';
@@ -159,11 +159,7 @@ function seedSea(): WorkspaceData {
       { id: 'i4', number: 'GA-2026-0534', date: day(-120), due: day(-90), text: 'Annual certification fee 2026', vesselId: 's2', amount: 1900, status: 'paid', paid: day(-95) },
       { id: 'i5', number: 'GA-2026-0198', date: day(-320), due: day(-290), text: 'Annual ship survey', vesselId: 's1', amount: 2850, status: 'paid', paid: day(-301) },
     ],
-    co2: [
-      { id: 'g1', vesselId: 's1', period: '2025', fuel: 'VLSFO, MGO', tonnes: 9120, distance: 61800, co2: 28650, status: 'verified', label: 'B' },
-      { id: 'g2', vesselId: 's2', period: '2025', fuel: 'VLSFO, MGO', tonnes: 6240, distance: 52300, co2: 19610, status: 'verified', label: 'C' },
-      { id: 'g3', vesselId: 's1', period: '2024', fuel: 'VLSFO, MGO', tonnes: 9480, distance: 60100, co2: 29780, status: 'verified', label: 'C' },
-    ],
+    co2: [],
   };
 }
 
@@ -388,11 +384,6 @@ export async function respondFinding(scheme: SchemeKey, id: string, text: string
   if (LIVE && cache) return sendWithFiles(scheme, `/portal/${scheme}/findings/${keyOf(cache[scheme].findings, id)}/respond`, { text, files: files.map((name) => ({ name })) });
   update(scheme, (d) => ({ ...d, findings: d.findings.map((f) => (f.id === id ? { ...f, status: 'submitted', response: { text, files, date: day(0) } } : f)) }));
   return true;
-}
-
-export function addCo2Report(scheme: SchemeKey, r: Omit<Co2Report, 'id' | 'status'>) {
-  if (LIVE) { void send(`/portal/${scheme}/co2`, { vesselId: r.vesselId, period: periodToApi(r.period), fuel: r.fuel, fuelTonnes: r.tonnes, distance: r.distance, co2Tonnes: r.co2 }); return; }
-  update(scheme, (d) => ({ ...d, co2: [{ ...r, id: `co2-${Date.now().toString(36)}`, status: 'submitted' }, ...d.co2] }));
 }
 
 /** Connected: sends the new application to the API and answers its reference. */

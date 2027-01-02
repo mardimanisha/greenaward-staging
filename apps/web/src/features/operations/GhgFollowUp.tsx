@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { GHG_FUELS, GHG_STEPS, ghgOutcome, ghgPercent, ghgShare, suggestGhg, type GhgStep } from '@gaf/checklist-schema';
+import { GHG_ENGINES, GHG_FUELS, GHG_STEPS, ghgCo2, ghgOutcome, ghgPercent, ghgShare, suggestGhg, type GhgStep } from '@gaf/checklist-schema';
 import { useSort } from '@/components/useSort';
 import { InfoTip } from '@/components/InfoTip';
 import { ListToolbar, SearchField, Segments } from '@/components/ListToolbar';
@@ -35,6 +35,7 @@ export function GhgFollowUp({ certs }: { certs: Certificate[] }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [limit, setLimit] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const [error, setError] = useState('');
   const more = useMoreRows();
   const sort = useSort<GhgRow>();
@@ -43,6 +44,8 @@ export function GhgFollowUp({ certs }: { certs: Certificate[] }) {
   const found = all.filter((r) => !needle || [r.name, r.ref, r.company, r.cert?.no].some((x) => x?.toLowerCase().includes(needle)));
   const shown = found.filter((r) => show === 'all' || (show === 'open' ? r.step !== 'Closed' : r.step === show));
   const years = [...new Set([ghgYear(), ...ghg.records.map((r) => r.year)])].sort((a, b) => b - a);
+  /** Ships whose data can still be asked for, this year only. */
+  const toAsk = year === ghgYear() ? all.filter((r) => r.step === 'Request data' || r.step === 'Waiting for data') : [];
   const share = (r: GhgRow) => (r.record ? ghgShare(r.record).level : null);
   /** The decided label, else what the data suggests. */
   const label = (r: GhgRow) => (r.record?.assessedOn ? r.record.label : r.record ? suggestGhg(r.record, ghg.level2From).label : '') ?? '';
@@ -50,11 +53,11 @@ export function GhgFollowUp({ certs }: { certs: Certificate[] }) {
   /* The columns of the Excel list, in its order. */
   const exportCsv = () => downloadCsv(`gaf-ghg-labels-${year}-${TODAY}.csv`, [
     [S.unit, S.idLabel, 'Certificate holder', 'Certificate', 'Engine type', 'New ship', 'Data requested', 'Data received', ...GHG_FUELS.map((f) => `${f.label} (t)`), 'Method', 'Class/flag', 'Period from', 'Period to', 'CII',
-      'Other energy source', 'Other share (%)', 'Low-carbon fuel (%)', 'Share for the level (%)', 'Low methane-slip technology', 'Suggested label', 'Final label', 'Reason', 'Previous label', 'Client informed', 'Consent asked', 'Consent', 'Consent on', 'Published', 'Step', 'Note', 'Updated on', 'Updated by'],
+      'Other energy source', 'Other share (%)', 'CO₂ (t)', 'Low-carbon fuel (%)', 'Share for the level (%)', 'Low methane-slip technology', 'Suggested label', 'Final label', 'Reason', 'Previous label', 'Client informed', 'Consent asked', 'Consent', 'Consent on', 'Published', 'Step', 'Note', 'Updated on', 'Updated by'],
     ...sort.rows(shown).map((r) => {
       const x = r.record, s = x ? ghgShare(x) : null, pct = (n?: number | null) => (n === null || n === undefined ? '' : ghgPercent(n).replace('%', ''));
       return [r.name, r.ref, r.company, r.cert?.no, x?.engine, x?.newShip ? 'Yes' : '', x?.requestedOn, x?.receivedOn, ...GHG_FUELS.map((f) => x?.fuels?.[f.key]), x?.method, x?.verifier, x?.from, x?.to, x?.cii,
-        x?.otherSource, x?.otherShare, pct(s?.fuel), pct(s?.level), x?.methane, x?.assessedOn ? x.suggested : x ? suggestGhg(x, ghg.level2From).label : '', x?.assessedOn ? x.label ?? 'No label' : '', x?.reason, r.previous, x?.informedOn, x?.consentAskedOn, x?.consent, x?.consentOn, x?.publishedOn,
+        x?.otherSource, x?.otherShare, ghgCo2(x?.fuels) ?? '', pct(s?.fuel), pct(s?.level), x?.methane, x?.assessedOn ? x.suggested : x ? suggestGhg(x, ghg.level2From).label : '', x?.assessedOn ? x.label ?? 'No label' : '', x?.reason, r.previous, x?.informedOn, x?.consentAskedOn, x?.consent, x?.consentOn, x?.publishedOn,
         ghgOutcome(x, r.before) || r.step, x?.note, x?.updatedOn, x?.updatedBy];
     }),
   ]);
@@ -76,9 +79,10 @@ export function GhgFollowUp({ certs }: { certs: Certificate[] }) {
           { id: 'all', label: 'All', count: found.length }, { id: 'open', label: 'To follow up', count: found.filter((r) => r.step !== 'Closed').length },
           ...GHG_STEPS.map((s) => ({ id: s, label: s, count: found.filter((r) => r.step === s).length })),
         ]} />
+        {toAsk.length ? <button type="button" className="btn sm" onClick={() => setAsking(true)}>Request fuel data</button> : null}
         <button type="button" className="btn sm" onClick={() => { setError(''); setLimit(String(ghg.level2From)); }}>Level 2 from {ghg.level2From}%</button>
         <button type="button" className="btn sm" onClick={exportCsv} disabled={!shown.length}>Export to Excel (CSV)</button>
-        <InfoTip label="About the GHG labels">Every certified ship gets a new record each year, about the fuel it used the year before. Green Award asks for the data between 1 May and 15 June. Open a ship to enter its data, decide on the label and record the steps with the client.</InfoTip>
+        <InfoTip label="About the GHG labels">Every certified ship gets a new record each year, about the fuel it used the year before. Green Award asks for the data between 1 May and 15 June. Clients can send the data and answer about publishing in the client portal. Open a ship to check its data, decide on the label and email the client.</InfoTip>
       </ListToolbar>
       <div className="tablewrap rl">
         <table>
@@ -104,6 +108,7 @@ export function GhgFollowUp({ certs }: { certs: Certificate[] }) {
       </div>
       <ClientCo2Reports scheme="sea" />
       {open ? <GhgDrawer vesselId={open} year={year} onClose={() => setOpen(null)} /> : null}
+      {asking ? <RequestDialog rows={toAsk} ask={ghg.requestData} onClose={() => setAsking(false)} onDone={(text, warn) => { setAsking(false); toast(text, warn ? 'error' : undefined); }} /> : null}
       {limit !== null ? (
         <Modal title="Start of CO2 Level 2" onClose={() => setLimit(null)} actions={<button type="button" className="btn primary" onClick={() => void saveLimit()}>Save</button>}>
           <div className="field"><label htmlFor="ghg-limit">Low-carbon share for Level 2 (%)</label><input id="ghg-limit" className="input num" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} /></div>
@@ -112,5 +117,37 @@ export function GhgFollowUp({ certs }: { certs: Certificate[] }) {
         </Modal>
       ) : null}
     </>
+  );
+}
+
+/** Who gets the yearly question for the fuel data: one email per company, about the ticked ships. */
+function RequestDialog({ rows, ask, onClose, onDone }: { rows: GhgRow[]; ask: ReturnType<typeof useGhg>['requestData']; onClose: () => void; onDone: (text: string, warn: boolean) => void }) {
+  /* Ticked at the start: ships not asked yet that had a label, or that can run on a low-carbon fuel. */
+  const likely = (r: GhgRow) => r.step === 'Request data' && (!!r.previous || GHG_ENGINES.some((e) => e.low && e.name === (r.record ?? r.before)?.engine));
+  const [on, setOn] = useState(() => new Set(rows.filter(likely).map((r) => r.vesselId)));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const companies = [...new Set(rows.map((r) => r.company))].sort((a, b) => a.localeCompare(b));
+  const mails = new Set(rows.filter((r) => on.has(r.vesselId)).map((r) => r.company)).size;
+  const toggle = (ids: string[], yes: boolean) => setOn((x) => { const next = new Set(x); for (const id of ids) if (yes) next.add(id); else next.delete(id); return next; });
+  const send = async () => {
+    setBusy(true); const r = await ask([...on]); setBusy(false);
+    if (r.wrong) { setError(r.wrong); return; }
+    onDone(r.failed.length ? `Emails sent: ${r.sent}. Not sent, no working email address: ${r.failed.join(', ')}.` : `Emails sent: ${r.sent}.`, r.failed.length > 0);
+  };
+  return (
+    <Modal title="Request fuel data" tip="Ships that had a label, or that can run on a low-carbon fuel, are ticked already. Ships marked as not eligible are not in the list." onClose={onClose}
+      actions={<button type="button" className="btn primary" disabled={busy || !on.size} onClick={() => void send()}>Send emails ({mails})</button>}>
+      <p>Each company gets one email about its ticked ships.</p>
+      <div className="ghg-ask">
+        {companies.map((c) => { const mine = rows.filter((r) => r.company === c), ids = mine.map((r) => r.vesselId); return (
+          <fieldset key={c}>
+            <legend><label className="ghg-check"><input type="checkbox" checked={ids.every((id) => on.has(id))} onChange={(e) => toggle(ids, e.target.checked)} /> <b translate="no">{c}</b></label></legend>
+            {mine.map((r) => <label key={r.vesselId} className="ghg-check small"><input type="checkbox" checked={on.has(r.vesselId)} onChange={(e) => toggle([r.vesselId], e.target.checked)} /> <span translate="no">{r.name}</span>{r.previous ? <span className="muted" translate="no">{r.previous}</span> : null}{r.record?.requestedOn ? <span className="muted">Asked on {fmtDate(r.record.requestedOn)}</span> : null}</label>)}
+          </fieldset>
+        ); })}
+      </div>
+      {error ? <div className="notice" role="alert">{error}</div> : null}
+    </Modal>
   );
 }

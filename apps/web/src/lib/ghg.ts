@@ -7,7 +7,7 @@
 import { applyGhg, GHG_LEVEL2_FROM, GhgError, ghgStep, latestGhg, type GhgAction, type GhgRecord, type GhgStep } from '@gaf/checklist-schema';
 import { ApiError } from '@gaf/auth';
 import { can } from './access';
-import { ghgAct, ghgLevel2, isActive, loadGhg } from './api-data';
+import { ghgAct, ghgLevel2, ghgRequests, isActive, loadGhg } from './api-data';
 import { TODAY } from './format';
 import { GHG_SAMPLE } from './ghg-sample';
 import { certificates, certStatus, type Certificate } from './operations';
@@ -67,12 +67,12 @@ export function useGhg() {
   const records = ghgRecords(S, ops);
   const level2From = S.ghg?.level2From ?? ops.ghgLevel2From ?? GHG_LEVEL2_FROM;
 
-  /** Does one step. Gives back what went wrong, or an empty text. */
-  const act = async (vesselId: string, year: number, action: GhgAction): Promise<string> => {
+  /** Does one step, with an email to the client when asked. Gives back what went wrong, or an empty text. */
+  const act = async (vesselId: string, year: number, action: GhgAction, email = false): Promise<string> => {
     const now = ghgOf(records, vesselId, year);
     try {
       if (remote) {
-        const { record, certificate } = await ghgAct(vesselId, year, now?.version ?? 0, action);
+        const { record, certificate } = await ghgAct(vesselId, year, now?.version ?? 0, action, email);
         setGhg((g) => ({ ...g, records: [...g.records.filter((r) => !(r.vesselId === vesselId && r.year === year)), record] }));
         if (certificate) setCertificates((c) => ({ ...c, certs: c.certs.map((x) => (x.id === certificate.id ? { ...x, ghg: certificate.ghgLabel ?? undefined } : x)) }));
         return '';
@@ -89,11 +89,25 @@ export function useGhg() {
       return problem(e);
     }
   };
+  /** Asks the companies of these ships for the fuel data of this year. */
+  const requestData = async (vesselIds: string[]): Promise<{ wrong: string; sent: number; failed: string[] }> => {
+    const year = ghgYear();
+    try {
+      if (remote) {
+        const r = await ghgRequests(vesselIds), done = new Set(r.records.map((x) => x.vesselId));
+        setGhg((g) => ({ ...g, records: [...g.records.filter((x) => !(x.year === year && done.has(x.vesselId))), ...r.records] }));
+        return { wrong: '', sent: r.sent, failed: r.failed };
+      }
+      const next = vesselIds.map((id) => applyGhg(ghgOf(records, id, year), { kind: 'request', on: TODAY }, { vesselId: id, year, today: TODAY, by: user.name, previous: ghgBefore(records, id, year) }));
+      save((o) => ({ ...o, ghgRecords: { ...o.ghgRecords, ...Object.fromEntries(next.map((r) => [`${r.vesselId}|${year}`, r])) } }));
+      return { wrong: '', sent: new Set(vesselIds.map((id) => S.vessels.find((v) => v.id === id)?.company)).size, failed: [] };
+    } catch (e) { return { wrong: problem(e), sent: 0, failed: [] }; }
+  };
   const setLevel2From = async (n: number): Promise<string> => {
     try {
       if (remote) { const r = await ghgLevel2(n); setGhg((g) => ({ ...g, level2From: r.level2From })); } else save((o) => ({ ...o, ghgLevel2From: n }));
       return '';
     } catch (e) { return problem(e); }
   };
-  return { records, level2From, act, setLevel2From, sees: seesGhg(user, S, remote) };
+  return { records, level2From, act, requestData, setLevel2From, sees: seesGhg(user, S, remote) };
 }

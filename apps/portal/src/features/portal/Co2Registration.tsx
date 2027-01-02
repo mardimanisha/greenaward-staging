@@ -8,16 +8,16 @@ import { usePortal } from '@/components/PortalShell';
 import { Empty, Modal, PageHead, Pill, Stat } from '@/components/ui';
 import { deleteTrip, downloadCsv, importTrips, saveShip, saveTrip, sortFile, useCo2Overview, useTrips, type Co2Ship, type Refused, type Trip } from '@/lib/co2';
 import { day, fmtDate } from '@/lib/data';
-import { Co2 } from './Account';
+import { GhgLabels } from './GhgLabels';
 
 const TONE: Record<Co2State, 'good' | 'warn' | 'bad' | 'neutral'> = { compliant: 'good', due: 'warn', lapsed: 'bad', none: 'neutral' };
 const n = (x: number | null | undefined, digits = 0) => (x === null || x === undefined ? '—' : x.toLocaleString('en-GB', { maximumFractionDigits: digits }));
 const SHOWN = 15;
 
-/** Seagoing keeps its yearly GHG report; Inland registers the trips of each vessel. */
+/** Seagoing sends its fuel data for the yearly GHG label; Inland registers the trips of each vessel. */
 export function Co2Page() {
   const { W } = usePortal();
-  return W.key === 'sea' ? <Co2 /> : <Co2Registration />;
+  return W.key === 'sea' ? <GhgLabels /> : <Co2Registration />;
 }
 
 function Co2Registration() {

@@ -279,7 +279,7 @@ export class PortalService {
     // A contact limited to some vessels sees only those, and nothing that is only about the company (office certificate, company invoices).
     const scope = await vesselScope(this.db, w.contactId);
     const own = scope ? { vesselId: { in: scope } } : {};
-    const [org, vessels, applications, audits, certificates, invoices, co2] = await Promise.all([
+    const [org, vessels, applications, audits, certificates, invoices, co2, untold] = await Promise.all([
       this.organisation(w),
       this.db.vessel.findMany({
         where: { ...company, ...(scope ? { id: { in: scope } } : {}) }, orderBy: { name: 'asc' },
@@ -296,7 +296,10 @@ export class PortalService {
       this.db.certificate.findMany({ where: { ...company, ...own }, orderBy: { expiresOn: 'desc' } }),
       this.db.invoice.findMany({ where: { ...company, ...own, status: { not: 'Cancelled' } }, orderBy: { issuedOn: 'desc' } }),
       this.db.co2Report.findMany({ where: { ...company, ...own }, orderBy: [{ period: 'desc' }] }),
+      // GHG labels that are decided, but that Green Award has not told the client about yet.
+      w.scheme === 'sea' ? this.db.ghgRecord.findMany({ where: { vessel: company, ...own, assessedOn: { not: null }, label: { not: null }, informedOn: null }, select: { vesselId: true, label: true } }) : [],
     ]);
+    const secret = new Set(untold.map((r) => `${r.vesselId}|${r.label}`));
 
     // Findings of the audits above: looked up by audit id rather than through a nested filter.
     const findings = audits.length ? await this.db.finding.findMany({
@@ -335,7 +338,7 @@ export class PortalService {
         id: c.id, number: c.number, scope: c.scope, vesselId: c.vesselId, issued: ymd(c.issuedOn), expires: ymd(c.expiresOn),
         nextSurvey: ymd(c.nextSurveyOn), withdrawn: !!c.withdrawnAt,
         // The certification record: level and how long it is valid (an extension moves the end date).
-        level: levelText(c.level, c.platinum) || null, ghgLabel: c.ghgLabel, intermediate: c.intermediate, version: c.version, extendedTo: ymd(c.extendedTo),
+        level: levelText(c.level, c.platinum) || null, ghgLabel: secret.has(`${c.vesselId}|${c.ghgLabel}`) ? null : c.ghgLabel, intermediate: c.intermediate, version: c.version, extendedTo: ymd(c.extendedTo),
         validUntil: ymd(c.extendedTo && c.extendedTo > c.expiresOn ? c.extendedTo : c.expiresOn),
       })),
       invoices: invoices.map((i) => ({

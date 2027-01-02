@@ -5,7 +5,8 @@ import { usePortal } from '@/components/PortalShell';
 import { Icon } from '@/components/Icon';
 import { Empty, Modal, PageHead, Pill } from '@/components/ui';
 import { resetSampleTrips } from '@/lib/co2';
-import { addCo2Report, LIVE, fmtDate, fmtMoney, invoiceOverdue, resetSampleData, updateOrganisation, vesselName, type Contact, type Invoice } from '@/lib/data';
+import { resetSampleGhg } from '@/lib/ghg';
+import { LIVE, fmtDate, fmtMoney, invoiceOverdue, resetSampleData, updateOrganisation, vesselName, type Contact, type Invoice } from '@/lib/data';
 
 export function Invoices() {
   const { W, d, all } = usePortal();
@@ -52,65 +53,6 @@ export function Invoices() {
             <div><span>Status</span><b>{view.status === 'paid' ? `Paid ${fmtDate(view.paid ?? view.due)}` : invoiceOverdue(view) ? 'Overdue' : 'Open'}</b></div>
           </div>
           {view.status === 'open' ? <p className="small muted">This is a summary. For the invoice with the payment details, email <a href={`mailto:${W.email}?subject=${encodeURIComponent(`Invoice ${view.number}`)}`}>{W.email}</a>. Quote the invoice number {view.number} when you pay.</p> : null}
-        </Modal>
-      ) : null}
-    </>
-  );
-}
-
-export function Co2() {
-  const { W, d } = usePortal();
-  const sea = W.key === 'sea';
-  const [adding, setAdding] = useState(false);
-  const [form, setForm] = useState({ vesselId: '', period: '', fuel: '', tonnes: '', distance: '' });
-  const [err, setErr] = useState('');
-  const certified = d.vessels.filter((v) => v.status === 'certified');
-  const factor = (fuel: string) => (/hvo/i.test(fuel) ? 0.54 : /lng/i.test(fuel) ? 2.75 : sea ? 3.15 : 3.2);
-
-  const save = () => {
-    const t = Number(form.tonnes); const km = Number(form.distance);
-    if (!form.vesselId || !form.period.trim() || !form.fuel.trim()) { setErr(`Choose the ${W.unit.toLowerCase()} and fill in the period and fuel.`); return; }
-    if (!(t > 0) || !(km > 0)) { setErr('Enter the fuel used and the distance as numbers above zero.'); return; }
-    addCo2Report(W.key, { vesselId: form.vesselId, period: form.period.trim(), fuel: form.fuel.trim(), tonnes: t, distance: km, co2: Math.round(t * factor(form.fuel)) });
-    setAdding(false);
-  };
-
-  return (
-    <>
-      <PageHead title={sea ? 'GHG reporting' : 'CO₂ reporting'}
-        sub={sea ? 'Report yearly fuel use per ship for the Green Award GHG labels (CO₂ and CH₄). Green Award verifies the data and issues the label.' : 'Report fuel use per vessel each quarter. This feeds the Green Award CO₂ registration for inland shipping.'}
-        actions={<button className="btn primary" onClick={() => { setAdding(true); setErr(''); setForm({ vesselId: certified[0]?.id ?? '', period: sea ? String(new Date().getFullYear() - 1) : '', fuel: '', tonnes: '', distance: '' }); }}><Icon n="plus" s={16} />Add report</button>} />
-      <div className="card tablewrap">
-        <table className="pp-table">
-          <thead><tr><th>{W.unit}</th><th>Period</th><th>Fuel</th><th className="r">Fuel (t)</th><th className="r">Distance ({sea ? 'nm' : 'km'})</th><th className="r">CO₂ (t)</th>{sea ? <th>Label</th> : null}<th>Status</th></tr></thead>
-          <tbody>
-            {d.co2.map((r) => (
-              <tr key={r.id}>
-                <td><b>{vesselName(d, r.vesselId)}</b></td><td>{r.period}</td><td>{r.fuel}</td>
-                <td className="r num">{r.tonnes.toLocaleString('en-GB')}</td><td className="r num">{r.distance.toLocaleString('en-GB')}</td><td className="r num">{r.co2.toLocaleString('en-GB')}</td>
-                {sea ? <td>{r.label ? <span className={`pp-label l${r.label}`}>{r.label}</span> : <span className="muted">—</span>}</td> : null}
-                <td>{r.status === 'verified' ? <Pill tone="good">Verified</Pill> : <Pill tone="brand">Submitted</Pill>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {d.co2.length ? null : <Empty icon="leaf" title="No reports yet" />}
-      </div>
-      <p className="small muted">CO₂ is estimated from the fuel with standard emission factors; Green Award checks the figures when it verifies the report.</p>
-
-      {adding ? (
-        <Modal title="Add a report" onClose={() => setAdding(false)} footer={<><button className="btn" onClick={() => setAdding(false)}>Cancel</button><button className="btn primary" onClick={save}>Submit report</button></>}>
-          {err ? <div className="af-alert bad" role="alert">{err}</div> : null}
-          <div className="af-field"><label htmlFor="cv">{W.unit}</label>
-            <select id="cv" className="input" value={form.vesselId} onChange={(e) => setForm({ ...form, vesselId: e.target.value })}>{certified.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></div>
-          <div className="auth-row">
-            <div className="af-field"><label htmlFor="cp">Period</label><input id="cp" className="input" placeholder={sea ? '2026' : 'Q4 2026'} value={form.period} onChange={(e) => setForm({ ...form, period: e.target.value })} /></div>
-            <div className="af-field"><label htmlFor="cf">Fuel type</label><input id="cf" className="input" placeholder={sea ? 'VLSFO, MGO' : 'EN 590 diesel or HVO'} value={form.fuel} onChange={(e) => setForm({ ...form, fuel: e.target.value })} /></div>
-          </div>
-          <div className="auth-row">
-            <div className="af-field"><label htmlFor="ct">Fuel used (tonnes)</label><input id="ct" className="input" inputMode="decimal" value={form.tonnes} onChange={(e) => setForm({ ...form, tonnes: e.target.value })} /></div>
-            <div className="af-field"><label htmlFor="cd">Distance ({sea ? 'nautical miles' : 'km'})</label><input id="cd" className="input" inputMode="decimal" value={form.distance} onChange={(e) => setForm({ ...form, distance: e.target.value })} /></div>
-          </div>
         </Modal>
       ) : null}
     </>
@@ -187,7 +129,7 @@ export function OrganisationPage() {
       {LIVE ? null : <section className="card pp-card" aria-labelledby="demo-t">
         <h2 id="demo-t">Sample data</h2>
         <p className="small muted">Until the portal is connected to Green Award’s system, the records here are samples kept in this browser. Reset them to start over.</p>
-        <div><button className="btn sm" onClick={() => { if (confirm('Reset all sample records in this browser?')) { resetSampleTrips(); resetSampleData(); } }}><Icon n="reset" s={15} />Reset sample data</button></div>
+        <div><button className="btn sm" onClick={() => { if (confirm('Reset all sample records in this browser?')) { resetSampleTrips(); resetSampleGhg(); resetSampleData(); } }}><Icon n="reset" s={15} />Reset sample data</button></div>
       </section>}
 
       {adding ? (

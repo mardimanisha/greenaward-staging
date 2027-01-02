@@ -7,7 +7,7 @@ import type { MailAttachment, MailMessage } from './mail.types';
  * version of the same words in the Green Award layout (coloured band with the workspace, footer with the address).
  * Values from people (names, notes, findings) are escaped in the HTML.
  *
- * Client emails do not link to the Client Portal, except the two about portal access itself and the CO2 reminder: for now clients are kept
+ * Client emails do not link to the Client Portal, except the two about portal access itself, the CO2 reminder and the GHG label: for now clients are kept
  * informed by email only, and they reply to the email. Replies go to the workspace's team address (MAIL_REPLY_TO_SEA / MAIL_REPLY_TO_INLAND), or to the
  * staff member who shared a report.
  */
@@ -317,6 +317,39 @@ export const co2Reminder = (p: { to: string[]; name?: string; vessel: string; en
       : `Please register your trips. Without a new registration the vessel is no longer compliant after ${p.until}, which can affect your port dues discount.`,
     REPLY,
   ], { link: { label: 'Register trips', url: p.url }, scheme: 'inland' });
+
+/* ---------- clients: GHG label (Seagoing) ---------- */
+
+/** "CO2 Level 2; CH4" as people read it. */
+const ghgWords = (label: string) => label.replace(/;\s*/g, ' and ');
+/** The yearly question for the fuel data. The link is only there for a company that uses the portal; the others reply. */
+export const ghgDataRequest = (p: { to: string[]; name?: string; year: number; ships: { name: string; ref: string }[]; url?: string }) =>
+  build('ghg.request', p.to, `GHG label ${p.year}: please send the fuel data of ${p.ships.length === 1 ? p.ships[0]!.name : `your ${p.ships.length} ships`}`, [
+    dear(p.name),
+    `Green Award gives certified ships a yearly GHG label for using low-carbon fuel or other clean energy, and for reducing methane slip. For the label of ${p.year} we need the fuel that ${p.ships.length === 1 ? 'the ship' : 'each ship'} used in ${p.year - 1}.`,
+    { table: [['Ship', 'IMO number'], ...p.ships.map((s) => [s.name, s.ref])] },
+    `${p.url ? 'You can enter the data in the Client Portal, or reply to this email with' : 'Please reply to this email with'} the following for each ship:`,
+    { table: [['What we need', 'Details'], ['Engine type', 'For example dual fuel LNG or diesel electric'], ['Fuel used, in tonnes', 'DO/GO, LFO, HFO, LPG propane, LPG butane, LNG, methanol and ethanol'], ['Period', `1 January to 31 December ${p.year - 1}, or the part of it you have data for`], ['How it was measured', 'Bunker delivery notes, flow meters or bunker tank monitoring'], ['Verified by', 'The class society or flag'], ['Other clean energy', 'For example wind assistance, with the share it adds'], ['Methane', 'Whether the ship has low or no methane-slip technology']] },
+    'We treat your data as confidential. We only publish a label if you agree.',
+    REPLY,
+  ], { scheme: 'sea', ...(p.url ? { link: { label: 'Enter the fuel data', url: p.url } } : {}) });
+
+interface GhgMail { to: string[]; name?: string; year: number; ship: string; imo: string; label: string; url?: string }
+const answerHere = (url?: string) => `May we publish this label? ${url ? 'You can answer in the Client Portal, or reply to this email.' : 'Please reply to this email.'} Without your answer the label is not published.`;
+export const ghgLabelGiven = (p: GhgMail & { agreed: boolean }) =>
+  build('ghg.label', p.to, `GHG label ${p.year} for ${p.ship}: ${ghgWords(p.label)}`, [
+    dear(p.name),
+    `We have assessed the fuel data of ${p.ship} (IMO ${p.imo}) for ${p.year - 1}. The ship gets the GHG label ${ghgWords(p.label)} for ${p.year}.`,
+    p.agreed ? 'You agreed earlier that we may publish the label, so we will do that. Let us know if you no longer want this.' : answerHere(p.url),
+    REPLY,
+  ], { scheme: 'sea', ...(p.url ? { link: { label: 'View the label', url: p.url } } : {}) });
+export const ghgConsentRequest = (p: GhgMail) =>
+  build('ghg.consent', p.to, `GHG label ${p.year} for ${p.ship}: may we publish it?`, [
+    dear(p.name),
+    `${p.ship} (IMO ${p.imo}) has the GHG label ${ghgWords(p.label)} for ${p.year}.`,
+    answerHere(p.url),
+    REPLY,
+  ], { scheme: 'sea', ...(p.url ? { link: { label: 'Answer in the portal', url: p.url } } : {}) });
 
 /* ---------- staff: audits ---------- */
 

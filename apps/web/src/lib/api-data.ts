@@ -404,8 +404,11 @@ export const reviewCertificate = (id: string) => cert(id, 'review');
 export const sendCertificate = (id: string) => api<ApiCertificate>(`/certificates/${id}/send`, { method: 'POST', body: {} }).then(noteEmailed).then(toCertificate);
 /** The yearly GHG labels (Seagoing). `version` is the one the change was made on, so nobody overwrites a colleague. */
 export const loadGhg = () => api<GhgList>('/sea/ghg');
-export const ghgAct = (vesselId: string, year: number, version: number, action: GhgAction) =>
-  api<{ record: GhgRecord; certificate: { id: string; ghgLabel: string | null } | null }>(`/vessels/${vesselId}/ghg/${year}`, { method: 'POST', body: { ...action, version } });
+/** With `email`, the API also writes to the client and answers the addresses. */
+export const ghgAct = (vesselId: string, year: number, version: number, action: GhgAction, email = false) =>
+  api<{ record: GhgRecord; certificate: { id: string; ghgLabel: string | null } | null }>(`/vessels/${vesselId}/ghg/${year}`, { method: 'POST', body: { ...action, version, ...(email ? { email } : {}) } }).then(noteEmailed);
+/** Asks for the fuel data of this year, one email per company. `failed`: companies that could not be reached. */
+export const ghgRequests = (vesselIds: string[]) => api<{ sent: number; failed: string[]; records: GhgRecord[] }>('/sea/ghg/requests', { method: 'POST', body: { vesselIds } });
 export const ghgLevel2 = (level2From: number) => api<{ level2From: number }>('/sea/ghg/settings', { method: 'PUT', body: { level2From } });
 /** Inland: another level or Platinum label (a new version). Seagoing: the GHG label, null for none. */
 export const labelCertificate = (id: string, body: { level?: string; platinum?: PlatinumLabel[]; ghgLabel?: string | null }) => cert(id, 'labels', body);

@@ -117,3 +117,7 @@ tr.at td{background:var(--brand-tint)}
 .ghg-form h4,.ghg-form .ghg-check{grid-column:1/-1;margin:4px 0 0}
 .ghg-check{display:flex;align-items:center;gap:8px}
 .ghg-note{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ghg-ask{display:grid;gap:12px;max-height:45vh;overflow:auto}
+.ghg-ask fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:6px}
+.ghg-ask legend{padding:0}
+.ghg-ask fieldset>.ghg-check{padding-left:26px;flex-wrap:wrap}

@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsBoolean, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { GHG_ACTIONS, GHG_CONSENTS, GHG_ENGINES, GHG_LABELS, GHG_METHANE, GHG_METHODS, type GhgAction, type GhgConsent, type GhgMethane } from '@gaf/checklist-schema';
 
 const tonnes = () => (target: object, key: string) => {
@@ -44,9 +44,26 @@ export class GhgActionDto {
   @IsOptional() @IsIn(['', ...GHG_LABELS]) label?: string;
   @IsOptional() @IsString() @MaxLength(500) reason?: string;
   @ValidateIf((d: GhgActionDto) => d.kind === 'consent') @IsIn(GHG_CONSENTS) answer?: GhgConsent;
+  /** `request`, `inform` and `askConsent`: also email the client. */
+  @IsOptional() @IsBoolean() email?: boolean;
   @ValidateIf((d: GhgActionDto) => d.kind === 'note') @IsString() @MaxLength(1000) note?: string;
 }
 
 export class GhgSettingsDto {
   @IsNumber({ maxDecimalPlaces: 2 }) @Min(1) @Max(100) level2From!: number;
+}
+
+/** The ships to ask the fuel data of, one email per company. */
+export class GhgRequestDto {
+  @ArrayMinSize(1) @ArrayMaxSize(500) @IsUUID(undefined, { each: true }) vesselIds!: string[];
+}
+
+/** From the client, in the Client Portal. */
+export class GhgSendDto {
+  @IsInt() @Min(0) version!: number;
+  @ValidateNested() @Type(() => GhgDataDto) data!: GhgDataDto;
+}
+export class GhgAnswerDto {
+  @IsInt() @Min(0) version!: number;
+  @IsIn(['Yes', 'No']) answer!: 'Yes' | 'No';
 }

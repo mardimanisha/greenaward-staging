@@ -8,6 +8,7 @@ import { applicationTitle, isOpen, programmeLabel } from './applications';
 import { allFindings, countGaps } from './findings';
 import { fmtDate, statusLabel, TODAY } from './format';
 import { askedDate } from './client-date';
+import { ghgRows, ghgRecords, ghgYear, seesGhg } from './ghg';
 import { addDays, certificates, certStatus, dueList, invoices, isApplicationFee, money } from './operations';
 import { useOps } from './ops-store';
 import { useWorkspace } from './platform';
@@ -86,6 +87,16 @@ export function useNotifications(scheme: SchemeKey): Note[] {
         const what = nameOf(c.vesselId) ?? c.company;
         if (d?.reviewed) out.push({ ...base, tone: 'warn', title: `Certificate of ${what} not sent to the client`, date: d.reviewed });
         else if (c.issued >= addDays(TODAY, -30)) out.push({ ...base, tone: 'brand', title: `New certificate to review: ${what}`, date: c.issued });
+      }
+    }
+
+    /* GHG labels: what a client sent or answered in the portal. */
+    if (canOpen(user, 'certificates') && seesGhg(user, S, remote)) {
+      const certs = certificates(S, ops, sd), records = ghgRecords(S, ops);
+      for (const r of [ghgYear(), ghgYear() - 1].flatMap((y) => ghgRows(S, records, certs, y))) {
+        const x = r.record, base = { group: 'certificates' as const, icon: 'leaf' as const, text: r.company, href: `${routes.certificates(scheme)}?tab=ghg` };
+        if (r.step === 'Assess' && x?.sentOn) out.push({ ...base, key: `ghg-sent-${r.vesselId}-${x.year}`, tone: 'warn', title: `Fuel data received: ${r.name}`, date: x.sentOn });
+        else if (r.step === 'Publish' && x?.consentBy) out.push({ ...base, key: `ghg-yes-${r.vesselId}-${x.year}`, tone: 'brand', title: `GHG label may be published: ${r.name}`, date: x.consentOn });
       }
     }
 

@@ -59,8 +59,6 @@ const FINDING: Record<ApiWorkspace['findings'][number]['status'], FindingStatus>
 
 /** 2026-Q3 → Q3 2026, 2026-H1 → H1 2026; a year stays a year. */
 export const periodFromApi = (p: string) => { const m = /^(\d{4})-([HQ]\d)$/.exec(p); return m ? `${m[2]} ${m[1]}` : p; };
-/** Q3 2026 → 2026-Q3, as the API stores it. */
-export const periodToApi = (p: string) => { const m = /^([HQ]\d)\s+(\d{4})$/i.exec(p.trim()); return m ? `${m[2]}-${m[1].toUpperCase()}` : p.trim(); };
 
 function auditStatus(a: ApiWorkspace['audits'][number]): AuditStatus {
   if (a.status === 'Submitted' || a.status === 'Approved') return 'completed';
