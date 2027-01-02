@@ -14,7 +14,7 @@ const BUTTONS: Record<PortalAccess, [AccessAction, string][]> = {
   None: [['invite', 'Invite to portal']],
   Requested: [['approve', 'Approve'], ['decline', 'Decline']],
   Invited: [['invite', 'Send invitation again'], ['stop', 'Withdraw invitation']],
-  Active: [['stop', 'Stop access']],
+  Active: [['reset-2fa', 'Reset two-step sign-in'], ['stop', 'Stop access']],
   Deactivated: [['invite', 'Invite to portal']],
 };
 
@@ -33,6 +33,7 @@ export function AccessButtons({ contact: c, company, onSave }: { contact: Contac
           <p>{asking === 'approve' ? 'This person will see the applications, audits, findings, certificates and invoices of this company. Only approve someone you know works there.'
             : asking === 'decline' ? 'This person gets no access. They stay in the list of contacts; remove them with Edit if they do not belong there.'
             : asking === 'invite' ? 'They get an email with a link to choose a password, which works for 14 days. After that they see the applications, audits, findings, certificates and invoices of this company.'
+            : asking === 'reset-2fa' ? 'For a new or lost phone. Their authenticator app stops working for this account; at the next sign-in they connect one again. Only do this when you are sure it is this person who asks.'
             : access === 'Invited' ? 'The link in the invitation email stops working.' : 'This person can no longer see this company in the client portal. They stay in the list of contacts.'}</p>
         </ConfirmDialog>
       ) : null}

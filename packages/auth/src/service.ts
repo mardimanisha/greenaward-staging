@@ -4,7 +4,7 @@
  * Both apps only talk to the `AuthService` interface. `authService` (active.ts) is the Supabase service when
  * NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are set (supabase.ts), and this mock otherwise.
  * Mock behaviour, for testing the screens:
- *  - sign-in accepts any well-formed email with a password of 12+ characters; clients are then signed in, staff get a code step;
+ *  - sign-in accepts any well-formed email with a password of 12+ characters; then comes a code step, where clients first connect an authenticator app;
  *  - code steps accept any 6-digit code except 000000 (shows the error state);
  *  - an email ending in "@taken.test" is treated as already registered;
  *  - staff invite links carry a token of the form "inv_<email>" (made on the Users page);
@@ -54,11 +54,11 @@ export interface MfaSetup {
   qr?: string;
 }
 
-/** After email and password: signed in (clients), or the code step still to do (staff). */
+/** After email and password: signed in, or the code step still to do (with `setup` when an authenticator app must be connected first). */
 export type SignInResult = { session: Session } | { challengeId: string; maskedDestination: string; setup?: MfaSetup };
 
 export interface AuthService {
-  /** Checks email and password. Clients are then signed in; staff also need a code from their authenticator app. */
+  /** Checks email and password. A code from the person's authenticator app follows, unless that step is off. */
   signIn(audience: Audience, email: string, password: string): Promise<SignInResult>;
   verifyCode(challengeId: string, code: string): Promise<Session>;
   resendCode(challengeId: string): Promise<void>;
@@ -85,7 +85,11 @@ const store = {
   get<T>(key: string): T | null { try { const v = localStorage.getItem(key); return v ? (JSON.parse(v) as T) : null; } catch { return null; } },
   set(key: string, value: unknown) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage blocked */ } },
 };
+/** Marker the code screen uses to say "open your authenticator app" instead of "we sent a code". */
+export const AUTHENTICATOR = 'your authenticator app';
 const ACCOUNTS = 'gaf-mock-accounts';
+/** Mock only: clients who connected an authenticator app in this browser. */
+const CONNECTED = 'gaf-mock-2fa';
 const SESSION = 'gaf-session';
 
 const maskEmail = (email: string) => {
@@ -128,13 +132,16 @@ export const mockAuthService: AuthService = {
       if (blocked) throw new AuthError(blocked[0], blocked[1]);
       return { challengeId: challengeFor(audience, email), maskedDestination: maskEmail(email.trim()) };
     }
-    return { session: mockSession('client', email.trim().toLowerCase()) };
+    const who = email.trim().toLowerCase(), challengeId = challengeFor(audience, who);
+    if (store.get<string[]>(CONNECTED)?.includes(who)) return { challengeId, maskedDestination: AUTHENTICATOR };
+    return { challengeId, maskedDestination: AUTHENTICATOR, setup: { challengeId, email: who, secret: 'SAMP LEKE YNOT REAL' } };
   },
   async verifyCode(challengeId, code) {
     await wait();
     const c = parseChallenge(challengeId);
     if (!c) throw new AuthError('code_expired', 'This sign-in has expired. Start again.');
     if (code === '000000') throw new AuthError('invalid_code', 'That code is not right. Check the latest code and try again.');
+    if (c.audience === 'client') store.set(CONNECTED, [...new Set([...(store.get<string[]>(CONNECTED) ?? []), c.email])]);
     return mockSession(c.audience, c.email);
   },
   async resendCode() { await wait(400); },

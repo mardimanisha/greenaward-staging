@@ -78,7 +78,7 @@ export class PortalService {
   /* ---------- sign-in ---------- */
 
   /**
-   * The portal's sign-in step (email and password; no authenticator). In order:
+   * The portal's sign-in step (after the password and the authenticator code). In order:
    *  1. contacts Green Award invited with this email are linked to this sign-in and become Active;
    *  2. for each workspace chosen at sign-up where the person has no company yet, the company from the sign-up form
    *     is registered with them as its main contact, so they can apply straight away.

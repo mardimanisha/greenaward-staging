@@ -85,8 +85,8 @@ export class UpdateCompanyContactDto {
 }
 
 export class ContactAccessDto {
-  /** approve or decline a request, invite (also to send the invitation again), or stop the access or an open invitation. */
-  @IsIn(['approve', 'decline', 'invite', 'stop']) action!: 'approve' | 'decline' | 'invite' | 'stop';
+  /** approve or decline a request, invite (also to send the invitation again), stop the access or an open invitation, or reset the authenticator app. */
+  @IsIn(['approve', 'decline', 'invite', 'stop', 'reset-2fa']) action!: 'approve' | 'decline' | 'invite' | 'stop' | 'reset-2fa';
 }
 
 export class CreateVesselContactDto {

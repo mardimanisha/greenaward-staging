@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Authenticators } from '../src/auth/authenticators';
 import type { LogTransport } from '../src/mail/log.transport';
 import { MAIL_TRANSPORT } from '../src/mail/mail.types';
 import { createTestApp, newUserId, type TestApp } from './support/app';
@@ -8,6 +9,7 @@ const OFFICER = newUserId(), SURVEYOR = newUserId(), INLAND = newUserId(), BUSIN
 const plus = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
 describe('what clients do in the portal reaches the staff', { timeout: 90_000 }, () => {
+  const reset: string[] = [];
   let a: TestApp, mail: LogTransport, companyId: string, contactId: string, vesselId: string;
   const http = () => request(a.app.getHttpServer());
   const as = async (u: string, claims = {}) => `Bearer ${await a.token(u, claims)}`;
@@ -17,7 +19,7 @@ describe('what clients do in the portal reaches the staff', { timeout: 90_000 },
   const row = (id: string) => a.t.prisma.clientContact.findUniqueOrThrow({ where: { id } });
 
   beforeAll(async () => {
-    a = await createTestApp();
+    a = await createTestApp({ overrides: [{ provide: Authenticators, useValue: { reset: async (u: string) => { reset.push(u); return 1; }, invite: async () => false } }] });
     mail = a.app.get(MAIL_TRANSPORT);
     await a.addStaff({ userId: OFFICER, name: 'Daan Smit', roles: ['cert-officer'], schemes: ['sea'] });
     await a.addStaff({ userId: SURVEYOR, name: 'Rahul Menon', roles: ['surveyor'], schemes: ['sea'] });
@@ -101,6 +103,22 @@ describe('what clients do in the portal reaches the staff', { timeout: 90_000 },
     expect(mail.sent.at(-1)!.kind).toBe('client.decline');
     expect((await row(d.id)).userId).toBeNull();
     expect(await p.auditLog.count({ where: { entityId: d.id, action: 'company.contact.access.decline' } })).toBe(1);
+  });
+
+  it('resets the two-factor login of a client with a new phone', async () => {
+    expect((await access(contactId, 'reset-2fa', SURVEYOR)).status).toBe(403);
+    expect((await access(contactId, 'reset-2fa', INLAND)).status).toBe(404);
+    const p = a.t.prisma;
+    const never = await p.clientContact.create({ data: { scheme: 'sea', companyId, name: 'Never In', email: 'never@lines-test.example' } });
+    const colleague = await p.clientContact.create({ data: { scheme: 'sea', companyId, name: 'Also Staff', email: 'both@lines-test.example', access: 'Active', userId: BUSINESS } });
+    for (const c of [never, colleague]) expect((await access(c.id, 'reset-2fa')).status).toBe(409);
+    expect(reset).toEqual([]);
+    const res = await access(contactId, 'reset-2fa');
+    expect(res.body).toMatchObject({ id: contactId, access: 'Active', emailedTo: [EVA.email] });
+    expect(JSON.stringify(res.body)).not.toContain(CLIENT);
+    expect(reset).toEqual([CLIENT]);
+    expect(mail.sent.at(-1)!.kind).toBe('client.reset-2fa');
+    expect(await p.auditLog.count({ where: { entityId: contactId, action: 'company.contact.access.reset-2fa' } })).toBe(1);
   });
 
   it('shows staff the date a client asks for, and tells the client the answer', async () => {

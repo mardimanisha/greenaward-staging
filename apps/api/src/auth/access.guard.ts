@@ -16,7 +16,7 @@ const isScheme = (v: string): v is SchemeKey => v === 'sea' || v === 'inland';
  *  3. an Active staff record linked to that sign-in user;
  *  4. the permission the route names;
  *  5. a `:scheme` in the path must be one of the person's workspaces.
- * Client routes need no authenticator step, and replace 3 to 5: an Active portal contact linked to that sign-in user, and a `:scheme` in the path
+ * Client routes replace 3 to 5: an Active portal contact linked to that sign-in user, and a `:scheme` in the path
  * must be a workspace where the person has a company.
  */
 @Injectable()
@@ -41,9 +41,12 @@ export class AccessGuard implements CanActivate {
     const claims = await this.tokens.verify(token);
     req.claims = claims;
     if (rule.kind === 'session') return true;
-    // Clients sign in with email and password only; staff also need the authenticator step.
-    if (rule.kind === 'client-sign-in') return true;
-    if (rule.kind === 'client') return this.client(req, claims.sub, claims.email);
+    if (rule.kind === 'client-sign-in' || rule.kind === 'client') {
+      // Clients need the authenticator step as well. CLIENT_TWO_FACTOR=off turns it off.
+      if (process.env.CLIENT_TWO_FACTOR !== 'off' && claims.aal !== 'aal2') throw new UnauthorizedException('Enter the code from your authenticator app first. Sign out and sign in again.');
+      if (rule.kind === 'client-sign-in') return true;
+      return this.client(req, claims.sub, claims.email);
+    }
     // Staff two-factor sign-in is off for now (STAFF_TWO_FACTOR=on turns the authenticator step back on).
     if (process.env.STAFF_TWO_FACTOR === 'on' && claims.aal !== 'aal2') throw new UnauthorizedException('Enter the code from your authenticator app first.');
 

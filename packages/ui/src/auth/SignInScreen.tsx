@@ -9,7 +9,7 @@ import { PasswordField } from '../forms/PasswordField';
 import { ErrorSummary, FormAlert } from '../forms/ErrorSummary';
 import { AuthHeading } from './AuthShell';
 
-/** Email + password. Staff then go to the code step on /sign-in/verify/; clients go straight to `successHref`. */
+/** Email + password, then the code step on /sign-in/verify/. Without that step the person goes straight to `successHref`. */
 export function SignInScreen({ audience, sub, footer, successHref = '/home/', emailPlaceholder }: { audience: Audience; sub: string; footer: ReactNode; successHref?: string; /** An example address in the e-mail field. */ emailPlaceholder?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState('');

@@ -1,5 +1,5 @@
 import type { BankIndex, SchemeKey, Vessel } from '@gaf/checklist-schema';
-import { scoreAudit, type ResultTone } from '@gaf/scoring-engine';
+import { FLEET_MIN_SHIPS, isListB, positionOf, scoreAudit, SEA_TOPICS, type ResultTone, type Topic } from '@gaf/scoring-engine';
 import { isActive } from './api-data';
 import type { Certificate } from './operations';
 import { sampleDay } from './sample-date';
@@ -11,24 +11,13 @@ import type { SchemeData } from './seed';
  * the office audits, which are compared among companies only. The Reporting page and both reports use the same numbers.
  */
 
-/** Below this many, an average or a highest score would give away what a single client scored. */
-export const FLEET_MIN_SHIPS = 5;
+export { FLEET_MIN_SHIPS, positionOf };
 
 export interface FleetAverage { avg: number; ships: number; enough: boolean }
 
-/** One subject of the topics page: a ranking element, with the goals it belongs to. */
-export interface Topic { code: string; name: string; sdg: number[]; esg: string }
-/** The subjects Green Award's own report compares seagoing ships on (Benchmarking, 31-12-2024). */
-const SEA_TOPICS: Topic[] = [
-  { code: '5810', name: 'Stern tube lubrication', sdg: [6, 9, 14], esg: 'E' },
-  { code: '7500', name: 'Fatigue management', sdg: [8], esg: 'SG' },
-  { code: '5500', name: 'Sewage management', sdg: [6, 9, 14], esg: 'E' },
-  { code: '5510', name: 'Grey water management', sdg: [6, 12, 14], esg: 'E' },
-  { code: '7200', name: 'Extra personnel', sdg: [3, 8], esg: 'SG' },
-];
 /** Inland has no such list: the parts of its List B. */
 export const topicsFor = (scheme: SchemeKey, ix: BankIndex): Topic[] => (scheme === 'sea' ? SEA_TOPICS
-  : [...ix.el.values()].filter((e) => /^B\d/.test(e.code)).map((e) => ({ code: e.code, name: e.name, sdg: [], esg: '' })));
+  : [...ix.el.values()].filter((e) => isListB(e.code)).map((e) => ({ code: e.code, name: e.name, sdg: [], esg: '' })));
 
 export interface BenchResult {
   id: string; vessel: Vessel; ref: string; auditType: string; date: string; result: string; tone: ResultTone; pct: number;
@@ -51,8 +40,6 @@ export interface Bench {
 
 const mean = (xs: number[]) => (xs.length ? Math.round(xs.reduce((n, x) => n + x, 0) / xs.length) : 0);
 export const average = (xs: number[]): FleetAverage => ({ avg: mean(xs), ships: xs.length, enough: xs.length >= FLEET_MIN_SHIPS });
-/** 1 is the best; equal scores share a position. */
-export const positionOf = (pct: number, all: number[]) => 1 + all.filter((p) => p > pct).length;
 
 /** The preview's certified ships whose survey is not in the sample audits: ship, reference, type, date, score, topics. Invented. */
 type SampleRow = [vessel: string, ref: string, auditType: string, date: string, pct: number, topics: number[]];

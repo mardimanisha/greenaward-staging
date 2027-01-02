@@ -494,12 +494,16 @@ export class AuditsService {
   /* ---------- submit, approve, return ---------- */
 
   /** The official score: calculated here with the shared scoring engine, never taken from the screen. */
-  private async score(audit: Awaited<ReturnType<AuditsService['load']>>) {
-    const row = await this.db.checklist.findUniqueOrThrow({ where: { id: audit.checklistId }, include: CHECKLIST_INCLUDE });
+  private async checklistIndex(scheme: SchemeKey, checklistId: string) {
+    const row = await this.db.checklist.findUniqueOrThrow({ where: { id: checklistId }, include: CHECKLIST_INCLUDE });
     const checklist: ChecklistShape = checklistShape(row);
-    const questions = await this.db.question.findMany({ where: { scheme: audit.scheme, key: { in: checklist.items } }, include: QUESTION_INCLUDE });
+    const questions = await this.db.question.findMany({ where: { scheme, key: { in: checklist.items } }, include: QUESTION_INCLUDE });
     const elements = [...new Map(questions.map((q) => [q.element.id, q.element])).values()].map((e) => elementShape({ ...e, section: e.section }));
-    const ix = makeIndex({ questions: questions.map(questionShape), elements });
+    return { checklist, ix: makeIndex({ questions: questions.map(questionShape), elements }) };
+  }
+
+  private async score(audit: Awaited<ReturnType<AuditsService['load']>>) {
+    const { checklist, ix } = await this.checklistIndex(audit.scheme, audit.checklistId);
     const a = auditShape(audit);
     const result = scoreAudit(audit.scheme, ix, checklist, { answers: a.answers, engines: a.engines }, { type: audit.vessel.shipType.code });
     return { result, total: result.score + (result.engine?.score ?? 0) };
@@ -510,6 +514,29 @@ export class AuditsService {
     const audit = await this.db.audit.findUniqueOrThrow({ where: { id }, include: AUDIT_INCLUDE });
     const { result } = await this.score(audit);
     return { result: result.result, tone: result.tone, pct: result.max ? Math.round((result.score / result.max) * 100) : 0 };
+  }
+
+  /**
+   * The official scores of many audits at once, for comparing a fleet: each checklist is read only once. `topics` is
+   * the score per element, in % of its maximum. Audits without anything to score are left out. No access check.
+   */
+  async officialScores(ids: string[]) {
+    const checklists = new Map<string, { checklist: ChecklistShape; ix: ReturnType<typeof makeIndex> }>();
+    const out = new Map<string, { result: string; pct: number; topics: Record<string, number> }>();
+    for (let i = 0; i < ids.length; i += 50) {
+      for (const audit of await this.db.audit.findMany({ where: { id: { in: ids.slice(i, i + 50) } }, include: AUDIT_INCLUDE })) {
+        let c = checklists.get(audit.checklistId);
+        if (!c) checklists.set(audit.checklistId, c = await this.checklistIndex(audit.scheme, audit.checklistId));
+        const a = auditShape(audit);
+        const r = scoreAudit(audit.scheme, c.ix, c.checklist, { answers: a.answers, engines: a.engines }, { type: audit.vessel.shipType.code });
+        if (!r.max) continue;
+        out.set(audit.id, {
+          result: r.result, pct: Math.round((r.score / r.max) * 100),
+          topics: Object.fromEntries(r.els.filter((e) => e.max && e.status !== 'na').map((e) => [e.code, Math.round((e.score / e.max) * 100)])),
+        });
+      }
+    }
+    return out;
   }
 
   /** Planned → In progress: the surveyor starts the audit once it has been planned. */

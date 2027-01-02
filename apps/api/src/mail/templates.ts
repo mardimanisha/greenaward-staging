@@ -111,14 +111,14 @@ export const clientInvite = (p: { to: string; name: string; scheme: SchemeKey; c
   build('client.invite', p.to, `Your invitation to the Green Award client portal for ${p.company}`, [
     dear(p.name),
     `Green Award has invited you to the client portal of ${p.company}. There you can see your applications, audits, findings and certificates, and report CO2 data.`,
-    'Open the link below to choose a password. If you already have an account with this email address, sign in with it from the same page.',
+    'Open the link below to choose a password. When you first sign in, you also connect an authenticator app on your phone. If you already have an account with this email address, sign in with it from the same page.',
     `The link works for ${p.days} days. If it has expired, reply to this email and we will send a new one.`,
   ], { link: { label: 'Accept the invitation', url: p.url }, scheme: p.scheme });
 
 export const clientApproved = (p: { to: string; name: string; scheme: SchemeKey; company: string; url: string }) =>
   build('client.approve', p.to, `Your access to ${p.company} in the Green Award client portal is ready`, [
     dear(p.name),
-    `Green Award has checked your request. You can now sign in with your email and password to see the records of ${p.company}.`,
+    `Green Award has checked your request. You can now sign in with your email, your password and a code from your authenticator app to see the records of ${p.company}.`,
   ], { link: { label: 'Sign in', url: p.url }, scheme: p.scheme });
 
 export const clientDeclined = (p: { to: string; name: string; scheme: SchemeKey; company: string }) =>
@@ -126,6 +126,13 @@ export const clientDeclined = (p: { to: string; name: string; scheme: SchemeKey;
     dear(p.name),
     `We could not confirm that you work for ${p.company}, so you do not have access to its records in the client portal. If you think this is a mistake, reply to this email.`,
   ], { scheme: p.scheme });
+
+export const clientTwoStepReset = (p: { to: string; name: string; scheme: SchemeKey; url: string }) =>
+  build('client.reset-2fa', p.to, 'Connect your authenticator app again', [
+    dear(p.name),
+    'Green Award has reset the two-factor login of your client portal account. Sign in with your email and password; the page then shows how to connect an authenticator app again.',
+    'If you did not ask for this, reply to this email straight away.',
+  ], { link: { label: 'Sign in', url: p.url }, scheme: p.scheme });
 
 /* ---------- staff ---------- */
 

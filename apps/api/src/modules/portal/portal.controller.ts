@@ -15,7 +15,7 @@ import { PortalService } from './portal.service';
 export class PortalController {
   constructor(private readonly portal: PortalService) {}
 
-  /** After email and password: links an invited contact, registers the sign-up's company if new, lists the person's companies. */
+  /** After the password and the authenticator code: links an invited contact, registers the sign-up's company if new, lists the person's companies. */
   @Post('sign-in')
   @HttpCode(200)
   @ClientSignIn()

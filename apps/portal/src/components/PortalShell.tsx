@@ -89,10 +89,11 @@ export function PortalShell({ scheme, children }: { scheme: SchemeKey; children:
       ],
     },
     {
-      href: `${b}/audits/`, label: scheme === 'sea' ? 'Audits & surveys' : 'Inspections', match: ['/audits/', '/findings/'], count: n.audits + n.findings,
+      href: `${b}/audits/`, label: scheme === 'sea' ? 'Audits & surveys' : 'Inspections', match: ['/audits/', '/findings/', '/benchmarking/'], count: n.audits + n.findings,
       sub: [
         { href: `${b}/audits/`, label: scheme === 'sea' ? 'Planning and results' : 'Planning and results', count: n.audits },
         { href: `${b}/findings/`, label: 'Findings', count: n.findings },
+        { href: `${b}/benchmarking/`, label: 'Benchmarking' },
       ],
     },
     { href: `${b}/certificates/`, label: 'Certificates', match: ['/certificates/'], count: n.certificates },

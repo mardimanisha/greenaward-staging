@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
-import { AUTHENTICATOR, AuthError, authService, isCode, readFlow, useCountdown, writeFlow, type AuthFlow } from '@gaf/auth';
+import { AUTHENTICATOR, AuthError, authMode, authService, isCode, readFlow, useCountdown, writeFlow, type AuthFlow } from '@gaf/auth';
 import { CodeInput } from '../forms/CodeInput';
 import { FormAlert } from '../forms/ErrorSummary';
 import { AuthHeading } from './AuthShell';
 
 /** Second sign-in step: the six-digit code from email or an authenticator app. */
-export function VerifyCodeScreen({ successHref }: { successHref: string }) {
+export function VerifyCodeScreen({ successHref, client }: { successHref: string; /** The Client Portal: Green Award resets the second step for a new phone, instead of the administrator. */ client?: boolean }) {
   const router = useRouter();
   const [flow, setFlow] = useState<AuthFlow | null>(null);
   const [code, setCode] = useState('');
@@ -79,13 +79,14 @@ export function VerifyCodeScreen({ successHref }: { successHref: string }) {
           ? <>Open <b>Google Authenticator</b> and enter the 6-digit code it shows under Green Award. A new code appears every 30 seconds.</>
           : <>We sent a 6-digit code to <b>{flow?.masked ?? 'your email'}</b>. It expires in 10 minutes. If you use an authenticator app, enter the code it shows.</>} />
       )}
+      {app && authMode === 'mock' ? <p className="auth-note">Preview: any 6 digits work, except 000000.</p> : null}
       <FormAlert message={notice} tone="good" />
       <form className="auth-form" onSubmit={submit} noValidate>
         <CodeInput value={code} onChange={(v) => { setCode(v); setError(null); }} onComplete={(v) => void verify(v)} error={error ?? undefined} />
         <button type="submit" className="btn primary block" disabled={busy || !flow} aria-busy={busy}>{busy ? 'Checking…' : 'Verify and sign in'}</button>
       </form>
       <div className="auth-links">
-        {app ? <span className="auth-note">New phone, or switching apps? Ask the administrator to reset your two-factor sign-in. You then scan a new QR code.</span>
+        {app ? <span className="auth-note">{client ? 'New phone, or switching apps? Ask Green Award to reset your two-factor login. You then scan a new QR code.' : 'New phone, or switching apps? Ask the administrator to reset your two-factor sign-in. You then scan a new QR code.'}</span>
           : resend.left > 0 ? <span className="auth-note">You can ask for a new code in {resend.left} s</span> : <button type="button" className="btn sm ghost" onClick={sendAgain}>Send a new code</button>}
         <Link href="/sign-in/">Use a different account</Link>
       </div>

@@ -159,12 +159,12 @@ export function CompaniesPage({ scheme }: { scheme: SchemeKey }) {
 
   /* Access to the Client Portal. An API from before this does not say where a contact stands: then nothing is offered. */
   const mayGive = manage && (!remote || every.some((c) => c.contacts?.some((x) => x.access)));
-  const ACCESS_DONE: Record<AccessAction, string> = { approve: 'has access to the client portal.', decline: 'has no access to the client portal.', invite: 'is invited to the client portal.', stop: 'no longer has access to the client portal.' };
+  const ACCESS_DONE: Record<AccessAction, string> = { approve: 'has access to the client portal.', decline: 'has no access to the client portal.', invite: 'is invited to the client portal.', stop: 'no longer has access to the client portal.', 'reset-2fa': 'connects an authenticator app again at the next sign-in.' };
   const portalAccess = async (contact: ContactInfo, action: AccessAction) => {
     const done = `${contact.name} ${ACCESS_DONE[action]}`;
     if (!remote) {
       const of = every.find((c) => c.contacts?.some((x) => x.id === contact.id));
-      if (of) local.setContactAccess(of.id, contact.id, action === 'approve' ? 'Active' : action === 'invite' ? 'Invited' : action === 'stop' && contact.access === 'Active' ? 'Deactivated' : 'None');
+      if (of && action !== 'reset-2fa') local.setContactAccess(of.id, contact.id, action === 'approve' ? 'Active' : action === 'invite' ? 'Invited' : action === 'stop' && contact.access === 'Active' ? 'Deactivated' : 'None');
       toast(`${done} Nobody is emailed in this preview.`);
       return;
     }

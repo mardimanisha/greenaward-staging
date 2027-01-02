@@ -222,6 +222,7 @@
 .pp-bar span{display:block;height:100%;border-radius:5px}
 .pp-bar span.good{background:var(--good)}
 .pp-bar span.bad{background:var(--bad)}
+.pp-bar span.own{background:var(--brand)}
 .pp-bar i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);border-radius:1px}
 
 /* certificates */

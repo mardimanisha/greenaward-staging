@@ -25,7 +25,7 @@ export interface ContactInfo {
   allVessels?: boolean; vesselIds?: string[]; /** Where they stand with the Client Portal. Requested: registered under this company and waits for Green Award. */ access?: PortalAccess;
 }
 export type PortalAccess = 'None' | 'Requested' | 'Invited' | 'Active' | 'Deactivated';
-export type AccessAction = 'approve' | 'decline' | 'invite' | 'stop';
+export type AccessAction = 'approve' | 'decline' | 'invite' | 'stop' | 'reset-2fa';
 export type ContactInput = { name: string; role?: string; email?: string; phone?: string; main?: boolean };
 export interface Company {
   /** Its standing in the register. Not set on the sample companies of the preview. */

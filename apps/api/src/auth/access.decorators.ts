@@ -8,9 +8,9 @@ import type { Permission } from '@gaf/access';
  *                                     (access check, access request, accepting an invitation)
  *   @SignedIn()                       any active staff member
  *   @RequirePermission('a', 'b')      active staff with at least one of these permissions
- *   @ClientSignIn()                   any client sign-in (email and password; no authenticator step), with a company
+ *   @ClientSignIn()                   any client sign-in (password and authenticator step), with a company
  *                                     or not yet (the portal's sign-in step, and applying in a new workspace)
- *   @ClientAccess()                   a client with an Active portal contact (no authenticator step); a `:scheme` must be one
+ *   @ClientAccess()                   a client with an Active portal contact; a `:scheme` must be one
  *                                     of their workspaces, and the route sees only that company's records
  */
 export const ACCESS_RULE = 'gaf:access';

@@ -3,11 +3,12 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import type { SchemeKey } from '@gaf/checklist-schema';
 import { AuditLogService } from '../../audit-log/audit-log.service';
 import type { Actor } from '../../auth/actor';
+import { Authenticators } from '../../auth/authenticators';
 import { assertInScheme } from '../../auth/scheme-access';
 import { DatabaseService } from '../../database/database.service';
 import type { Prisma } from '../../generated/prisma/client';
 import { MailService } from '../../mail/mail.service';
-import { clientApproved, clientDeclined, clientInvite } from '../../mail/templates';
+import { clientApproved, clientDeclined, clientInvite, clientTwoStepReset } from '../../mail/templates';
 import { refProblem } from '../portal/vessel-ref';
 import type { ContactAccessDto, ContactVesselsDto, CreateCompanyContactDto, CreateCompanyDto, CreateVesselContactDto, CreateVesselDto, UpdateCompanyContactDto, UpdateCompanyDto, UpdateVesselContactDto, UpdateVesselDto } from './register.dto';
 
@@ -54,7 +55,7 @@ const isDuplicate = (e: unknown) => (e as { code?: string })?.code === 'P2002';
 /** Companies and ships in the register: read for everyone with register.view, changes for register.manage. */
 @Injectable()
 export class RegisterService {
-  constructor(private readonly database: DatabaseService, private readonly log: AuditLogService, private readonly mail: MailService) {}
+  constructor(private readonly database: DatabaseService, private readonly log: AuditLogService, private readonly mail: MailService, private readonly authenticators: Authenticators) {}
   private get db() { return this.database.db; }
 
   async companies(scheme: SchemeKey) {
@@ -190,6 +191,7 @@ export class RegisterService {
   async setContactAccess(actor: Actor, id: string, action: ContactAccessDto['action']) {
     const before = assertInScheme(actor, await this.db.clientContact.findUnique({ where: { id }, include: { company: { select: { name: true } } } }));
     const { access, email, scheme } = before;
+    if (action === 'reset-2fa') return this.resetClientTwoStep(actor, id);
     const data = ((): Prisma.ClientContactUpdateManyMutationInput => {
       if (action === 'approve') {
         if (access !== 'Requested') throw new ConflictException('This person has no open request for access.');
@@ -228,6 +230,18 @@ export class RegisterService {
       : action === 'invite' ? clientInvite({ ...to, url: `${this.mail.portalUrl}/invite/?token=${data.inviteToken as string}`, days: CLIENT_INVITE_DAYS })
       : null;
     return { ...contactView(contact), emailedTo: message ? await this.mail.send(message) : [] };
+  }
+
+  /** For a new or lost phone: removes the person's authenticator app. Their next sign-in asks them to connect one again. */
+  private async resetClientTwoStep(actor: Actor, id: string) {
+    const c = await this.db.clientContact.findUniqueOrThrow({ where: { id }, select: { ...COMPANY_CONTACT_SELECT, userId: true, scheme: true } });
+    const { userId, scheme, ...contact } = c;
+    if (c.access !== 'Active' || !userId) throw new ConflictException('Only someone who has signed in to the client portal has a two-factor login to reset.');
+    // The same sign-in could belong to a staff member; theirs is reset on Users and roles, by an administrator.
+    if (await this.db.staff.findUnique({ where: { userId }, select: { id: true } })) throw new ConflictException('This person is also Green Award staff. An administrator resets their two-factor login on Users and roles.');
+    const removed = await this.authenticators.reset(userId);
+    await this.log.record(actor, { action: 'company.contact.access.reset-2fa', entity: 'client_contact', entityId: id, scheme, after: { email: c.email, authenticatorsRemoved: removed } });
+    return { ...contactView(contact), emailedTo: await this.mail.send(clientTwoStepReset({ to: c.email ?? '', name: c.name, scheme, url: `${this.mail.portalUrl}/sign-in/` })) };
   }
 
   async addCompanyContact(actor: Actor, companyId: string, dto: CreateCompanyContactDto) {

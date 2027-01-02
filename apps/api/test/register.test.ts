@@ -55,7 +55,7 @@ describe('client registration', () => {
 
   it('lets the new client log in and see the application, without an authenticator code', async () => {
     const { userId } = accounts.made.get('lena@adria-tankers.example')!;
-    const token = await a.token(userId, { email: 'lena@adria-tankers.example', aal: 'aal1', user_metadata: accounts.made.get('lena@adria-tankers.example')!.data });
+    const token = await a.token(userId, { email: 'lena@adria-tankers.example', user_metadata: accounts.made.get('lena@adria-tankers.example')!.data });
     const signIn = await request(a.app.getHttpServer()).post('/v1/portal/sign-in').set('Authorization', `Bearer ${token}`).expect(200);
     expect(signIn.body.workspaces.map((w: { company: { name: string } }) => w.company.name)).toEqual(['Adria Tankers d.o.o.']);
     expect(signIn.body.problems).toEqual([]);
@@ -90,7 +90,7 @@ describe('client registration', () => {
     const contact = await a.t.prisma.clientContact.findFirstOrThrow({ where: { userId } });
     expect(contact.access).toBe('Requested');
     // Meridian's records stay closed to this sign-in
-    const token = await a.token(userId, { email: 'newcomer@example.com', aal: 'aal1', user_metadata: accounts.made.get('newcomer@example.com')!.data });
+    const token = await a.token(userId, { email: 'newcomer@example.com', user_metadata: accounts.made.get('newcomer@example.com')!.data });
     const signIn = await request(a.app.getHttpServer()).post('/v1/portal/sign-in').set('Authorization', `Bearer ${token}`).expect(200);
     expect(signIn.body.workspaces).toEqual([]);
     expect(signIn.body.problems[0].message).toMatch(/checking your access/);

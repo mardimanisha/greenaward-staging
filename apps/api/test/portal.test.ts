@@ -62,16 +62,20 @@ describe('Client Portal routes', () => {
       staff: await a.token(STAFF),
       sanneNoCode: await a.token(SANNE, { email: 'fleet@meridian-gas.example', aal: 'aal1' }),
       staffNoCode: await a.token(STAFF, { aal: 'aal1' }),
-      newco: await a.token(NEWCO, { email: 'anna@baltic-bulk.example', aal: 'aal1', user_metadata: signUp('Baltic Bulk Shipping', ['sea', 'inland']) }),
-      copycat: await a.token(COPYCAT, { email: 'x@example.com', aal: 'aal1', user_metadata: signUp('Meridian Gas Carriers', ['sea']) }),
-      seaOnly: await a.token(newUserId(), { email: 'piet@rijnstroom.example', aal: 'aal1', user_metadata: signUp('Rijnstroom Tankvaart', []) }),
+      newco: await a.token(NEWCO, { email: 'anna@baltic-bulk.example', user_metadata: signUp('Baltic Bulk Shipping', ['sea', 'inland']) }),
+      copycat: await a.token(COPYCAT, { email: 'x@example.com', user_metadata: signUp('Meridian Gas Carriers', ['sea']) }),
+      seaOnly: await a.token(newUserId(), { email: 'piet@rijnstroom.example', user_metadata: signUp('Rijnstroom Tankvaart', []) }),
     };
   }, 90_000);
   afterAll(() => a?.close());
 
   describe('sign-in and access', () => {
-    it('needs no authenticator step for clients, but staff routes still do', async () => {
-      await call('post', '/v1/portal/sign-in', 'sanneNoCode').expect(200);
+    it('needs the authenticator step, for clients unless it is switched off', async () => {
+      for (const [m, url] of [['post', '/v1/portal/sign-in'], ['get', '/v1/portal/me'], ['get', '/v1/portal/sea']] as const) {
+        expect((await call(m, url, 'sanneNoCode').expect(401)).body.message).toMatch(/authenticator app/);
+      }
+      process.env.CLIENT_TWO_FACTOR = 'off';
+      try { await call('post', '/v1/portal/sign-in', 'sanneNoCode').expect(200); } finally { delete process.env.CLIENT_TWO_FACTOR; }
       process.env.STAFF_TWO_FACTOR = 'on'; // two-factor sign-in is off by default for now
       try { await call('get', '/v1/me', 'staffNoCode').expect(401); } finally { delete process.env.STAFF_TWO_FACTOR; }
     });

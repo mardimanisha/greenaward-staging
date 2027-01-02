@@ -4,18 +4,20 @@
  *
  * Staff sign in with email + password, then a 6-digit code from an authenticator app (Supabase MFA, TOTP);
  * staff without an authenticator yet connect one during their first sign-in.
- * Ship companies (Client Portal) sign in with email and password only.
+ * Ship companies (Client Portal) do the same, unless NEXT_PUBLIC_CLIENT_2FA=off.
  * Staff accounts (approved, pending, declined…) live in the Green Award API, not in Supabase: see api.ts.
  * Supabase only checks the password and the authenticator code.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { api, ApiError } from './api';
-import { AuthError, type Audience, type AuthService, type MfaSetup, type Session, type StaffAccess } from './service';
+import { AUTHENTICATOR, AuthError, type Audience, type AuthService, type MfaSetup, type Session, type StaffAccess } from './service';
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
 /** Staff two-factor sign-in (authenticator app) is off for now; set NEXT_PUBLIC_STAFF_2FA=on, and STAFF_TWO_FACTOR=on in the API, to turn it back on. */
 const STAFF_2FA = process.env.NEXT_PUBLIC_STAFF_2FA === 'on';
+/** Clients' authenticator step is on. NEXT_PUBLIC_CLIENT_2FA=off, with CLIENT_TWO_FACTOR=off in the API, turns it off. */
+const CLIENT_2FA = process.env.NEXT_PUBLIC_CLIENT_2FA !== 'off';
 /** Whether staff set up and use an authenticator app, so screens only mention it when it is on. */
 export const staffTwoStep = STAFF_2FA;
 
@@ -35,9 +37,6 @@ const sb = () => {
 };
 
 const SESSION = 'gaf-session';
-/** Marker the code screen uses to say "open your authenticator app" instead of "we sent a code". */
-export const AUTHENTICATOR = 'your authenticator app';
-
 const BAD = 'The email or password is not right. Check them and try again.';
 const BLOCKED: Partial<Record<StaffAccess, AuthError>> = {
   pending: new AuthError('pending_approval', 'Your account request is waiting for an administrator to approve it. You can sign in once it is approved.'),
@@ -144,8 +143,7 @@ export const supabaseAuthService: AuthService = {
     } else if (meta.audience !== 'client') {
       await c.auth.signOut();
       throw new AuthError('invalid_credentials', BAD);
-    } else {
-      // Client Portal: email and password are enough.
+    } else if (!CLIENT_2FA) {
       return { session: await finish('client') };
     }
     if (audience === 'staff' && !STAFF_2FA) return { session: await finish('staff') };

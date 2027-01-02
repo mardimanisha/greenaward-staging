@@ -236,7 +236,7 @@ describe('end-to-end: Seagoing application to certificate, with every email', { 
 
   it('10. the client applies for a second ship after signing in: a confirmation without the sign-up note, and an alert', async () => {
     const { userId, data } = accounts.made.get(CLIENT)!;
-    const token = `Bearer ${await a.token(userId, { email: CLIENT, aal: 'aal1', user_metadata: data })}`;
+    const token = `Bearer ${await a.token(userId, { email: CLIENT, user_metadata: data })}`;
     await http().post('/v1/portal/sign-in').set('Authorization', token).expect(200);
     since();
     const res = await http().post('/v1/portal/sea/applications').set('Authorization', token)

@@ -243,3 +243,5 @@ export function scoreAudit(scheme: SchemeKey, ix: BankIndex, cl: Checklist | und
 
   return { qs, basic, visual, els: scored, score, max, min, below, answered, total, engine, result, tone, pct: max ? (score / max) * 100 : 0 };
 }
+
+export * from './benchmark';
